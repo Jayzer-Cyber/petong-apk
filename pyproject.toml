@@ -1,0 +1,23 @@
+[project]
+name = "petong-autopost"
+version = "7.0.47"
+description = "Petong Auto-Post Discord Multi-Token Edition"
+requires-python = ">=3.10"
+dependencies = [
+    "flet>=0.25.0",
+    "requests>=2.31.0",
+    "urllib3>=2.0.0",
+]
+
+[tool.flet]
+org = "com.petong"
+product = "Petong Auto-Post"
+copyright = "Copyright (C) 2026 Petong"
+
+[tool.flet.android]
+permissions = [
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.WAKE_LOCK",
+    "android.permission.FOREGROUND_SERVICE",
+]

@@ -1,0 +1,26 @@
+name: Build Petong Auto-Post APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+      - run: |
+          pip install --upgrade pip
+          pip install "flet[all]>=0.25.0"
+          flet build apk --yes
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Petong-AutoPost-v7.0.47-APK
+          path: build/apk/*.apk
