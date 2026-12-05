@@ -1,27 +1,25 @@
-name: Build APK Petong DC
+name: Build Petong Auto-Post APK
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
-
 jobs:
-  build:
+  build-android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
-      - name: Install Buildozer & Dependencies
+      - name: Bebaskan Ruang Disk Server
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
-          pip3 install --upgrade buildozer cython==0.29.36 virtualenv
-      - name: Build Android APK
-        run: buildozer -v android debug
-      - name: Upload File APK
-        uses: actions/upload-artifact@v4
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift
+          df -h
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          name: PetongDC-v7.0.46-APK
-          path: bin/*.apk
+          python-version: "3.11"
+      - run: |
+          pip install --upgrade pip
+          pip install "flet[all]>=0.25.0"
+          flet build apk --yes
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Petong-AutoPost-v7.0.47-APK
+          path: build/apk/*.apk
