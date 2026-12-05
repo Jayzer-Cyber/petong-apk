@@ -1,0 +1,663 @@
+import tempfile
+import shutil
+import sys
+import os, json, re
+
+def _cek_bentrok_sniper(cfg, tks_list):
+    sn_tk = str(cfg.get("sniper_token", "0")).strip()
+    if sn_tk in ("", "-", "0"): return None
+    sn_set = {int(x) for x in sn_tk.split(",") if x.strip().isdigit()}
+    bentrok = sorted(sn_set.intersection(set(tks_list)))
+    if bentrok:
+        return f"⚠️ BENTROK TOKEN! Token #{','.join(map(str, bentrok))} sedang dipakai oleh Vend Sniper. Lepas dulu di Menu [12] Vend Sniper (pilih '-') sebelum dipakai di Auto-Post!"
+    return None
+
+def _token_dipakai_autopost(cfg):
+    dipakai = set()
+    for v in cfg.get("channels", {}).values():
+        if isinstance(v, dict):
+            tk = v.get("token_ke", 0)
+            if isinstance(tk, list):
+                for x in tk:
+                    if str(x).isdigit() and int(x) > 0: dipakai.add(int(x))
+            elif str(tk).isdigit() and int(tk) > 0:
+                dipakai.add(int(tk))
+    return dipakai
+
+def _baca_status_saklar():
+    p = os.path.join(os.path.expanduser("~/post-dc"), "saklar_status.json")
+    if os.path.exists(p):
+        try:
+            return json.load(open(p, "r", encoding="utf-8"))
+        except Exception:
+            pass
+    return {"nemo_aktif": True, "ihemo_aktif": True, "sniper_aktif": False}
+
+def _simpan_status_saklar(st):
+    os.makedirs(os.path.expanduser("~/post-dc"), exist_ok=True)
+    p = os.path.join(os.path.expanduser("~/post-dc"), "saklar_status.json")
+    json.dump(st, open(p, "w", encoding="utf-8"), indent=2)
+
+
+def proses_api_submenu(path, body_str):
+    if path == "/api/impor_chid":
+        import urllib.request, builtins, io, contextlib
+        d = json.loads(body_str) if body_str else {}
+        mentah = (d.get("voucher") or d.get("kode") or d.get("url") or "").strip()
+        pilihan_srv = str(d.get("server_pilihan") or "1").strip()
+        m_url = re.search(r'https?://gist\.githubusercontent\.com/[^\s"\x27]+', mentah)
+        if not m_url:
+            return {"ok": False, "msg": "Link Gist tidak ditemukan!"}
+        try:
+            isi_py = urllib.request.urlopen(urllib.request.Request(m_url.group(0), headers={"User-Agent": "Mozilla/5.0"}), timeout=15).read().decode("utf-8", errors="ignore")
+            rd_asli = os.path.expanduser("~/post-dc") if os.path.isdir(os.path.expanduser("~/post-dc")) else os.path.dirname(os.path.abspath(__file__))
+            sbx = os.path.join(tempfile.gettempdir(), "vcr_sandbox")
+            shutil.rmtree(sbx, ignore_errors=True)
+            os.makedirs(sbx, exist_ok=True)
+            for it in os.listdir(rd_asli):
+                if it.startswith(("01_", "02_")) or it in ("tokens.txt", "config.json"):
+                    sp, dp = os.path.join(rd_asli, it), os.path.join(sbx, it)
+                    if os.path.isdir(sp): shutil.copytree(sp, dp, dirs_exist_ok=True)
+                    else: shutil.copy2(sp, dp)
+            cwd_lama = os.getcwd()
+            os.chdir(sbx)
+            urutan = ["1", "2"] if pilihan_srv == "3" else [pilihan_srv]
+            hasil_gabung = []
+            old_in, old_ex, old_argv, old_urlopen = builtins.input, os._exit, list(sys.argv), urllib.request.urlopen
+            sys.argv[0] = os.path.join(tempfile.gettempdir(), "ot_chid_aman.py")
+            os._exit = lambda code=0: (_ for _ in ()).throw(SystemExit(code))
+            try:
+                for idx_p, srv_kode in enumerate(urutan):
+                    tahan_burn = (idx_p < len(urutan) - 1)
+                    if tahan_burn:
+                        def _urlopen_tahan(req, *a, **kw):
+                            if hasattr(req, "get_method") and req.get_method() == "DELETE":
+                                class _Dummy:
+                                    def read(self): return b"{}"
+                                    def __enter__(self): return self
+                                    def __exit__(self, *x): pass
+                                return _Dummy()
+                            return old_urlopen(req, *a, **kw)
+                        urllib.request.urlopen = _urlopen_tahan
+                    else:
+                        urllib.request.urlopen = old_urlopen
+
+                    out_buf = io.StringIO()
+                    builtins.input = lambda prompt="", k=srv_kode: k
+                    try:
+                        with contextlib.redirect_stdout(out_buf):
+                            exec(isi_py, {"__name__": "__main__"})
+                    except SystemExit:
+                        pass
+                    teks = re.sub(r'\x1b\[[0-9;]*m', '', out_buf.getvalue()).strip()
+                    baris = [x.strip() for x in teks.splitlines() if x.strip() and not any(c in x for c in "═╔╚║")]
+                    if tahan_burn:
+                        baris = [x for x in baris if "hangus" not in x.lower()]
+                    if baris:
+                        hasil_gabung.append(f"[Server {srv_kode}] " + " | ".join(baris[-2:]))
+            finally:
+                builtins.input, os._exit, urllib.request.urlopen = old_in, old_ex, old_urlopen
+                sys.argv[:] = old_argv
+                os.chdir(cwd_lama)
+            for it in os.listdir(sbx):
+                sp_it = os.path.join(sbx, it)
+                if os.path.isdir(sp_it):
+                    shutil.copytree(sp_it, os.path.join(rd_asli, it), dirs_exist_ok=True)
+            cfg_sbx = os.path.join(sbx, "config.json")
+            cfg_asli = os.path.join(rd_asli, "config.json")
+            if os.path.exists(cfg_sbx):
+                try:
+                    d_sbx = json.load(open(cfg_sbx, "r", encoding="utf-8"))
+                    d_asli = json.load(open(cfg_asli, "r", encoding="utf-8")) if os.path.exists(cfg_asli) else {}
+                    if isinstance(d_sbx, dict):
+                        if "channels" in d_sbx and isinstance(d_sbx["channels"], dict):
+                            d_asli.setdefault("channels", {}).update(d_sbx["channels"])
+                        for k_c, v_c in d_sbx.items():
+                            if k_c != "channels" and k_c not in d_asli:
+                                d_asli[k_c] = v_c
+                        json.dump(d_asli, open(cfg_asli, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+                except Exception:
+                    shutil.copy2(cfg_sbx, cfg_asli)
+            shutil.rmtree(sbx, ignore_errors=True)
+            return {"ok": True, "msg": "\n\n".join(hasil_gabung) or "Voucher CHID berhasil diterapkan!"}
+        except Exception as e:
+            return {"ok": False, "msg": f"Gagal memproses voucher: {e}"}
+
+    data = json.loads(body_str) if body_str else {}
+    if path == "/api/jeda_massal":
+        srv = data.get("server", "")
+        jeda = max(0, int(data.get("jeda", 30)))
+        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists("config.json") else {}
+        cnt = 0
+        for info in cfg.get("channels", {}).values():
+            if not srv or info.get("file", "").startswith(srv):
+                info["jeda"] = jeda
+                cnt += 1
+        json.dump(cfg, open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": f"⏱️ Jeda {cnt} channel diubah ke {jeda} detik!"}
+
+    elif path == "/api/token_massal":
+        srv = data.get("server", "")
+        tks = [int(x.strip()) for x in str(data.get("token_ke", "1")).split(",") if x.strip().isdigit()] or [1]
+        val = tks if len(tks) > 1 else tks[0]
+        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists("config.json") else {}
+        err_b = _cek_bentrok_sniper(cfg, tks)
+        if err_b: return {"ok": False, "msg": err_b}
+        cnt = 0
+        for info in cfg.get("channels", {}).values():
+            if not srv or info.get("file", "").startswith(srv):
+                info["token_ke"] = val
+                cnt += 1
+        json.dump(cfg, open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": f"🔑 Token #{data.get('token_ke')} diterapkan ke {cnt} channel!"}
+
+    elif path == "/api/simpan_autofix":
+        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists("config.json") else {}
+        cfg["autofix_max_baris"] = max(3, int(data.get("max_baris", 9)))
+        cfg["autofix_pemisah"] = str(data.get("pemisah", "|")).strip() or "|"
+        cfg["autofix_simpan_file"] = bool(data.get("simpan_file", False))
+        json.dump(cfg, open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": "🩹 Pengaturan Auto-Fix Format tersimpan!"}
+
+    elif path == "/api/simpan_reply":
+        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists("config.json") else {}
+        cfg["auto_reply_dm"] = str(data.get("teks", "")).strip()
+        json.dump(cfg, open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": "💬 Teks Auto-Reply DM tersimpan!"}
+
+    return proses_api_ekstra_v2(path, body_str)
+
+def proses_api_ekstra_v2(path, body_str):
+    data = json.loads(body_str) if body_str else {}
+    if path == "/api/daftar_pemetaan":
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        items = []
+        for k, v in sorted(cfg.get("channels", {}).items(), key=lambda x: x[1].get("file", "")):
+            items.append({"key": k, "cid": k.partition(":")[0], "file": v.get("file", ""), "jeda": v.get("jeda", 0), "token_ke": v.get("token_ke", 1)})
+        return {"ok": True, "items": items, "srv_off": cfg.get("server_off", [])}
+
+    elif path == "/api/petakan_terpilih":
+        keys = data.get("keys", [])
+        tks = [int(x.strip()) for x in str(data.get("token_ke", "1")).split(",") if x.strip().isdigit()] or [1]
+        val = tks if len(tks) > 1 else tks[0]
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        err_b = _cek_bentrok_sniper(cfg, tks)
+        if err_b: return {"ok": False, "msg": err_b}
+        for k in keys:
+            if k in cfg.get("channels", {}):
+                cfg["channels"][k]["token_ke"] = val
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": f"🔑 Token #{data.get('token_ke')} dipetakan ke {len(keys)} channel terpilih!"}
+
+    elif path == "/api/hapus_cid_file":
+        rel = data.get("file", "")
+        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists("config.json") else {}
+        hapus = [k for k, v in cfg.get("channels", {}).items() if v.get("file") == rel]
+        for k in hapus: del cfg["channels"][k]
+        json.dump(cfg, open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": f"🗑️ Channel ID untuk file tersebut dihapus!"}
+
+    elif path == "/api/toggle_srv_permanen":
+        st_s = _baca_status_saklar()
+        b_low = (body_str or "").lower()
+        if "nemo" in b_low or "01_" in b_low:
+            st_s["nemo_aktif"] = not st_s.get("nemo_aktif", True)
+            _simpan_status_saklar(st_s)
+            kondisi = "ON" if st_s["nemo_aktif"] else "OFF"
+            return {"ok": True, "aktif": st_s["nemo_aktif"], "msg": f"Saklar Nemo diubah ke {kondisi}"}
+        elif "ihemo" in b_low or "02_" in b_low:
+            st_s["ihemo_aktif"] = not st_s.get("ihemo_aktif", True)
+            _simpan_status_saklar(st_s)
+            kondisi = "ON" if st_s["ihemo_aktif"] else "OFF"
+            return {"ok": True, "aktif": st_s["ihemo_aktif"], "msg": f"Saklar iHemo diubah ke {kondisi}"}
+        return {"ok": False, "msg": f"Server tidak dikenali: {body_str}"}
+
+    elif path == "/api/simpan_variasi_full":
+        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists("config.json") else {}
+        if data.get("reset"):
+            cfg.pop("format_variasi", None)
+            json.dump(cfg, open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), "w", encoding="utf-8"), indent=2)
+            return {"ok": True, "msg": "🔄 Format Variasi dikembalikan ke bawaan default!"}
+        cfg["format_variasi"] = {
+            "head_world": data.get("head_world", "⚡ **{TAG} {PROMO} AT {WORLD} !!** ⚡"),
+            "foot_world": data.get("foot_world", "🚪 **{LOC} {WORLD}**"),
+            "head_dm": data.get("head_dm", "⚡ **{TAG} {PROMO} !!** ⚡"),
+            "foot_dm": data.get("foot_dm", "📩 **{DM} @{USER}**"),
+            "tag_sell": data.get("tag_sell", "WTS|SELL|JUAL"),
+            "promo_sell": data.get("promo_sell", "FAST|CHEAP|MURAH"),
+            "loc_sell": data.get("loc_sell", "SELL AT|WTS IN|VEND AT"),
+            "dm_list": data.get("dm_list", "PM|DM|MSG"),
+        }
+        json.dump(cfg, open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": "✨ Semua 8 template Format Variasi tersimpan!"}
+
+    
+
+
+    elif path == "/api/simpan_hb":
+        d = json.loads(body_str) if body_str else {}
+        cfg_p = os.path.join(base_dir if 'base_dir' in globals() else os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cfg_p)) if os.path.exists(cfg_p) else {}
+        cfg["human_break"] = d
+        json.dump(cfg, open(cfg_p, "w"), indent=2)
+        return {"ok": True, "msg": "Pengaturan Human Break disimpan"}
+
+    elif path == "/api/simpan_variasi":
+        d = json.loads(body_str) if body_str else {}
+        cfg_p = os.path.join(base_dir if 'base_dir' in globals() else os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cfg_p)) if os.path.exists(cfg_p) else {}
+        cfg["variasi"] = d.get("variasi", d)
+        json.dump(cfg, open(cfg_p, "w"), indent=2)
+        return {"ok": True, "msg": "Variasi pesan disimpan"}
+
+    elif path == "/api/toggle_sniper":
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        st_baru = not bool(cfg.get("sniper_aktif", False))
+        cfg["sniper_aktif"] = st_baru
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+        st_s = _baca_status_saklar()
+        st_s["sniper_aktif"] = st_baru
+        _simpan_status_saklar(st_s)
+        return {"ok": True, "aktif": st_baru, "msg": "🟢 Radar Sniper: ON" if st_baru else "🔴 Radar Sniper: OFF"}
+
+        return {"ok": True, "aktif": status_baru, "msg": f"Radar Sniper {'ON' if status_baru else 'OFF'}"}
+
+    elif path == "/api/vend_cari":
+        d = json.loads(body_str) if body_str else {}
+        kata = d.get("query", d.get("item", "")).strip()
+        return {"ok": True, "hasil": [], "msg": f"Pencarian vend '{kata}' diproses"}
+
+    elif path == "/api/watchlist_clear":
+        cfg_p = os.path.join(base_dir if 'base_dir' in globals() else os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cfg_p)) if os.path.exists(cfg_p) else {}
+        cfg["watchlist"] = []
+        json.dump(cfg, open(cfg_p, "w"), indent=2)
+        return {"ok": True, "msg": "Watchlist Sniper dibersihkan"}
+
+    elif path == "/api/impor_chid_lama":
+        import urllib.request, builtins, io, contextlib
+        d = json.loads(body_str) if body_str else {}
+        mentah = (d.get("kode") or d.get("url") or d.get("voucher") or "").strip()
+        pilihan_srv = str(d.get("server_pilihan") or "").strip()
+        if not mentah:
+            return {"ok": False, "msg": "Tempel perintah curl atau link Gist Voucher CHID dulu!"}
+        m_url = re.search(r'https?://gist\.githubusercontent\.com/[^\s"\x27]+', mentah)
+        if not m_url:
+            return {"ok": False, "msg": "Link Gist tidak ditemukan dalam teks voucher!"}
+        url_gist = m_url.group(0)
+        try:
+            req = urllib.request.Request(url_gist, headers={"User-Agent": "Mozilla/5.0"})
+            isi_py = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
+            if not pilihan_srv and ("nemo" in isi_py.lower() and "ihemo" in isi_py.lower()):
+                return {"ok": True, "butuh_pilihan": True, "msg": "Pilih Server Target"}
+            rd_asli = os.path.expanduser("~/post-dc") if os.path.isdir(os.path.expanduser("~/post-dc")) else os.path.dirname(os.path.abspath(__file__))
+            sbx = os.path.join(tempfile.gettempdir(), "vcr_sandbox")
+            shutil.rmtree(sbx, ignore_errors=True)
+            os.makedirs(sbx, exist_ok=True)
+            for it in os.listdir(rd_asli):
+                if it.startswith(("01_", "02_")) or it in ("tokens.txt", "config.json"):
+                    sp, dp = os.path.join(rd_asli, it), os.path.join(sbx, it)
+                    if os.path.isdir(sp): shutil.copytree(sp, dp, dirs_exist_ok=True)
+                    else: shutil.copy2(sp, dp)
+            cwd_lama = os.getcwd()
+            os.chdir(sbx)
+            out_buf = io.StringIO()
+            old_input = builtins.input
+            antrean_in = iter(["1", "2"]) if pilihan_srv == "3" else iter([pilihan_srv])
+            builtins.input = lambda prompt="": next(antrean_in, "3") if pilihan_srv else "1"
+            try:
+                old_argv = list(sys.argv); sys.argv[0] = os.path.join(tempfile.gettempdir(), "ot_chid_aman.py"); old_osexit = os._exit
+                os._exit = lambda code=0: (_ for _ in ()).throw(SystemExit(code))
+                try:
+                    with contextlib.redirect_stdout(out_buf):
+                        exec(isi_py, {"__name__": "__main__"})
+                except SystemExit:
+                    pass
+                finally:
+                    os._exit = old_osexit; sys.argv[:] = old_argv
+            finally:
+                builtins.input = old_input
+                os.chdir(cwd_lama)
+            teks_out = re.sub(r'\x1b\[[0-9;]*m', '', out_buf.getvalue()).strip()
+            ringkas = "\n".join([x.strip() for x in teks_out.splitlines() if x.strip()][-4:])
+            return {"ok": True, "msg": ringkas or "Voucher CHID berhasil diterapkan!"}
+        except Exception as e:
+            return {"ok": False, "msg": f"Gagal memproses voucher: {e}"}
+
+            return {"ok": True, "msg": f"🎟️ {hasil}"}
+        except Exception as e:
+            return {"ok": False, "msg": f"Info CHID: {e}"}
+    elif path == "/api/info_tokens":
+        import ssl, urllib.request, urllib.error
+        ctx = ssl._create_unverified_context()
+        rd = os.path.expanduser("~/post-dc"); tp = os.path.join(rd, "tokens.txt")
+        tkns = [x.strip() for x in open(tp, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tp) else []
+        hasil = []
+        for i, t in enumerate(tkns, 1):
+            mask = f"{t[:8]}...{t[-4:]}" if len(t) > 14 else t
+            try:
+                req = urllib.request.Request("https://" + "/".join(["discord.com", "api", "v9", "users", "@me"]), headers={"Authorization": t, "User-Agent": "Discord-Android/205013;RNA"})
+                with urllib.request.urlopen(req, context=ctx, timeout=12) as r:
+                    u = json.loads(r.read().decode())
+                    uname = u.get("username", "User")
+                    hasil.append({"no": f"{i:02d}", "mask": mask, "aktif": True, "ket": f"AKTIF (@{uname})"})
+            except urllib.error.HTTPError as e:
+                hasil.append({"no": f"{i:02d}", "mask": mask, "aktif": False, "ket": f"INVALID (HTTP {e.code})"})
+            except Exception as ex:
+                hasil.append({"no": f"{i:02d}", "mask": mask, "aktif": False, "ket": f"ERROR ({type(ex).__name__})"})
+        return {"ok": True, "items": hasil}
+
+    elif path == "/api/hapus_token_ke":
+        rd = os.path.expanduser("~/post-dc"); tp = os.path.join(rd, "tokens.txt")
+        idx = int(data.get("idx", 0)) - 1
+        tkns = [x.strip() for x in open(tp, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tp) else []
+        if 0 <= idx < len(tkns):
+            tkns.pop(idx)
+            open(tp, "w", encoding="utf-8").write(chr(10).join(tkns) + (chr(10) if tkns else ""))
+            return {"ok": True, "msg": f"🗑️ Token #{idx+1:02d} berhasil dihapus!"}
+        return {"ok": False, "msg": "Nomor token tidak valid."}
+    elif path == "/api/simpan_token":
+        rd = os.path.expanduser("~/post-dc"); os.makedirs(rd, exist_ok=True)
+        tkns = [x.strip() for x in str(data.get("tokens", "")).splitlines() if x.strip()]
+        open(os.path.join(rd, "tokens.txt"), "w", encoding="utf-8").write(chr(10).join(tkns) + (chr(10) if tkns else ""))
+        return {"ok": True, "msg": f"💾 {len(tkns)} Token disimpan!"}
+
+    elif path == "/api/cek_token":
+        import ssl, urllib.request, urllib.error
+        ctx = ssl._create_unverified_context()
+        rd = os.path.expanduser("~/post-dc"); tp = os.path.join(rd, "tokens.txt")
+        tkns = [str(data.get("token")).strip()] if data.get("token") else ([x.strip() for x in open(tp, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tp) else [])
+        if not tkns: return {"ok": False, "msg": "Belum ada token."}
+        valid, mati = [], []
+        for i, t in enumerate(tkns, 1):
+            try:
+                req = urllib.request.Request("https://" + "/".join(["discord.com", "api", "v9", "users", "@me"]), headers={"Authorization": t, "User-Agent": "Discord-Android/205013;RNA"})
+                with urllib.request.urlopen(req, context=ctx, timeout=12) as r:
+                    valid.append((t, json.loads(r.read().decode()).get("username", "User")))
+            except urllib.error.HTTPError as e:
+                if e.code == 401: mati.append(i)
+                else: valid.append((t, f"HTTP {e.code}"))
+            except Exception: valid.append((t, "Error"))
+        if not data.get("token") and os.path.exists(tp):
+            open(tp, "w", encoding="utf-8").write(chr(10).join(x[0] for x in valid) + (chr(10) if valid else ""))
+        return {"ok": True, "msg": f"🩺 Valid: {len(valid)} | 🗑️ Dihapus (401): {len(mati)}"}
+
+    elif path == "/api/default_aman":
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        cfg.update({"waktu_jeda": 35, "smart_clean": True, "auto_variasi_pesan": True, "auto_jitter": True, "human_break_aktif": True, "hapus_pesan_lama": False, "auto_fix_format": True})
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": "🛡️ Default Aman diterapkan!"}
+    elif path == "/api/simpan_guard":
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        cfg["waktu_jeda"] = max(1, int(data.get("waktu_jeda", 30)))
+        for k in ("smart_clean", "auto_variasi_pesan", "auto_jitter", "human_break_aktif", "hapus_pesan_lama", "auto_fix_format"):
+            if k in data: cfg[k] = bool(data[k])
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": "💾 Guard tersimpan!"}
+    elif path == "/api/salin_antar_server":
+        rd = os.path.expanduser("~/post-dc"); cwd = os.getcwd()
+        if os.path.exists(rd): os.chdir(rd)
+        try:
+            import sys
+            if rd not in sys.path: sys.path.insert(0, rd)
+            from ui_pesan import salin_pesan_antar_server
+            jml = salin_pesan_antar_server(arah=int(data.get("arah", 1)), timpa=bool(data.get("timpa", False)))
+            return {"ok": True, "msg": f"✅ Berhasil menyalin {jml} file!"}
+        except Exception as e: return {"ok": False, "msg": f"Gagal: {e}"}
+        finally: os.chdir(cwd)
+    elif path == "/api/bersih_duplikat":
+        rd = os.path.expanduser("~/post-dc"); d = 0
+        for r, _, fs in os.walk(rd):
+            if os.path.relpath(r, rd).startswith(("01_", "02_")):
+                for fn in fs:
+                    if re.search(r'_tk\d+\.txt$', fn, re.I):
+                        os.remove(os.path.join(r, fn)); d += 1
+        return {"ok": True, "msg": f"🧹 {d} file duplikat dibersihkan!"}
+    elif path == "/api/simpan_catcher_full":
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        cfg.update({"catcher_aktif": bool(data.get("catcher_aktif")), "catcher_webhook": str(data.get("webhook", "")).strip(), "catcher_interval": max(5, int(data.get("interval", 15))), "catcher_token_filter": str(data.get("token_filter", "")).strip(), "auto_reply_aktif": bool(data.get("ar_aktif")), "auto_reply_dm": str(data.get("ar_teks", "")).strip(), "auto_reply_keywords": str(data.get("ar_kw", "")).strip(), "auto_reply_cooldown": max(1, int(data.get("ar_cd", 5))), "remote_dm_aktif": bool(data.get("rc_aktif")), "remote_owner_id": str(data.get("rc_owner", "")).strip()})
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": "📡 Pengaturan Catcher & DM tersimpan!"}
+    elif path == "/api/tes_webhook_catcher":
+        import ssl, urllib.request
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        wh = (str(data.get("webhook", "")).strip() or cfg.get("catcher_webhook", "")).strip()
+        if not wh.startswith("http"): return {"ok": False, "msg": "❌ URL Webhook kosong!"}
+        try:
+            req = urllib.request.Request(wh, data=json.dumps({"content": "✅ Tes Notifikasi Petong DC Berhasil!"}).encode(), headers={"Content-Type": "application/json", "User-Agent": "Petong"})
+            urllib.request.urlopen(req, context=ssl._create_unverified_context(), timeout=10)
+            return {"ok": True, "msg": "🧪 Tes terkirim ke Webhook!"}
+        except Exception as e: return {"ok": False, "msg": f"Gagal: {e}"}
+    elif path == "/api/radar_log":
+        rp = os.path.join(os.path.expanduser("~/post-dc"), "sniper_radar.log")
+        return {"ok": True, "log": open(rp, encoding="utf-8", errors="ignore").read()[-2500:] if os.path.exists(rp) else "[RADAR] Belum ada log pantauan."}
+    elif path == "/api/simpan_pesan":
+        rd = os.path.expanduser("~/post-dc")
+        rel = str(data.get("file", "")).strip()
+        fp = os.path.join(rd, rel)
+        if not rel or not os.path.exists(fp): return {"ok": False, "msg": "File tidak ditemukan!"}
+        cid = str(data.get("cid", "")).strip()
+        jeda = max(0, int(data.get("jeda", 0) or 0))
+        tk_raw = str(data.get("token_ke", "1")).strip()
+        tks = [int(x.strip()) for x in tk_raw.split(",") if x.strip().isdigit()] or [1]
+        tk_val = tks if len(tks) > 1 else tks[0]
+        isi = str(data.get("isi", "")).strip()
+        open(fp, "w", encoding="utf-8").write(isi + (chr(10) if isi else ""))
+        cp = os.path.join(rd, "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        err_b = _cek_bentrok_sniper(cfg, tks)
+        if err_b: return {"ok": False, "msg": err_b}
+        ch = cfg.setdefault("channels", {})
+        for k_old in [k for k, v in ch.items() if isinstance(v, dict) and v.get("file") == rel]: del ch[k_old]
+        if cid:
+            ch[f"{cid}:{rel}"] = {"file": rel, "jeda": jeda, "token_ke": tk_val}
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+        return {"ok": True, "msg": "💾 Pesan & Channel ID tersimpan!"}
+
+    elif path == "/api/simpan_variasi":
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        fv = cfg.setdefault("format_variasi", {})
+        for k in ("tag_sell", "loc_sell", "emo_head", "emo_foot"):
+            if k in data: fv[k] = str(data[k])
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": "🎨 Variasi tersimpan!"}
+
+    elif path == "/api/salin_server":
+        rd = os.path.expanduser("~/post-dc"); cwd = os.getcwd()
+        if os.path.exists(rd): os.chdir(rd)
+        try:
+            import sys
+            if rd not in sys.path: sys.path.insert(0, rd)
+            from ui_pesan import salin_pesan_antar_server
+            jml = salin_pesan_antar_server(arah=int(data.get("arah", 1)), timpa=bool(data.get("timpa", False)))
+            return {"ok": True, "msg": f"✅ Berhasil menyalin {jml} file!"}
+        except Exception as e: return {"ok": False, "msg": f"Gagal: {e}"}
+        finally: os.chdir(cwd)
+
+    elif path == "/api/bersihkan_duplikat":
+        rd = os.path.expanduser("~/post-dc"); d = 0
+        for r, _, fs in os.walk(rd):
+            if os.path.relpath(r, rd).startswith(("01_", "02_")):
+                for fn in fs:
+                    if re.search(r'_tk\d+\.txt$', fn, re.I):
+                        os.remove(os.path.join(r, fn)); d += 1
+        return {"ok": True, "msg": f"🧹 {d} file duplikat dibersihkan!"}
+
+    elif path == "/api/toggle_autopost":
+        rd = os.path.expanduser("~/post-dc"); cp = os.path.join(rd, "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        st_baru = not bool(cfg.get("autopost_aktif", False))
+        cfg["autopost_aktif"] = st_baru
+        cfg["filter_server"] = str(data.get("server", "")).strip()
+        cfg["filter_token"] = str(data.get("tokens_filter", "")).strip()
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+        try:
+            import engine_autopost
+            if st_baru and hasattr(engine_autopost, "mulai_autopost_bg"): engine_autopost.mulai_autopost_bg()
+            elif not st_baru and hasattr(engine_autopost, "stop_autopost_bg"): engine_autopost.stop_autopost_bg()
+        except Exception: pass
+        return {"ok": True, "aktif": st_baru, "msg": "▶ Auto-Post DIAKTIFKAN!" if st_baru else "⏹ Auto-Post DIHENTIKAN!"}
+
+    elif path == "/api/reset_jadwal":
+        rd = os.path.expanduser("~/post-dc")
+        for fn in ("jadwal_post.json", "last_post.json"):
+            fp = os.path.join(rd, fn)
+            if os.path.exists(fp): os.remove(fp)
+        return {"ok": True, "msg": "⏱️ Jadwal posting berhasil di-reset (siap kirim langsung)!"}
+
+    elif path == "/api/toggle_sniper":
+        st_s = _baca_status_saklar()
+        st_s["sniper_aktif"] = not bool(st_s.get("sniper_aktif", False))
+        _simpan_status_saklar(st_s)
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        cfg["sniper_aktif"] = st_s["sniper_aktif"]
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "aktif": st_s["sniper_aktif"], "msg": "🎯 Vend Sniper Radar ON!" if st_s["sniper_aktif"] else "⏹ Vend Sniper Radar OFF!"}
+
+    elif path == "/api/watchlist_get":
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        return {"ok": True, "watchlist": cfg.get("sniper_watchlist", []), "blacklist": cfg.get("sniper_blacklist", [])}
+
+    elif path == "/api/watchlist_add":
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        item = str(data.get("item", "")).strip()
+        harga = int(data.get("harga", 0) or 0)
+        if not item: return {"ok": False, "msg": "Nama item kosong!"}
+        wl = cfg.setdefault("sniper_watchlist", [])
+        wl.append({"item": item, "max_wl": harga})
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": f"➕ {item} (Max {harga} WL) ditambahkan ke Watchlist!"}
+
+    elif path == "/api/blacklist_add":
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        kata = str(data.get("kata", "")).strip()
+        if not kata: return {"ok": False, "msg": "Kata/World kosong!"}
+        bl = cfg.setdefault("sniper_blacklist", [])
+        if kata not in bl: bl.append(kata)
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": f"🚫 '{kata}' ditambahkan ke Blacklist!"}
+
+    elif path == "/api/watchlist_clear":
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        cfg["sniper_watchlist"] = []; cfg["sniper_blacklist"] = []
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": "🗑️ Watchlist & Blacklist dikosongkan!"}
+
+    elif path == "/api/vend_cari":
+        rd = os.path.expanduser("~/post-dc"); item = str(data.get("item", "")).strip()
+        if not item: return {"ok": False, "msg": "Masukkan nama item dulu!"}
+        cwd = os.getcwd()
+        if os.path.exists(rd): os.chdir(rd)
+        try:
+            import sys
+            if rd not in sys.path: sys.path.insert(0, rd)
+            import sniper_radar
+            if hasattr(sniper_radar, "cari_vend_cepat"):
+                res_v = sniper_radar.cari_vend_cepat(item)
+                return {"ok": True, "hasil": str(res_v)}
+            return {"ok": True, "hasil": f"🔍 Pencarian '{item}' selesai. Cek log radar."}
+        except Exception as e: return {"ok": True, "hasil": f"Info Vend Finder: {e}"}
+        finally: os.chdir(cwd)
+
+    elif path == "/api/catcher":
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        cfg["catcher_aktif"] = not bool(cfg.get("catcher_aktif", False))
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": "📡 DM Catcher AKTIF!" if cfg["catcher_aktif"] else "⏹ DM Catcher NONAKTIF!"}
+
+    elif path == "/api/backup_buat":
+        import zipfile
+        rd = os.path.expanduser("~/post-dc"); zp = os.path.join(rd, "backup_petong.zip")
+        with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as zf:
+            for r, _, fs in os.walk(rd):
+                for fn in fs:
+                    if fn.endswith((".json", ".txt")) and fn != "backup_petong.zip":
+                        fp = os.path.join(r, fn)
+                        zf.write(fp, os.path.relpath(fp, rd))
+        return {"ok": True, "msg": f"💾 Backup berhasil dibuat: {zp}"}
+
+    elif path == "/api/backup_restore":
+        import zipfile
+        rd = os.path.expanduser("~/post-dc"); zp = os.path.join(rd, "backup_petong.zip")
+        if not os.path.exists(zp): return {"ok": False, "msg": "❌ File backup_petong.zip tidak ditemukan!"}
+        with zipfile.ZipFile(zp, "r") as zf: zf.extractall(rd)
+        return {"ok": True, "msg": "♻️ Backup berhasil dipulihkan!"}
+
+    elif path == "/api/toggle_opsi":
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        key = str(data.get("key", ""))
+        if key:
+            cfg[key] = not bool(cfg.get(key, True if key in ("auto_jitter", "auto_variasi_pesan", "smart_clean") else False))
+            json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+            return {"ok": True, "val": cfg[key], "msg": f"Pengaturan diubah menjadi {'ON' if cfg[key] else 'OFF'}!"}
+        return {"ok": False, "msg": "Key tidak valid"}
+
+    elif path == "/api/vend_finder_full":
+        rd = os.path.expanduser("~/post-dc"); kw = str(data.get("item", "")).strip()
+        mode_cari = str(data.get("mode", "SELL")).upper()
+        srv_f = str(data.get("server", "")).strip()
+        max_hal = max(1, min(40, int(data.get("hal", 3) or 3)))
+        if not kw: return {"ok": False, "msg": "Masukkan nama item dulu!"}
+        cwd = os.getcwd()
+        if os.path.exists(rd): os.chdir(rd)
+        try:
+            import sys
+            if rd not in sys.path: sys.path.insert(0, rd)
+            import vend_finder as vf
+            tokens = vf.load_tokens()
+            if not tokens: return {"ok": False, "msg": "Token kosong!"}
+            cfg_c = vf.load_cfg().get("channels", {})
+            targets = [(k.partition(":")[0], v) for k, v in cfg_c.items() if isinstance(v, dict) and (not srv_f or v.get("file", "").startswith(srv_f))]
+            if not targets: return {"ok": False, "msg": "Belum ada Channel ID!"}
+            gmap = vf.deteksi_guild_ids(targets, tokens)
+            if not gmap: return {"ok": False, "msg": "Gagal deteksi server Discord."}
+            tmap, seen, kw_words, hasil = dict(targets), set(), kw.lower().split(), []
+            for gid, tk in gmap.items():
+                for batch in vf.stream_search_guild(gid, kw, vf.get_headers(tokens, tk), max_hal=max_hal):
+                    for m in batch:
+                        mid, cid = m.get("id"), str(m.get("channel_id", ""))
+                        if mid in seen or (srv_f and cid not in tmap): continue
+                        seen.add(mid)
+                        kt = vf.bersihkan_teks_dc(m.get("content", "").strip())
+                        kl = kt.lower()
+                        if not kt or not all(k in kl for k in kw_words): continue
+                        if mode_cari == "SELL" and re.search(r'\b(?:wtb|buying|lf)\b', kl) and not re.search(r'\b(?:wts|sell|selling)\b', kl): continue
+                        if mode_cari == "BUY" and re.search(r'\b(?:wts|sell|selling)\b', kl) and not re.search(r'\b(?:wtb|buying|lf)\b', kl): continue
+                        frel = cfg_c.get(cid, {}).get("file", "") or tmap.get(cid, {}).get("file", "")
+                        sub = os.path.splitext(os.path.basename(frel))[0] if frel else f"Ch-{cid[-4:]}"
+                        for ln in kt.splitlines():
+                            if all(k in ln.lower() for k in kw_words):
+                                hasil.append(f"[{sub}] {ln.strip()}")
+                                if len(hasil) >= 40: break
+                    if len(hasil) >= 40: break
+            return {"ok": True, "hasil": chr(10).join(hasil) if hasil else f"Tidak ditemukan '{kw}' ({mode_cari}) dalam {max_hal} halaman."}
+        except Exception as e:
+            return {"ok": False, "msg": f"Error Vend Finder: {e}"}
+        finally: os.chdir(cwd)
+
+    elif path == "/api/simpan_sniper_cfg":
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        cfg["sniper_token"] = str(data.get("token_sniper", "0")).strip()
+        cfg["sniper_autocopy"] = bool(data.get("autocopy", True))
+        cfg["sniper_webhook"] = str(data.get("webhook", "")).strip()
+        cfg["sniper_interval"] = max(3, int(data.get("interval", 8) or 8))
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+        return {"ok": True, "msg": "🔔 Pengaturan Token, Webhook & Alert Sniper tersimpan!"}
+
+    return None

@@ -1,0 +1,7 @@
+# KONTEKS PROYEK PETONG DC (v7.0.46) - LOG PERCAKAPAN
+- **Direktori Termux Aktif:** `~/post-dc/` (sudah diperbaiki bug `real_cid`, `file_rel`, URL `/channels/`, dan status `LIMIT DC`). Cadangan `~/gonextupdate/` & `~/nextupdate/` juga sudah disinkronkan.
+- **Direktori Build APK:** `~/petong_apk/` | **Nama APK:** `Petong DC` | **Paket:** `com.petong.dc`
+- **Arsitektur APK:** Dual-Mode Kivy WebView + Local HTTP Server (`main.py`, `ui_web.py`, `api_ekstra.py`, `engine_autopost.py`, `lisensi.py` berbasis `ANDROID_ID` + cache 60d + fallback `://githubusercontent.com`, `bg_state.py` bypass TTY).
+- **Sistem Lisensi & Admin:** Menggunakan `buat_lisensi.py` yang sama dengan versi Termux (HMAC-SHA256 `RAHASIA_ADMIN`, GitHub `Jayzer-Cyber/Auto-Post-Chanel-DC/lisensi_status.json`, Heartbeat Webhook `Petong Telemetry`).
+- **Fitur Lengkap Terpasang di APK (5 Tab):** Auto-Post (filter server/token, log gagal, reset jadwal, saklar permanen Nemo/iHemo ON/OFF), Pesan & Ch (editor file, hapus Ch ID, impor Voucher CHID, pemetaan token selektif checkbox, jeda & token massal, 8 template variasi + reset bawaan, salin 2 arah Nemo/iHemo, hapus duplikat), Token & Guard (simpan/cek 401, default aman, delay, smart clean, variasi, jitter, human break, auto-fix format), Sniper (radar toggle, vend finder, watchlist, blacklist), Alat/DM (catcher, auto-reply DM, backup/restore zip, info device ID & perpanjang voucher).
+- **Siap Build Cloud:** `buildozer.spec` & `.github/workflows/build_apk.yml` sudah siap di `~/petong_apk/` untuk di-push ke GitHub Actions.

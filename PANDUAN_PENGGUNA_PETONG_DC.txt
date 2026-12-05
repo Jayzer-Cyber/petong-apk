@@ -1,0 +1,111 @@
+====================================================================
+        PANDUAN PENGGUNA & FUNGSI MENU - PETONG DC v7.0.46
+====================================================================
+
+Selamat datang di Petong DC! Aplikasi ini dirancang untuk mengotomatiskan
+promosi/iklan ke berbagai channel Discord (Nemo & iHemo) dengan sistem
+keamanan anti-banned, pemantau harga (Sniper), serta alat bantu DM.
+
+--------------------------------------------------------------------
+1. INDIKATOR ATAS & DASHBOARD UTAMA
+--------------------------------------------------------------------
+* Lencana Pojok Kanan Atas (🔑 Lisensi):
+  Menampilkan status dan sisa masa aktif lisensi perangkat Anda.
+  Jika masa aktif habis, aplikasi akan meminta token perpanjangan.
+* Kartu Statistik Utama:
+  - TOKEN     : Jumlah akun token Discord yang tersimpan.
+  - CH SIAP   : Jumlah channel tujuan yang sudah memiliki isi pesan.
+  - AUTO-POST : Status mesin pengirim otomatis saat ini (ON / OFF).
+* Navigasi Tombol Back (Android):
+  - Tekan Back 1x : Menutup popup atau kembali ke menu utama.
+  - Tekan Back 2x cepat (<= 0,6 detik) : Muncul konfirmasi keluar aplikasi.
+
+--------------------------------------------------------------------
+2. PENJELASAN 5 TAB NAVIGASI BAWAH & SUB-MENU
+--------------------------------------------------------------------
+
+[ TAB 1: 🚀 AUTO-POST ]
+Pusat kendali utama untuk menjalankan dan memantau pengiriman pesan.
+* Mulai / Hentikan Auto-Post:
+  - Filter Server : Pilih target server (Semua, Nemo saja, atau iHemo saja).
+  - Filter Token  : Isi nomor urut token (contoh: 1,2) jika hanya ingin
+                    menjalankan akun tertentu. Kosongkan untuk semua token.
+  - Mulai / Stop  : Menyalakan atau menghentikan proses posting otomatis.
+  - Log Gagal     : Menampilkan daftar channel yang gagal terkirim beserta
+                    penyebabnya (misalnya kena cooldown, limit, atau akses ditolak).
+  - Reset Jadwal  : Menghapus jeda antrean channel agar langsung diposting ulang.
+  - Saklar Permanen (Nemo ON/OFF & iHemo ON/OFF): Mematikan atau menyalakan
+                    target server tertentu secara permanen.
+
+[ TAB 2: 📝 PESAN / CH ]
+Mengatur akun Discord, daftar channel tujuan, dan teks promosi.
+* Kelola Token & Pemetaan Channel:
+  - Simpan & Cek Token : Menambahkan token Discord baru dan mengecek apakah
+                         token valid atau mati/invalid (Error 401).
+  - Impor Voucher CHID : Memasukkan daftar ID Channel massal secara cepat.
+  - Pemetaan Selektif  : Mencentang token mana saja yang boleh mengirim ke
+                         channel tertentu (agar tidak bentrok antar akun).
+  - Jeda & Token Massal: Mengatur jeda khusus per channel dan menyalin
+                         daftar channel 2 arah (antara Nemo dan iHemo).
+  - Hapus Duplikat     : Membersihkan ID channel ganda secara otomatis.
+* Kelola File & Isi Pesan (.txt):
+  - Editor Isi Pesan   : Menulis atau mengubah teks iklan untuk tiap channel.
+  - 8 Template Variasi : Menyediakan contoh format iklan siap pakai beserta
+                         tombol reset ke bawaan.
+
+[ TAB 3: 🛡️ GUARD (KEAMANAN & ANTI-BANNED) ]
+Pengaturan perlindungan akun agar terlihat seperti aktivitas manusia.
+* Atur Waktu Delay Antar Pesan:
+  Menentukan jeda dasar (dalam detik) antar pengiriman pesan.
+* Auto-Jitter Acak (+1..5d):
+  Menambahkan detik acak pada setiap pengiriman agar pola waktu tidak kaku.
+* Auto Variasi Pesan (Spintax):
+  Mengacak kata/simbol tertentu di setiap pengiriman agar isi pesan tidak
+  terdeteksi sebagai spam berulang oleh sistem Discord.
+* Auto Hapus Pesan Lama:
+  Menghapus pesan promosi Anda sebelumnya di channel sebelum mengirim yang baru.
+* Anti-Double Post (Smart Clean):
+  Mencegah pengiriman ulang jika pesan terakhir di channel tersebut masih
+  milik akun Anda sendiri.
+* Human Break (Istirahat Alami):
+  Memberikan jeda istirahat otomatis setelah mengirim sejumlah pesan tertentu
+  layaknya pengguna asli yang sedang beristirahat.
+* Auto-Fix Format (Anti-Mod):
+  Memperbaiki karakter atau format teks yang berpotensi memicu filter moderator.
+* Reset ke Setingan Default Aman:
+  Mengembalikan seluruh pengaturan delay dan guard ke standar paling aman.
+
+[ TAB 4: 🎯 SNIPER ]
+Alat pemantau pasar dan pencari harga item secara otomatis.
+* Vend Finder (Cari Harga & World):
+  Mencari harga jual (WTS) atau beli (WTB) item tertentu lengkap dengan
+  nama World pemiliknya dari riwayat pesan server.
+* Vend Sniper & Price Alert:
+  - Live Radar Toggle : Mengaktifkan pemantauan channel secara real-time.
+  - Watchlist         : Daftar item incaran beserta batas harga maksimal.
+                        Aplikasi akan memberi peringatan jika item muncul
+                        di bawah harga target Anda.
+  - Blacklist         : Kata kunci yang diabaikan oleh radar (misalnya kata
+                        "scam", "fake", atau item yang tidak diinginkan).
+
+[ TAB 5: ⚙️ ALAT / DM ]
+Fitur otomatisasi pesan pribadi (DM), cadangan data, dan lisensi.
+* Auto Catcher, Auto-Reply & DM:
+  - Auto Catcher  : Menangkap informasi penting/kode tertentu secara otomatis.
+  - Auto-Reply DM : Membalas pesan masuk (DM) dari pembeli secara otomatis
+                    sesuai teks balasan yang Anda atur.
+* Backup, Restore & Info Lisensi:
+  - Backup (.zip) : Mengunduh seluruh data pengaturan, token, channel,
+                    isi pesan, dan panduan ini ke dalam satu file ZIP.
+  - Restore (.zip): Mengembalikan seluruh data dari file cadangan ZIP.
+  - Device ID & Perpanjang : Menampilkan ID perangkat unik Anda dan kolom
+                    untuk memasukkan kode voucher perpanjangan masa aktif.
+
+--------------------------------------------------------------------
+3. TIPS PENGGUNAAN AMAN
+--------------------------------------------------------------------
+1. Gunakan delay minimal 30-45 detik dan selalu aktifkan Auto-Jitter,
+   Spintax, serta Human Break untuk menjaga keamanan akun Discord.
+2. Lakukan Backup (.zip) secara berkala sebelum memperbarui aplikasi.
+3. Jangan membagikan Token Discord atau Device ID Anda kepada orang lain.
+====================================================================

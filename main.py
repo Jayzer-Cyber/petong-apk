@@ -1,226 +1,248 @@
-import os
-import sys
-import json
-import time
-import threading
-import flet as ft
+import os, sys, json, glob, threading, socketserver
+from http.server import BaseHTTPRequestHandler
+import lisensi, ui_web
+from api_ekstra import proses_api_submenu, proses_api_ekstra_v2
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-if BASE_DIR not in sys.path:
-    sys.path.insert(0, BASE_DIR)
+PORT_LOKAL = 18080
+ambil_html_ui = getattr(ui_web, [k for k in dir(ui_web) if not k.startswith('_')][0])
 
-def get_data_dir():
-    d = os.environ.get("FLET_APP_STORAGE_DATA") or os.path.join(BASE_DIR, "app_data")
-    os.makedirs(os.path.join(d, "pesan"), exist_ok=True)
-    return d
+def _ambil_status_web():
+    rd = os.path.expanduser("~/post-dc")
+    cwd_asli = os.getcwd()
+    if os.path.exists(rd): os.chdir(rd)
+    try: st = lisensi.cek_status_lisensi_ui()
+    except Exception as e: st = {"lis_status": "ERR", "lis_msg": str(e)}
+    finally: os.chdir(cwd_asli)
+    if not isinstance(st, dict): st = {}
+    st.setdefault("lis_status", "OK")
+    if not st.get("lis_msg") or st.get("lis_msg") == "Aktif":
+        sisa_txt = st.get("sisa") or st.get("sisa_hari") or st.get("masa_aktif") or ""
+        if not sisa_txt:
+            for fn in ("lisensi_aktif.json", "data_user_lisensi.json"):
+                fp = os.path.join(rd, fn)
+                if os.path.exists(fp):
+                    try:
+                        dj = json.load(open(fp, encoding="utf-8"))
+                        exp = dj.get("expired") or dj.get("exp") or dj.get("berakhir") or dj.get("tanggal_expired")
+                        if exp:
+                            import datetime
+                            if isinstance(exp, (int, float)):
+                                sisa_h = max(0, int((exp - datetime.datetime.now().timestamp()) // 86400))
+                                sisa_txt = f"{sisa_h} Hari"
+                            else:
+                                dt_exp = datetime.datetime.fromisoformat(str(exp).replace("Z","").split("+")[0][:19])
+                                sisa_h = max(0, (dt_exp - datetime.datetime.now()).days)
+                                sisa_txt = f"{sisa_h} Hari ({str(exp)[:10]})"
+                            break
+                    except Exception: pass
+        st["lis_msg"] = sisa_txt if sisa_txt else "Aktif"
+    st.setdefault("dev_id", lisensi.dapatkan_device_id()); st.setdefault("admin", "@petong")
+    cfg_p = os.path.join(rd, "config.json")
+    cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
+    tkn_p = os.path.join(rd, "tokens.txt")
+    tkns = [x.strip() for x in open(tkn_p, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tkn_p) else []
+    map_cfg = {v_c["file"].replace(chr(92), "/"): k_c.partition(":")[0] for k_c, v_c in cfg.get("channels", {}).items() if isinstance(v_c, dict) and v_c.get("file")}
+    ch_siap = 0
+    for fp in glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True):
+        rel = os.path.relpath(fp, rd).replace(chr(92), "/")
+        if rel.startswith(("01_", "02_")):
+            raw = open(fp, encoding="utf-8", errors="ignore").read().strip()
+            if map_cfg.get(rel) or any(ln.strip().upper().startswith(("CHANNEL_ID=", "CID=")) and ln.split("=",1)[1].strip() for ln in raw.splitlines()):
+                ch_siap += 1
+    log_p = os.path.join(rd, "autopost.log")
+    logs = open(log_p, encoding="utf-8", errors="ignore").read()[-3000:] if os.path.exists(log_p) else "[READY] Sistem Petong DC siap digunakan."
+    st.update({"ok": True, "jml_token": len(tkns), "jml_ch": ch_siap, "aktif": bool(cfg.get("autopost_aktif", False)), "logs": logs, "cfg": cfg, "tokens_raw": chr(10).join(tkns)})
+    return st
 
-DATA_DIR = get_data_dir()
-CFG_PATH = os.path.join(DATA_DIR, "config.json")
-LOG_PATH = os.path.join(DATA_DIR, "log_gagal.txt")
+def _proses_api(path, body_str):
+    rd = os.path.expanduser("~/post-dc")
+    if path == "/api/list_pesan":
+        files = [os.path.relpath(fp, rd).replace(chr(92), "/") for fp in sorted(glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True)) if os.path.relpath(fp, rd).replace(chr(92), "/").startswith(("01_", "02_"))]
+        return {"ok": True, "files": files}
+    if path == "/api/baca_pesan":
+        d = json.loads(body_str) if body_str else {}
+        rel = (d.get("file") or d.get("path") or "").strip()
+        fp = os.path.join(rd, rel)
+        if not rel or not os.path.exists(fp): return {"ok": False, "msg": "File tidak ditemukan"}
+        raw = open(fp, encoding="utf-8", errors="ignore").read()
+        cid, jeda, tkn, msg = "", "0", "1", []
+        for ln in raw.splitlines():
+            s = ln.strip()
+            if s.upper().startswith(("CHANNEL_ID=", "CID=")): cid = s.split("=", 1)[1].strip()
+            elif s.upper().startswith("JEDA="): jeda = s.split("=", 1)[1].strip()
+            elif s.upper().startswith("TOKEN="): tkn = s.split("=", 1)[1].strip()
+            else: msg.append(ln)
+        cfg_p = os.path.join(rd, "config.json")
+        if os.path.exists(cfg_p):
+            try:
+                cfg_d = json.load(open(cfg_p, encoding="utf-8"))
+                for k_c, v_c in cfg_d.get("channels", {}).items():
+                    if isinstance(v_c, dict) and v_c.get("file", "").replace(chr(92), "/") == rel:
+                        if not cid: cid = k_c.partition(":")[0]
+                        if jeda == "0" and v_c.get("jeda"): jeda = str(v_c.get("jeda"))
+                        tk_v = v_c.get("token_ke")
+                        if tkn == "1" and tk_v: tkn = ",".join(map(str, tk_v)) if isinstance(tk_v, list) else str(tk_v)
+                        break
+            except Exception: pass
+        return {"ok": True, "cid": cid, "jeda": jeda, "token_ke": tkn, "isi": chr(10).join(msg).strip()}
+    if path.startswith("/api/status") and not path.startswith("/api/status_"): return _ambil_status_web()
+    if path in ("/api/aktivasi", "/api/aktivasi_lisensi", "/api/perpanjang_lisensi"):
+        d = json.loads(body_str) if body_str else {}
+        tkn = (d.get("token") or d.get("kode") or d.get("voucher") or "").strip()
+        cwd_asli = os.getcwd()
+        if os.path.exists(rd): os.chdir(rd)
+        try: ok, msg = lisensi.aktivasi_token_ui(tkn)
+        finally: os.chdir(cwd_asli)
+        return {"ok": bool(ok), "msg": str(msg)}
+    res_sub = proses_api_submenu(path, body_str)
+    if res_sub is not None: return res_sub
+    res_eks = proses_api_ekstra_v2(path, body_str)
+    if res_eks is not None: return res_eks
+    return {"ok": False, "msg": f"Endpoint tidak dikenal: {path}"}
 
-def load_cfg():
-    if os.path.exists(CFG_PATH):
-        try:
-            return json.load(open(CFG_PATH, encoding="utf-8"))
+class _HandlerAPK(BaseHTTPRequestHandler):
+    def log_message(self, format, *args): pass
+    def _kirim_json(self, data):
+        self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers()
+        self.wfile.write(json.dumps(data).encode("utf-8"))
+    def do_GET(self):
+        if self.path.startswith("/api/status") and not self.path.startswith("/api/status_"):
+            self._kirim_json(_ambil_status_web()); return
+        if self.path == "/api/status_semua_pesan":
+            rd = os.path.expanduser("~/post-dc") if os.path.exists(os.path.expanduser("~/post-dc")) else "."
+            cfg_p = os.path.join(rd, "config.json")
+            cfg_d = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
+            map_cfg = {v_c["file"].replace(chr(92), "/"): k_c.partition(":")[0] for k_c, v_c in cfg_d.get("channels", {}).items() if isinstance(v_c, dict) and v_c.get("file")}
+            res, h, k, mr = {}, 0, 0, 0
+            for fp in glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True):
+                rel = os.path.relpath(fp, rd).replace(chr(92), "/")
+                if not (rel.startswith("01_") or rel.startswith("02_")): continue
+                raw = open(fp, encoding="utf-8", errors="ignore").read()
+                cid, msg = map_cfg.get(rel, ""), []
+                for ln in raw.splitlines():
+                    s = ln.strip()
+                    if s.upper().startswith(("CHANNEL_ID=", "CID=")): cid = s.split("=", 1)[1].strip()
+                    elif not s.upper().startswith(("JEDA=", "TOKEN=")): msg.append(ln)
+                m_txt = chr(10).join(msg).strip()
+                st = "hijau" if (cid and m_txt) else ("kuning" if cid else "merah")
+                if st == "hijau": h += 1
+                elif st == "kuning": k += 1
+                else: mr += 1
+                res[rel] = {"status": st, "cid": cid, "pesan": m_txt}
+            self._kirim_json({"ok": True, "files": res, "hijau": h, "kuning": k, "merah": mr}); return
+        if self.path == "/api/status_saklar":
+            p_st = os.path.join(os.path.expanduser("~/post-dc"), "saklar_status.json")
+            st = json.load(open(p_st, encoding="utf-8")) if os.path.exists(p_st) else {"nemo_aktif": True, "ihemo_aktif": True, "sniper_aktif": False}
+            self._kirim_json({"ok": True, "nemo_aktif": bool(st.get("nemo_aktif", True)), "ihemo_aktif": bool(st.get("ihemo_aktif", True)), "sniper_aktif": bool(st.get("sniper_aktif", False))}); return
+        if self.path == "/api/download_panduan":
+            for p in (os.path.join(os.path.expanduser("~/post-dc"), "PANDUAN_PENGGUNA_PETONG_DC.txt"), os.path.join(os.path.dirname(os.path.abspath(__file__)), "PANDUAN_PENGGUNA_PETONG_DC.txt")):
+                if os.path.exists(p):
+                    data = open(p, "rb").read()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/plain; charset=utf-8")
+                    self.send_header("Content-Disposition", "attachment; filename=\"PANDUAN_PENGGUNA_PETONG_DC.txt\"")
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
+            self.send_response(404); self.end_headers(); self.wfile.write(b"File panduan tidak ditemukan"); return
+        html = ambil_html_ui() if callable(ambil_html_ui) else str(ambil_html_ui)
+        self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers()
+        self.wfile.write(html.encode("utf-8"))
+    def do_POST(self):
+        panjang = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(panjang).decode("utf-8", errors="ignore") if panjang > 0 else ""
+        try: hasil = _proses_api(self.path, body)
+        except Exception as e: hasil = {"ok": False, "msg": f"Server Error: {e}"}
+        self._kirim_json(hasil)
+
+class _ServerReuse(socketserver.ThreadingTCPServer): allow_reuse_address = True
+def _mulai_server_lokal():
+    srv = _ServerReuse(("127.0.0.1", PORT_LOKAL), _HandlerAPK)
+    print(f"🌐 Uji Aplikasi Penuh di Chrome: http://127.0.0.1:{PORT_LOKAL} (CTRL+C tutup)")
+    srv.serve_forever()
+
+if __name__ == "__main__":
+    if "ANDROID_ARGUMENT" in os.environ:
+        threading.Thread(target=_mulai_server_lokal, daemon=True).start()
+        import time
+        from kivy.app import App
+        from kivy.core.window import Window
+        from kivy.uix.widget import Widget
+        from jnius import autoclass, PythonJavaClass, java_method
+        from android.runnable import run_on_ui_thread
+
+        class _DialogClick(PythonJavaClass):
+            __javainterfaces__ = ["android/content/DialogInterface$OnClickListener"]
+            __javacontext__ = "app"
+            def __init__(self, cb):
+                super().__init__()
+                self.cb = cb
+            @java_method("(Landroid/content/DialogInterface;I)V")
+            def onClick(self, dialog, which):
+                self.cb()
+
+        class PetongApp(App):
+            def build(self):
+                self.wv = None
+                self.last_back = 0.0
+                self._dlg_refs = []
+                Window.bind(on_keyboard=self._handle_back)
+                try:
+            from jnius import autoclass
+            mActivity = autoclass("org.kivy.android.PythonActivity").mActivity
+            srv = autoclass("com.petong.dc.ServicePetongservice")
+            srv.start(mActivity, "")
         except Exception:
             pass
-    return {
-        "waktu_jeda": 30, "auto_jitter": True, "auto_variasi_pesan": True,
-        "hapus_pesan_lama": False, "smart_clean": False, "human_break_aktif": True,
-        "auto_fix_format": True, "autofix_max_baris": 9, "autofix_pemisah": "|",
-        "autofix_simpan_file": False, "autofix_max_retry": 1,
-        "server_aktif_nemo": True, "server_aktif_ihemo": True, "channels": {}
-    }
+        self.buka_webview()
+                return Widget()
 
-def save_cfg(cfg):
-    json.dump(cfg, open(CFG_PATH, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+            def _handle_back(self, window, key, *args):
+                if key == 27:
+                    now = time.time()
+                    if now - self.last_back <= 0.6:
+                        self.last_back = 0.0
+                        self._tampil_dialog_keluar()
+                    else:
+                        self.last_back = now
+                        self._js_back()
+                    return True
+                return False
 
-def main(page: ft.Page):
-    page.title = "Petong Auto-Post DC"
-    page.theme_mode = ft.ThemeMode.DARK
-    page.bgcolor = "#0D1520"
-    page.padding = ft.padding.only(left=14, right=14, top=12, bottom=10)
+            @run_on_ui_thread
+            def _js_back(self):
+                if self.wv is not None:
+                    js = "if(window.petongHandleBack){window.petongHandleBack();}else if(window.history.length>1){window.history.back();}"
+                    self.wv.evaluateJavascript(js, None)
 
-    state = {"aktif": False, "server": "Nemo", "tab": 0}
-    cfg = load_cfg()
+            @run_on_ui_thread
+            def _tampil_dialog_keluar(self):
+                PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                AlertDialogBuilder = autoclass("android.app.AlertDialog$Builder")
+                activity = PythonActivity.mActivity
+                builder = AlertDialogBuilder(activity)
+                builder.setTitle("Konfirmasi Keluar")
+                builder.setMessage("Apakah Anda yakin ingin keluar dari Petong DC?")
+                builder.setCancelable(True)
+                on_yes = _DialogClick(lambda: App.get_running_app().stop())
+                on_no = _DialogClick(lambda: None)
+                self._dlg_refs = [on_yes, on_no]
+                builder.setPositiveButton("Keluar", on_yes)
+                builder.setNegativeButton("Batal", on_no)
+                builder.show()
 
-    badge_lisensi = ft.Container(
-        bgcolor="#15382E", border_radius=12, padding=ft.padding.symmetric(horizontal=10, vertical=4),
-        content=ft.Row([
-            ft.Icon(ft.Icons.CHECK_CIRCLE, color="#2EE59D", size=14),
-            ft.Text("Lisensi: Aktif", color="#2EE59D", size=12, weight=ft.FontWeight.W_600)
-        ], spacing=4, tight=True)
-    )
-
-    header_bar = ft.Row([
-        ft.Text("Petong Auto-Post DC", size=19, weight=ft.FontWeight.BOLD, color="#E2E8F0"),
-        badge_lisensi
-    ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
-
-    srv_buttons = {}
-    def pilih_server(nama):
-        def _handler(e):
-            state["server"] = nama
-            for k, btn in srv_buttons.items():
-                btn.bgcolor = "#00D4FF" if k == nama else "transparent"
-                btn.content.color = "#08121E" if k == nama else "#CBD5E1"
-            page.update()
-        return _handler
-
-    for s_nama in ["Nemo", "iHemo", "Keduanya"]:
-        is_sel = (s_nama == state["server"])
-        srv_buttons[s_nama] = ft.Container(
-            expand=True, alignment=ft.alignment.center, border_radius=18,
-            padding=ft.padding.symmetric(vertical=8),
-            bgcolor="#00D4FF" if is_sel else "transparent",
-            on_click=pilih_server(s_nama),
-            content=ft.Text(s_nama, color="#08121E" if is_sel else "#CBD5E1", weight=ft.FontWeight.BOLD, size=13)
-        )
-
-    server_selector = ft.Container(
-        bgcolor="#162232", border=ft.border.all(1, "#00D4FF"), border_radius=22, padding=3,
-        content=ft.Row(list(srv_buttons.values()), spacing=2)
-    )
-
-    prog_bar = ft.ProgressBar(value=0.0, color="#00D4FF", bgcolor="#1E293B", height=6, border_radius=4)
-    prog_label = ft.Text("Siap menjalankan Auto-Post...", size=12, color="#94A3B8", text_align=ft.TextAlign.CENTER)
-    antrean_list = ft.Column(spacing=8, scroll=ft.ScrollMode.AUTO, expand=True)
-
-    def buat_kartu_channel(nama_file, token_no, status_teks, warna_bg, warna_txt):
-        return ft.Container(
-            bgcolor="#15202E", border=ft.border.all(1, "#233347"), border_radius=12,
-            padding=ft.padding.symmetric(horizontal=12, vertical=10),
-            content=ft.Row([
-                ft.Text(f"{nama_file} • T#{int(token_no):02d}", color="#F1F5F9", size=13, weight=ft.FontWeight.W_500, expand=True),
-                ft.Container(
-                    bgcolor=warna_bg, border_radius=10, padding=ft.padding.symmetric(horizontal=9, vertical=3),
-                    content=ft.Text(status_teks, color=warna_txt, size=11, weight=ft.FontWeight.BOLD)
-                )
-            ])
-        )
-
-    def refresh_antrean_awal():
-        antrean_list.controls.clear()
-        chs = cfg.get("channels", {})
-        if not chs:
-            antrean_list.controls.append(
-                ft.Container(
-                    padding=16, alignment=ft.alignment.center,
-                    content=ft.Text("Belum ada channel terpetakan.\nAtur Token & Pesan di Tab 'Pesan & Token'.", color="#64748B", size=12, text_align=ft.TextAlign.CENTER)
-                )
-            )
-        else:
-            for cid, inf in list(chs.items())[:15]:
-                nm = os.path.basename(inf.get("file", str(cid)))
-                rtk = inf.get("token_ke", 1)
-                tk = rtk[0] if (isinstance(rtk, list) and rtk) else (rtk if not isinstance(rtk, list) else 1)
-                antrean_list.controls.append(buat_kartu_channel(nm, tk, "Siap Kirim", "#15382E", "#2EE59D"))
-
-    refresh_antrean_awal()
-
-    lbl_btn = ft.Text("MULAI AUTO-POST", color="#06140E", size=15, weight=ft.FontWeight.BOLD)
-    ico_btn = ft.Icon(ft.Icons.PLAY_ARROW, color="#06140E", size=20)
-    btn_start = ft.Container(
-        bgcolor="#00C47D", border_radius=24, padding=ft.padding.symmetric(vertical=13),
-        alignment=ft.alignment.center,
-        content=ft.Row([lbl_btn, ico_btn], alignment=ft.MainAxisAlignment.CENTER, spacing=6)
-    )
-
-    def update_progress_ui(val, teks):
-        prog_bar.value = val
-        prog_label.value = teks
-        if not state["aktif"]:
-            btn_start.bgcolor = "#00C47D"
-            lbl_btn.value = "MULAI AUTO-POST"
-            lbl_btn.color = "#06140E"
-            ico_btn.name = ft.Icons.PLAY_ARROW
-            ico_btn.color = "#06140E"
-        page.update()
-
-    def update_card_ui(nama_file, tk_no, status_teks, warna_bg, warna_txt):
-        prefix = f"{nama_file} • T#{int(tk_no):02d}"
-        for idx_c, ctrl in enumerate(antrean_list.controls):
-            if isinstance(ctrl, ft.Container) and isinstance(ctrl.content, ft.Row):
-                if ctrl.content.controls[0].value == prefix:
-                    antrean_list.controls[idx_c] = buat_kartu_channel(nama_file, tk_no, status_teks, warna_bg, warna_txt)
-                    page.update()
-                    return
-        antrean_list.controls.insert(0, buat_kartu_channel(nama_file, tk_no, status_teks, warna_bg, warna_txt))
-        page.update()
-
-    def toggle_autopost(e):
-        state["aktif"] = not state["aktif"]
-        if state["aktif"]:
-            btn_start.bgcolor = "#EF4444"
-            lbl_btn.value = "HENTIKAN AUTO-POST"
-            lbl_btn.color = "#FFFFFF"
-            ico_btn.name = ft.Icons.STOP
-            ico_btn.color = "#FFFFFF"
-            prog_bar.value = 0.2
-            prog_label.value = f"Memulai Auto-Post ({state['server']})..."
-            from core.engine_apk import jalankan_worker_autopost
-            threading.Thread(target=jalankan_worker_autopost, args=(DATA_DIR, cfg, state, update_progress_ui, update_card_ui), daemon=True).start()
-        else:
-            btn_start.bgcolor = "#00C47D"
-            lbl_btn.value = "MULAI AUTO-POST"
-            lbl_btn.color = "#06140E"
-            ico_btn.name = ft.Icons.PLAY_ARROW
-            ico_btn.color = "#06140E"
-            prog_bar.value = 0.0
-            prog_label.value = "Auto-Post dihentikan."
-        page.update()
-
-    btn_start.on_click = toggle_autopost
-
-    def buka_log_gagal(e):
-        isi_log = [x.strip() for x in open(LOG_PATH, encoding="utf-8") if x.strip()][-15:] if os.path.exists(LOG_PATH) else []
-        kolom_log = ft.Column([ft.Text(f"• {b}", size=12, color="#E2E8F0") for b in isi_log] if isi_log else [ft.Text("✔ Tidak ada catatan kegagalan.", color="#2EE59D", size=13)], scroll=ft.ScrollMode.AUTO, height=240)
-        dlg = ft.AlertDialog(
-            bgcolor="#15202E",
-            title=ft.Text("📜 Riwayat Log Kegagalan", color="#FBBF24", size=16, weight=ft.FontWeight.BOLD),
-            content=kolom_log,
-            actions=[
-                ft.TextButton("Bersihkan", on_click=lambda ev: (open(LOG_PATH, "w").close(), setattr(dlg, "open", False), page.update())),
-                ft.TextButton("Tutup", on_click=lambda ev: (setattr(dlg, "open", False), page.update()))
-            ]
-        )
-        page.overlay.append(dlg)
-        dlg.open = True
-        page.update()
-
-    tab_dashboard = ft.Column([
-        server_selector, btn_start,
-        ft.Column([prog_bar, prog_label], spacing=4, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
-        ft.Divider(color="#1E293B", height=6),
-        ft.Row([
-            ft.Text("Antrean Channel Real-Time", size=15, weight=ft.FontWeight.BOLD, color="#38BDF8"),
-            ft.ElevatedButton("Log Gagal [L]", bgcolor="#D97706", color="#FFFFFF", height=32, on_click=buka_log_gagal)
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
-        antrean_list
-    ], spacing=12, expand=True)
-
-    from core.tab_pesan_ui import build_tab_pesan
-    tab_pesan = build_tab_pesan(page, DATA_DIR, cfg, save_cfg, refresh_antrean_awal)
-    tab_radar = ft.Column([ft.Text("🎯 Vend Sniper, Catcher & Vend Finder", size=16, weight=ft.FontWeight.BOLD, color="#38BDF8")], expand=True)
-    tab_pengaturan = ft.Column([
-        ft.Text("⚙️ Pengaturan & Auto-Fix Format", size=16, weight=ft.FontWeight.BOLD, color="#38BDF8"),
-        ft.Switch(label="🩹 Auto-Fix Format (Anti-Mod)", value=cfg.get("auto_fix_format", True)),
-        ft.Switch(label="🎲 Auto-Jitter Acak (+1..5d)", value=cfg.get("auto_jitter", True)),
-        ft.Switch(label="🔄 Auto Variasi Spintax", value=cfg.get("auto_variasi_pesan", True)),
-        ft.Switch(label="☕ Human Break (Istirahat Alami)", value=cfg.get("human_break_aktif", True)),
-    ], scroll=ft.ScrollMode.AUTO, expand=True)
-
-    konten_utama = ft.Container(content=tab_dashboard, expand=True)
-    page.navigation_bar = ft.NavigationBar(
-        bgcolor="#0B121C", indicator_color="#16324A", selected_index=0,
-        on_change=lambda e: (setattr(konten_utama, "content", [tab_dashboard, tab_pesan, tab_radar, tab_pengaturan][e.control.selected_index]), page.update()),
-        destinations=[
-            ft.NavigationBarDestination(icon=ft.Icons.DASHBOARD, label="Dashboard"),
-            ft.NavigationBarDestination(icon=ft.Icons.MESSAGE, label="Pesan & Token"),
-            ft.NavigationBarDestination(icon=ft.Icons.RADAR, label="Radar & Vend"),
-            ft.NavigationBarDestination(icon=ft.Icons.SETTINGS, label="Pengaturan"),
-        ]
-    )
-    page.add(ft.Column([header_bar, konten_utama], spacing=12, expand=True))
-
-ft.app(target=main)
+            @run_on_ui_thread
+            def buka_webview(self):
+                PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                WebView = autoclass("android.webkit.WebView")
+                WebViewClient = autoclass("android.webkit.WebViewClient")
+                activity = PythonActivity.mActivity
+                wv = WebView(activity); ws = wv.getSettings()
+                ws.setJavaScriptEnabled(True); ws.setDomStorageEnabled(True)
+                wv.setWebViewClient(WebViewClient())
+                wv.loadUrl(f"http://127.0.0.1:{PORT_LOKAL}")
+                activity.setContentView(wv)
+                self.wv = wv
+        PetongApp().run()
+    else:
+        _mulai_server_lokal()
