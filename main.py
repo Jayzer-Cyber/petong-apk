@@ -3,7 +3,7 @@ from http.server import BaseHTTPRequestHandler
 import lisensi, ui_web
 from api_ekstra import proses_api_submenu, proses_api_ekstra_v2
 
-PORT_LOKAL = 18080
+PORT_LOKAL = 18999
 ambil_html_ui = getattr(ui_web, [k for k in dir(ui_web) if not k.startswith('_')][0])
 
 def _ambil_status_web():
