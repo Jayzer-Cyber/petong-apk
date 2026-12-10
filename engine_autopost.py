@@ -363,7 +363,7 @@ def _worker_autopost():
         _tk_s = _c_inf.get("token", "")
         if _nt > 0 and _tk_s and _nt not in _dicek_awal:
             try:
-                _r_cek = requests.get(USER_API, headers={"Authorization": _tk_s}, timeout=6)
+                from safety_guard import buat_headers_aman as _bha; _r_cek = requests.get(USER_API, headers=_bha(_tk_s), timeout=8)
                 _dicek_awal[_nt] = (_r_cek.status_code == 401)
             except Exception:
                 _dicek_awal[_nt] = False

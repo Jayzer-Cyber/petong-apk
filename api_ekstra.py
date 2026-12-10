@@ -360,10 +360,16 @@ def proses_api_ekstra_v2(path, body_str):
             return {"ok": True, "msg": f"🗑️ Token #{idx+1:02d} berhasil dihapus!"}
         return {"ok": False, "msg": "Nomor token tidak valid."}
     elif path == "/api/simpan_token":
-        rd = os.path.expanduser("~/post-dc"); os.makedirs(rd, exist_ok=True)
+        from main import _get_rd
+        from bg_state import BG_STATE
+        rd = _get_rd(); os.makedirs(rd, exist_ok=True)
         tkns = [x.strip() for x in str(data.get("tokens", "")).splitlines() if x.strip()]
-        open(os.path.join(rd, "tokens.txt"), "w", encoding="utf-8").write(chr(10).join(tkns) + (chr(10) if tkns else ""))
-        return {"ok": True, "msg": f"💾 {len(tkns)} Token disimpan!"}
+        isi_t = chr(10).join(tkns) + (chr(10) if tkns else "")
+        open(os.path.join(rd, "tokens.txt"), "w", encoding="utf-8").write(isi_t)
+        if os.path.exists(os.path.join(rd, "token.txt")):
+            open(os.path.join(rd, "token.txt"), "w", encoding="utf-8").write(isi_t)
+        BG_STATE["stats_token"] = {}
+        return {"ok": True, "msg": f"💾 {len(tkns)} Token disimpan & status di-reset!"}
 
     elif path == "/api/cek_token":
         import ssl, urllib.request, urllib.error
@@ -386,11 +392,15 @@ def proses_api_ekstra_v2(path, body_str):
         return {"ok": True, "msg": f"🩺 Valid: {len(valid)} | 🗑️ Dihapus (401): {len(mati)}"}
 
     elif path == "/api/default_aman":
-        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        from main import _get_rd
+        cp = os.path.join(_get_rd(), "config.json")
         cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
         cfg.update({"waktu_jeda": 35, "smart_clean": True, "auto_variasi_pesan": True, "auto_jitter": True, "human_break_aktif": True, "hapus_pesan_lama": False, "auto_fix_format": True})
+        for v_c in cfg.get("channels", {}).values():
+            if isinstance(v_c, dict):
+                v_c["jeda"] = 0
         json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
-        return {"ok": True, "msg": "🛡️ Default Aman diterapkan!"}
+        return {"ok": True, "msg": "🛡️ Default Aman diterapkan (Delay Global 35d & Jeda Channel 0d/Auto Slowmode)!"}
     elif path == "/api/simpan_guard":
         cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
         cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
@@ -500,17 +510,32 @@ def proses_api_ekstra_v2(path, body_str):
         cfg["filter_token"] = str(data.get("tokens_filter", "")).strip()
         json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
         try:
+            from main import _get_rd
+            from bg_state import BG_STATE
             import engine_autopost
-            if st_baru and hasattr(engine_autopost, "mulai_autopost_bg"): engine_autopost.mulai_autopost_bg()
-            elif not st_baru and hasattr(engine_autopost, "stop_autopost_bg"): engine_autopost.stop_autopost_bg()
-        except Exception: pass
+            rd_a = _get_rd()
+            srv_f = str(data.get("server", "")).strip()
+            tk_f = str(data.get("tokens_filter", "")).strip()
+            BG_STATE["filter_server_autopost"] = [srv_f] if srv_f else None
+            BG_STATE["filter_token_autopost"] = [int(x.strip()) for x in tk_f.split(",") if x.strip().isdigit()] if tk_f else None
+            if st_baru:
+                os.chdir(rd_a)
+                engine_autopost.mulai_background_autopost()
+            else:
+                BG_STATE["stop_event"].set()
+                BG_STATE["aktif"] = False
+        except Exception as e:
+            return {"ok": False, "msg": f"Gagal engine: {e}"}
         return {"ok": True, "aktif": st_baru, "msg": "▶ Auto-Post DIAKTIFKAN!" if st_baru else "⏹ Auto-Post DIHENTIKAN!"}
 
     elif path == "/api/reset_jadwal":
-        rd = os.path.expanduser("~/post-dc")
-        for fn in ("jadwal_post.json", "last_post.json"):
-            fp = os.path.join(rd, fn)
-            if os.path.exists(fp): os.remove(fp)
+        from main import _get_rd
+        cp = os.path.join(_get_rd(), "config.json")
+        if os.path.exists(cp):
+            c_r = json.load(open(cp, encoding="utf-8"))
+            for v_c in c_r.get("channels", {}).values():
+                if isinstance(v_c, dict): v_c["waktu_berikutnya"] = 0; v_c["waktu_limit_dc"] = 0
+            json.dump(c_r, open(cp, "w", encoding="utf-8"), indent=2)
         return {"ok": True, "msg": "⏱️ Jadwal posting berhasil di-reset (siap kirim langsung)!"}
 
     elif path == "/api/toggle_sniper":
@@ -607,8 +632,38 @@ def proses_api_ekstra_v2(path, body_str):
             return {"ok": True, "val": cfg[key], "msg": f"Pengaturan diubah menjadi {'ON' if cfg[key] else 'OFF'}!"}
         return {"ok": False, "msg": "Key tidak valid"}
 
+    elif path == "/api/vf_riwayat":
+        from main import _get_rd
+        rd = _get_rd(); cwd = os.getcwd()
+        if os.path.exists(rd): os.chdir(rd)
+        try:
+            import sys
+            if rd not in sys.path: sys.path.insert(0, rd)
+            import vend_finder as vf
+            return {"ok": True, "riwayat": vf.muat_riwayat_vf()}
+        except Exception:
+            return {"ok": True, "riwayat": []}
+        finally: os.chdir(cwd)
+
+    elif path == "/api/vf_hapus_riwayat":
+        from main import _get_rd
+        rd = _get_rd(); kw_del = str(data.get("item", "")).strip()
+        cwd = os.getcwd()
+        if os.path.exists(rd): os.chdir(rd)
+        try:
+            import sys
+            if rd not in sys.path: sys.path.insert(0, rd)
+            import vend_finder as vf
+            riw = [x for x in vf.muat_riwayat_vf() if x.lower() != kw_del.lower()]
+            json.dump(riw, open(vf.HISTORY_PATH, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+            return {"ok": True, "riwayat": riw}
+        except Exception as e:
+            return {"ok": False, "msg": str(e)}
+        finally: os.chdir(cwd)
+
     elif path == "/api/vend_finder_full":
-        rd = os.path.expanduser("~/post-dc"); kw = str(data.get("item", "")).strip()
+        from main import _get_rd
+        rd = _get_rd(); kw = str(data.get("item", "")).strip()
         mode_cari = str(data.get("mode", "SELL")).upper()
         srv_f = str(data.get("server", "")).strip()
         max_hal = max(1, min(40, int(data.get("hal", 3) or 3)))
@@ -619,6 +674,7 @@ def proses_api_ekstra_v2(path, body_str):
             import sys
             if rd not in sys.path: sys.path.insert(0, rd)
             import vend_finder as vf
+            vf.simpan_riwayat_vf(kw)
             tokens = vf.load_tokens()
             if not tokens: return {"ok": False, "msg": "Token kosong!"}
             cfg_c = vf.load_cfg().get("channels", {})
@@ -626,7 +682,8 @@ def proses_api_ekstra_v2(path, body_str):
             if not targets: return {"ok": False, "msg": "Belum ada Channel ID!"}
             gmap = vf.deteksi_guild_ids(targets, tokens)
             if not gmap: return {"ok": False, "msg": "Gagal deteksi server Discord."}
-            tmap, seen, kw_words, hasil = dict(targets), set(), kw.lower().split(), []
+            tmap, seen, kw_words, raw_items = dict(targets), set(), kw.lower().split(), []
+            fn_world = getattr(vf, "ekstrak_world", None)
             for gid, tk in gmap.items():
                 for batch in vf.stream_search_guild(gid, kw, vf.get_headers(tokens, tk), max_hal=max_hal):
                     for m in batch:
@@ -639,13 +696,86 @@ def proses_api_ekstra_v2(path, body_str):
                         if mode_cari == "SELL" and re.search(r'\b(?:wtb|buying|lf)\b', kl) and not re.search(r'\b(?:wts|sell|selling)\b', kl): continue
                         if mode_cari == "BUY" and re.search(r'\b(?:wts|sell|selling)\b', kl) and not re.search(r'\b(?:wtb|buying|lf)\b', kl): continue
                         frel = cfg_c.get(cid, {}).get("file", "") or tmap.get(cid, {}).get("file", "")
-                        sub = os.path.splitext(os.path.basename(frel))[0] if frel else f"Ch-{cid[-4:]}"
+                        sub = re.sub(r'^[^a-zA-Z0-9]+', '', os.path.splitext(os.path.basename(frel))[0]) if frel else f"Ch-{cid[-4:]}"
+                        usr = (m.get("author") or {}).get("username", "User")
+                        cocok = []
                         for ln in kt.splitlines():
                             if all(k in ln.lower() for k in kw_words):
-                                hasil.append(f"[{sub}] {ln.strip()}")
-                                if len(hasil) >= 40: break
-                    if len(hasil) >= 40: break
-            return {"ok": True, "hasil": chr(10).join(hasil) if hasil else f"Tidak ditemukan '{kw}' ({mode_cari}) dalam {max_hal} halaman."}
+                                pt = [p.strip() for p in re.split(r'[,;|•]+|\s+-\s+', ln) if all(k in p.lower() for k in kw_words)]
+                                cocok.extend(pt if pt else [ln.strip()])
+                        if not cocok: continue
+                        seg_u = cocok[0]
+                        wl_v, polos, unit_h = vf.ekstrak_harga_wl(kt, seg_u, kw_words)
+                        if wl_v is None:
+                            for s_alt in cocok[1:]:
+                                wl_v, polos, unit_h = vf.ekstrak_harga_wl(kt, s_alt, kw_words)
+                                if wl_v is not None: seg_u = s_alt; break
+                        wld = fn_world(kt, seg_u) if fn_world else "DM"
+                        raw_items.append({"wl": wl_v if wl_v is not None else float("inf"), "polos": polos, "unit": unit_h, "hrg": vf.format_harga_wl(wl_v, polos=polos), "usr": usr, "wld": f"DM : @{usr}" if wld == "DM" else wld, "sub": sub, "ts": m.get("timestamp", ""), "full": kt, "lines": list(dict.fromkeys(cocok))})
+                        if len(raw_items) >= 150: break
+                    if len(raw_items) >= 150: break
+            if not raw_items:
+                return {"ok": True, "riwayat": vf.muat_riwayat_vf(), "hasil": f"Tidak ditemukan '{kw}' ({mode_cari}) dalam {max_hal} halaman."}
+            eksplisit_dl = [x["wl"] for x in raw_items if not x.get("polos") and x["wl"] != float("inf") and x["wl"] >= 100]
+            polos_vals = [x["wl"] for x in raw_items if x.get("polos") and x["wl"] != float("inf")]
+            if eksplisit_dl:
+                med_dl = sorted(eksplisit_dl)[len(eksplisit_dl)//2]
+                for it in raw_items:
+                    if it.get("polos") and it["wl"] != float("inf"):
+                        kandidat_dl = it["wl"] * 100
+                        if abs(kandidat_dl - med_dl) < abs(it["wl"] - med_dl):
+                            it["wl"] = kandidat_dl
+                            it["hrg"] = vf.format_harga_wl(kandidat_dl, polos=False)
+            elif polos_vals:
+                med_polos = sorted(polos_vals)[len(polos_vals)//2]
+                if med_polos >= 25:
+                    for it in raw_items:
+                        if it.get("polos") and 15 <= it["wl"] <= 5000:
+                            it["wl"] = it["wl"] * 100
+                            it["hrg"] = vf.format_harga_wl(it["wl"], polos=False)
+            unik_items, seen_seller = [], set()
+            for it in raw_items:
+                kunci_unik = (it["wld"].lower(), round(it["wl"], 2) if it["wl"] != float("inf") else -1)
+                if kunci_unik not in seen_seller:
+                    seen_seller.add(kunci_unik)
+                    unik_items.append(it)
+            raw_items = unik_items
+            raw_items.sort(key=lambda x: x["wl"])
+            hdr = [f"⚡ HASIL [{mode_cari}] ({max_hal}H) | {len(raw_items)} Hasil (Termurah ➔ Termahal)", f"└─ Item: {kw}"]
+            pk = vf.analisis_jam_ramai(raw_items)
+            if pk: hdr.extend([f"🔥 Jam Ramai: {pk[0]}", f"💡 Saran Auto-Post: {pk[1]}"])
+            hdr.append("══════════════════════════════════")
+            blocks = ["\n".join(hdr)]
+            for idx_i, it in enumerate(raw_items[:100], 1):
+                rapi_lines = []
+                for s_ln in it["lines"]:
+                    s_ln = re.sub(r'([a-z])([A-Z])', r'\1 | \2', s_ln)
+                    if '|' in s_ln:
+                        seg_cocok = [p.strip() for p in s_ln.split('|') if all(k in p.lower() for k in kw_words)]
+                        if seg_cocok:
+                            s_ln = seg_cocok[0]
+                    if len(s_ln) > 78:
+                        pos = s_ln.lower().find(kw_words[0]) if kw_words else 0
+                        mulai_s = max(0, pos - 12)
+                        s_ln = ("..." if mulai_s > 0 else "") + s_ln[mulai_s:mulai_s+72].strip() + "..."
+                    rapi_lines.append(s_ln)
+                isi = "\n   • ".join(rapi_lines)
+                blocks.append(f"[{idx_i:02d}] 💰 {it['hrg']}  |  🌍 {it['wld']}\n     📂 #{it['sub']}\n   • {isi}")
+            detail_list = []
+            for idx_i, it in enumerate(raw_items[:100], 1):
+                rapi_lines = []
+                for s_ln in it["lines"]:
+                    s_ln = re.sub(r'([a-z])([A-Z])', r'\1 | \2', s_ln)
+                    if '|' in s_ln:
+                        seg_cocok = [p.strip() for p in s_ln.split('|') if all(k in p.lower() for k in kw_words)]
+                        if seg_cocok: s_ln = seg_cocok[0]
+                    if len(s_ln) > 78:
+                        pos = s_ln.lower().find(kw_words[0]) if kw_words else 0
+                        mulai_s = max(0, pos - 12)
+                        s_ln = ("..." if mulai_s > 0 else "") + s_ln[mulai_s:mulai_s+72].strip() + "..."
+                    rapi_lines.append(s_ln)
+                detail_list.append({"no": f"{idx_i:02d}", "hrg": it["hrg"], "wld": it["wld"], "sub": it["sub"], "usr": it.get("usr", "User"), "snippet": " • ".join(rapi_lines), "full": it.get("full", "")})
+            return {"ok": True, "riwayat": vf.muat_riwayat_vf(), "header": "\n".join(hdr[:-1]), "items": detail_list, "hasil": "\n──────────────────────────────────\n".join(blocks)}
         except Exception as e:
             return {"ok": False, "msg": f"Error Vend Finder: {e}"}
         finally: os.chdir(cwd)

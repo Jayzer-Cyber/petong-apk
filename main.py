@@ -15,7 +15,7 @@ def _get_rd():
     dst_pesan = os.path.join(d_dir, "pesan")
     if os.path.exists(tpl_pesan) and not os.path.exists(dst_pesan):
         shutil.copytree(tpl_pesan, dst_pesan)
-    for fn in ("token.txt", "tokens.txt"):
+    for fn in ("tokens.txt",):
         fp = os.path.join(d_dir, fn)
         if not os.path.exists(fp):
             open(fp, "w", encoding="utf-8").close()
@@ -28,25 +28,84 @@ def _get_rd():
 PORT_LOKAL = 18999
 ambil_html_ui = getattr(ui_web, [k for k in dir(ui_web) if not k.startswith('_')][0])
 
+_CACHE_LIS = {"ts": 0.0, "data": None}
+
 def _ambil_status_web():
+    import time as _t_lis
     rd = _get_rd()
-    try:
-        st = lisensi.cek_status_lisensi_ui()
-    except Exception:
-        st = {"lis_status": "OK", "lis_msg": "Mode Promo Aktif", "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
-    if not isinstance(st, dict) or st.get("lis_status") == "ERR":
-        st = {"lis_status": "OK", "lis_msg": "Mode Promo Aktif", "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
+    now_l = _t_lis.time()
+    if _CACHE_LIS["data"] and (now_l - _CACHE_LIS["ts"] < 300):
+        st = dict(_CACHE_LIS["data"])
+    else:
+        try:
+            st = lisensi.cek_status_lisensi_ui()
+        except Exception:
+            st = None
+        if isinstance(st, dict) and st.get("lis_status") == "OK":
+            _CACHE_LIS["data"] = dict(st)
+            _CACHE_LIS["ts"] = now_l
+        elif _CACHE_LIS["data"]:
+            st = dict(_CACHE_LIS["data"])
+        else:
+            st = {"lis_status": "OK", "lis_msg": "Mode Promo Aktif (Gratis)", "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
     st.setdefault("lis_status", "OK")
     st.setdefault("lis_msg", "Mode Promo Aktif")
     st.setdefault("dev_id", lisensi.dapatkan_device_id())
     st.setdefault("admin", "@petong")
     cfg_p = os.path.join(rd, "config.json")
     cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
-    tkn_p = os.path.join(rd, "token.txt") if os.path.exists(os.path.join(rd, "token.txt")) else os.path.join(rd, "tokens.txt")
+    tkn_p = os.path.join(rd, "tokens.txt") if os.path.exists(os.path.join(rd, "tokens.txt")) else os.path.join(rd, "token.txt")
     tkns = [x.strip() for x in open(tkn_p, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tkn_p) else []
     ch_siap = sum(1 for k, v in cfg.get("channels", {}).items() if isinstance(v, dict) and int(v.get("token_ke", 0) if not isinstance(v.get("token_ke"), list) else (v.get("token_ke")[0] if v.get("token_ke") else 0)) > 0)
-    log_p = os.path.join(rd, "autopost.log")
-    logs = open(log_p, encoding="utf-8", errors="ignore").read()[-3000:] if os.path.exists(log_p) else "[READY] Sistem Petong DC v7.0.49 siap digunakan."
+    try:
+        import time as _tm
+        from bg_state import BG_STATE
+        ch_live = BG_STATE.get("channel_configs", {})
+        cfg["autopost_aktif"] = bool(BG_STATE.get("aktif", False))
+        if ch_live:
+            now_t = _tm.time()
+            st_tk = BG_STATE.get("stats_token", {})
+            tk_info = " | ".join([f"T#{k:02d}:{'MATI' if v.get('invalid') else str(v.get('ok',0))+'OK'}" for k, v in sorted(st_tk.items())])
+            baris = [f"⚡ ANTREAN AUTO-POST ({len(ch_live)} CH)"]
+            if tk_info:
+                baris.append(f"🔑 {tk_info}")
+            baris.append("──────────────────────────────────")
+            urut_ch = sorted(ch_live.items(), key=lambda x: max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)))
+            aktif_line = ""
+            terkirim_cnt = 0
+            for idx_c, (_cid, _inf) in enumerate(urut_ch, 1):
+                nm = _inf.get("nama_file", "").replace(".txt", "")[:15]
+                tk_n = int(_inf.get("nomor_token", 1))
+                st_c = _inf.get("status", "siap")
+                sisa = max(0, int(max(_inf.get("waktu_kirim_berikutnya", 0), _inf.get("waktu_limit_dc", 0)) - now_t))
+                if sisa > 0:
+                    terkirim_cnt += 1
+                if st_c == "proses":
+                    ket = "▶ KIRIM..."
+                    aktif_line = f"🎯 ({idx_c}/{len(urut_ch)}) {nm} [T#{tk_n:02d}]\n▶ Sedang mengirim pesan..."
+                elif sisa > 0:
+                    st_ik = "✅" if st_c in ("sukses", "terkirim", "ok") else ("⚠️" if st_c in ("limit", "slowmode") else ("❌" if st_c == "gagal" else "✅"))
+                    ket = f"⏳ {sisa//3600:02d}:{(sisa%3600)//60:02d}:{sisa%60:02d} {st_ik}"
+                elif st_c == "gagal":
+                    ket = "✖ Gagal"
+                else:
+                    ket = "✔ Siap"
+                baris.append(f"[T#{tk_n:02d}] {nm:<15} | {ket}")
+            if not aktif_line:
+                siap_list = [x[1] for x in urut_ch if x[1].get("status") != "gagal" and max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)) <= now_t]
+                if siap_list:
+                    nxt = siap_list[0]
+                    nm_nxt = nxt.get("nama_file", "").replace(".txt", "")[:18]
+                    aktif_line = f"🎯 ({terkirim_cnt}/{len(urut_ch)}) Berikutnya: {nm_nxt}\n⏳ Menunggu jeda antar-channel..."
+                else:
+                    aktif_line = f"⏳ ({terkirim_cnt}/{len(urut_ch)}) Semua channel menunggu jeda..."
+            baris.append("──────────────────────────────────")
+            baris.append(aktif_line)
+            logs = "\n".join(baris)
+        else:
+            logs = "[READY] Sistem Petong DC v7.0.49 siap digunakan."
+    except Exception:
+        logs = "[READY] Sistem Petong DC v7.0.49 siap digunakan."
     st.update({"ok": True, "jml_token": len(tkns), "jml_ch": ch_siap, "aktif": bool(cfg.get("autopost_aktif", False)), "logs": logs, "cfg": cfg, "tokens_raw": chr(10).join(tkns)})
     return st
 
@@ -148,7 +207,8 @@ class _HandlerAPK(BaseHTTPRequestHandler):
     def log_message(self, format, *args): pass
     def _kirim_json(self, data):
         self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers()
-        self.wfile.write(json.dumps(data).encode("utf-8"))
+        try: self.wfile.write(json.dumps(data).encode("utf-8"))
+        except (BrokenPipeError, ConnectionResetError): pass
     def do_GET(self):
         if self.path.startswith("/api/status") and not self.path.startswith("/api/status_"):
             self._kirim_json(_ambil_status_web()); return
