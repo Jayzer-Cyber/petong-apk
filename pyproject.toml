@@ -1,6 +1,6 @@
 [project]
 name = "petong-autopost"
-version = "7.0.47"
+version = "7.0.49"
 description = "Petong Auto-Post Discord Multi-Token Edition"
 requires-python = ">=3.10"
 dependencies = [

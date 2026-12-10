@@ -250,10 +250,18 @@ def menu_token():
                                 return 0
                             return t_int
                         for inf_c in cfg_tk.get("channels", {}).values():
+                            if not isinstance(inf_c, dict):
+                                continue
                             raw_t = inf_c.get("token_ke", 1)
                             if isinstance(raw_t, list):
                                 baru_t = sorted(list({_geser_tk(x) for x in raw_t}))
-                                baru_val = baru_t if len(baru_t) == 1 else baru_t
+                                baru_t = [x for x in baru_t if x > 0] or [0]
+                                baru_val = baru_t[0] if len(baru_t) == 1 else baru_t
+                            elif isinstance(raw_t, str):
+                                parts = [x.strip() for x in raw_t.split(",") if x.strip().isdigit()]
+                                baru_t = sorted(list({_geser_tk(x) for x in parts}))
+                                baru_t = [x for x in baru_t if x > 0] or [0]
+                                baru_val = baru_t[0] if len(baru_t) == 1 else baru_t
                             else:
                                 baru_val = _geser_tk(raw_t)
                             if baru_val != raw_t:
@@ -274,7 +282,17 @@ def menu_token():
         elif p == "3":
             if input(Fore.RED + "\n ➤ Yakin hapus SEMUA token? (y/n): " + Fore.WHITE).lower() == "y":
                 open("token.txt", "w", encoding="utf-8").close()
-                print(Fore.GREEN + " ✔ Semua token telah dikosongkan!")
+                if os.path.exists("config.json"):
+                    try:
+                        cfg_rst = json.load(open("config.json", encoding="utf-8"))
+                        for inf_c in cfg_rst.get("channels", {}).values():
+                            if isinstance(inf_c, dict):
+                                inf_c["token_ke"] = 0
+                        with open("config.json", "w", encoding="utf-8") as _fr:
+                            json.dump(cfg_rst, _fr, indent=2)
+                    except Exception:
+                        pass
+                print(Fore.GREEN + " ✔ Semua token & pemetaan channel telah dikosongkan!")
                 input(Fore.YELLOW + " Tekan Enter untuk lanjut...")
         elif p == "4" and tokens:
             from ui_pesan import SRV_NEMO, SRV_IHEMO
@@ -396,6 +414,14 @@ def menu_token():
                                 k_kosong = k_cek
                                 break
 
+                        if len(tk_pilih) == 1:
+                            tk_tunggal = tk_pilih[0]
+                            k_utama = data_g['keys'][0]
+                            cfg['channels'][k_utama]['token_ke'] = tk_tunggal
+                            for k_extra in data_g['keys'][1:]:
+                                cfg['channels'].pop(k_extra, None)
+                            jml_aktif += 1
+                            continue
                         for tk_n in tk_pilih:
                             if tk_n in data_g["tokens"]:
                                 jml_aktif += 1
@@ -1257,10 +1283,9 @@ def tampilkan_menu_awal():
                     _def_opt = "3" if (_def_n and _def_i) else ("1" if _def_n else "2")
                     _p_srv = input_menyatu(Fore.GREEN + f"➤ Pilih server [0-3] (Enter = Sesuai Saklar [{_def_opt}]): " + Fore.WHITE, lanjut_frame=False).strip() or _def_opt
                     if _p_srv == "0": continue
-                    elif _p_srv == "1": BG_STATE["filter_server_autopost"] = [SRV_NEMO]; _cfg_s["server_aktif_nemo"] = True; _cfg_s["server_aktif_ihemo"] = False
-                    elif _p_srv == "2": BG_STATE["filter_server_autopost"] = [SRV_IHEMO]; _cfg_s["server_aktif_nemo"] = False; _cfg_s["server_aktif_ihemo"] = True
-                    else: BG_STATE["filter_server_autopost"] = None; _cfg_s["server_aktif_nemo"] = True; _cfg_s["server_aktif_ihemo"] = True
-                    with open("config.json", "w", encoding="utf-8") as _fws: json.dump(_cfg_s, _fws, indent=2, ensure_ascii=False)
+                    elif _p_srv == "1": BG_STATE["filter_server_autopost"] = [SRV_NEMO]
+                    elif _p_srv == "2": BG_STATE["filter_server_autopost"] = [SRV_IHEMO]
+                    else: BG_STATE["filter_server_autopost"] = None
                     try:
                         _tk_s = set(_ambil_token_terdaftar_sniper())
                         if _tk_s:

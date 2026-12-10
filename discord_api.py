@@ -3,7 +3,7 @@ from colorama import Fore
 from utils import tampilkan_progress_kirim
 from safety_guard import request_aman
 
-BASE_API = "https://discord.com" + "/api/v9/channels/"
+BASE_API = "https://discord.com" + "/api/v9"
 USER_API = "https://discord.com"
 
 def _ambil_token(headers):
@@ -24,11 +24,11 @@ def hapus_pesan_lama(ch_id, cfg, headers):
                 if r_me is not None and r_me.status_code == 200:
                     cfg["user_id"] = r_me.json().get("id")
             if cfg["user_id"]:
-                r_msgs = request_aman("GET", f"{BASE_API}{ch_id}/messages?limit=20", token, referer=ref, timeout=15)
+                r_msgs = request_aman("GET", f"{BASE_API}/channels/{ch_id}/messages?limit=20", token, referer=ref, timeout=15)
                 if r_msgs is not None and r_msgs.status_code == 200:
                     msg_id = next((m["id"] for m in r_msgs.json() if m.get("author", {}).get("id") == cfg["user_id"]), None)
         if msg_id:
-            r_del = request_aman("DELETE", f"{BASE_API}{ch_id}/messages/{msg_id}", token, referer=ref, timeout=15)
+            r_del = request_aman("DELETE", f"{BASE_API}/channels/{ch_id}/messages/{msg_id}", token, referer=ref, timeout=15)
             if r_del is not None and r_del.status_code in (200, 204):
                 cfg["last_message_id"] = None
     except Exception:
@@ -39,7 +39,7 @@ def cek_slowmode_channel(ch_id, headers):
     if not token:
         return 0
     try:
-        r = request_aman("GET", f"{BASE_API}{ch_id}", token, referer=f"https://discord.com/{ch_id}", timeout=10)
+        r = request_aman("GET", f"{BASE_API}/channels/{ch_id}", token, referer=f"https://discord.com/{ch_id}", timeout=10)
         if r is not None and r.status_code == 200:
             return int(r.json().get("rate_limit_per_user", 0))
     except Exception:
@@ -58,7 +58,7 @@ def verifikasi_pesan_terkirim(ch_id, msg_id, headers):
         time.sleep(1)
     for _ in range(2):
         try:
-            r_cek = request_aman("GET", f"{BASE_API}{ch_id}/messages?limit=20", token, referer=ref, timeout=15)
+            r_cek = request_aman("GET", f"{BASE_API}/channels/{ch_id}/messages?limit=20", token, referer=ref, timeout=15)
             if r_cek is None:
                 return False, "Token dalam jeda keamanan"
             if r_cek.status_code == 200:
@@ -87,7 +87,7 @@ def cek_pesan_terakhir_sendiri(ch_id, token, semua_tokens=None):
     uid_kita = {u for u in _CACHE_UID_SELF.values() if u}
     if not uid_kita:
         return False
-    r = request_aman("GET", f"{BASE_API}{ch_id}/messages?limit=1", token, referer=ref, timeout=8)
+    r = request_aman("GET", f"{BASE_API}/channels/{ch_id}/messages?limit=1", token, referer=ref, timeout=8)
     if r is not None and r.status_code == 200:
         arr = r.json()
         if isinstance(arr, list) and arr:
@@ -100,7 +100,7 @@ def cek_waktu_mute_realtime(channel_id, headers):
     from datetime import datetime, timezone
     tok = _ambil_token(headers)
     try:
-        r_ch = request_aman("GET", f"{BASE_API}{channel_id}", tok, referer=f"https://discord.com{channel_id}", timeout=8)
+        r_ch = request_aman("GET", f"{BASE_API}/channels/{channel_id}", tok, referer=f"https://discord.com{channel_id}", timeout=8)
         if r_ch is not None and r_ch.status_code == 200:
             d_ch = r_ch.json()
             slowmode = int(d_ch.get("rate_limit_per_user", 0) or 0)

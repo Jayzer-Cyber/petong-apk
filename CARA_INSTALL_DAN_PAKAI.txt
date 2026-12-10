@@ -1,0 +1,103 @@
+====================================================================
+      PANDUAN PENGGUNAAN PETONG AUTO-POST DISCORD (v7.0.49)
+                Multi-Token & Multi-Server Edition
+====================================================================
+
+1. PENGENALAN ANTARMUKA & NAVIGASI (UI MODERN)
+   - Layar Utama (Grid 2 Kolom): Menampilkan kartu kontrol cepat
+     dan status ringkas (Jumlah Token, Channel Siap, & Auto-Post).
+   - Bilah Navigasi Bawah:
+     * [Auto]   : Kontrol Mulai/Hentikan Auto-Post, Filter Server,
+                  Log Gagal, Reset Jadwal, & Saklar Nemo/iHemo.
+     * [Pesan]  : Kelola Token, Pemetaan Channel, & Editor Pesan.
+     * [Guard]  : Pengaturan Delay, Auto-Jitter, Spintax Variasi,
+                  Auto Hapus Pesan Lama, Smart Clean, Human Break,
+                  dan Auto-Fix Format (Anti-Mod).
+     * [Sniper] : Vend Finder (Cari Harga & World) & Live Radar.
+     * [Alat]   : Backup/Restore Konfigurasi & Info Lisensi.
+   - Navigasi Tombol Back HP:
+     * Tekan Back 1x : Menutup sub-menu/modal dan kembali ke Layar
+                       Utama secara bertahap.
+     * Tekan Back 2x : Tekan 2x cepat (<= 0,6 detik) di Layar Utama
+                       untuk memunculkan konfirmasi keluar aplikasi.
+
+2. CARA MENDAPATKAN TOKEN DISCORD
+   - Di HP Android (Gunakan Kiwi Browser / Mises Browser):
+     1) Buka browser dan login ke akun Discord Web (https://discord.com).
+     2) Ketuk ikon titik tiga di pojok kanan atas -> pilih "DevTools"
+        (Alat Pengembang).
+     3) Buka tab "Network" (Jaringan), lalu kembali ke tab Discord
+        dan buka salah satu server/channel atau kirim pesan bebas.
+     4) Kembali ke tab DevTools -> ketuk salah satu request yang
+        muncul (misal: "messages" atau "science" atau "library").
+     5) Gulir ke bagian "Request Headers", cari baris bernama
+        "authorization:", lalu salin seluruh kode di sebelahnya.
+   - Di PC / Laptop (Chrome / Edge):
+     1) Login ke Discord Web, tekan F12 (atau Ctrl+Shift+I).
+     2) Buka tab "Network", klik salah satu request API Discord,
+        lalu salin nilai pada bagian Request Headers -> "authorization".
+   * PENTING: Jangan pernah membagikan Token Discord Anda kepada
+     siapa pun karena token bersifat rahasia seperti kata sandi!
+
+3. CARA MENDAPATKAN CHANNEL ID DISCORD
+   - Cara A — Otomatis Sekaligus (Disarankan):
+     1) Minta link/kode sinkronisasi Channel ID kepada Admin.
+     2) Masuk ke tab [Pesan] -> [3] Kelola File & Isi Pesan (.txt),
+        tempel kode pada kolom [Impor CHID], lalu klik Impor. Seluruh
+        Channel ID Nemo & iHemo akan terisi otomatis.
+   - Cara B — Manual Satu Per Satu dari Aplikasi Discord:
+     1) Buka aplikasi Discord -> masuk ke Pengaturan Pengguna (ikon gerigi).
+     2) Pilih menu "Lanjutan" (Advanced) -> aktifkan saklar
+        "Mode Pengembang" (Developer Mode).
+     3) Kembali ke daftar channel di server tujuan, tekan & tahan nama
+        channel (di HP) atau klik kanan (di PC).
+     4) Pilih "Salin ID Channel" (Copy Channel ID), lalu tempelkan ke
+        kolom Channel ID pada menu [3] Kelola File & Isi Pesan.
+
+4. AGAR AUTO-POST TETAP BERJALAN DI LATAR BELAKANG (TOMBOL HOME)
+   - Aplikasi dilengkapi Foreground Service & WakeLock bawaan agar
+     proses Auto-Post tetap aktif meski Anda menekan tombol Home.
+   - WAJIB diatur di Pengaturan HP Android Anda:
+     1) Buka Pengaturan HP -> Aplikasi -> Petong DC -> Baterai.
+     2) Pilih "Tidak Dibatasi" (Unrestricted) agar sistem Android
+        tidak mematikan aplikasi saat layar mati atau di latar belakang.
+     3) Kunci aplikasi di layar Recent Apps (ikon gembok) jika perlu.
+
+5. LISENSI & MODE PROMO
+   - Jika server sedang mengaktifkan Mode Promo Gratis, aplikasi
+     akan otomatis masuk ke Dashboard Utama tanpa perlu voucher.
+   - Jika Mode Voucher aktif, salin Device ID Anda, kirim ke Admin,
+     lalu tempel kode lisensi pada kolom aktivasi yang tersedia.
+
+6. KELOLA TOKEN & PEMETAAN CHANNEL (MULTI-TOKEN)
+   - Masuk ke tab [Pesan] -> [2] Kelola Token & Pemetaan Channel.
+   - Tempel Token Discord Anda (1 baris = 1 token) lalu klik Simpan.
+   - Gunakan tombol [Cek 401] untuk memastikan semua token valid.
+   - Aturan Pemetaan Token ke Channel:
+     * Pilih 1 angka (misal: 2)   -> Mengganti murni channel ke
+                                     Token #02 saja (tanpa duplikat).
+     * Pilih >1 angka (misal: 1,2)-> Memakai Token #01 & #02 secara
+                                     bergantian (auto-duplikasi file).
+
+7. MENGATUR ISI PESAN & TARGET SERVER
+   - Masuk ke tab [Pesan] -> [3] Kelola File & Isi Pesan (.txt).
+   - Pilih Server (The Lost Nemo / iHemo's Legacy), Kategori, dan
+     Nama Channel, lalu isi Channel ID, Jeda Ekstra, & Teks Iklan.
+   - Jika akun Anda hanya aktif di salah satu server (misal iHemo
+     saja), matikan saklar server lainnya di menu [1] Auto-Post
+     agar tidak terjadi error HTTP 404 pada server yang tidak diikuti.
+
+8. KEAMANAN ANTI-BANNED & JEDA REAL-TIME DISCORD
+   - Sistem otomatis membaca waktu slowmode asli dari server Discord
+     dan menyimpannya di config.json. Jika aplikasi dibuka ulang,
+     hitungan mundur jeda tetap dilanjutkan tanpa mengirim pesan
+     ganda yang memicu deteksi spam/rate-limit.
+   - Aktifkan selalu: Auto-Jitter, Auto Variasi (Spintax), Smart
+     Clean, Human Break, dan Auto-Fix Format (Anti-Mod).
+
+9. VEND FINDER (CEK HARGA PASAR & WORLD)
+   - Masuk ke tab [Sniper] -> [9] Vend Finder.
+   - Pilih Server target (Nemo, iHemo, atau Keduanya), mode BUY/SELL,
+     serta nama item untuk melihat estimasi harga, world penjual,
+     dan analisis jam ramai secara instan.
+====================================================================

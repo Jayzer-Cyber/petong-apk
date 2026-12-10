@@ -27,5 +27,5 @@ jobs:
       - name: Upload File APK
         uses: actions/upload-artifact@v4
         with:
-          name: PetongDC-v7.0.46-APK
+          name: PetongDC-v7.0.49-APK
           path: bin/*.apk

@@ -3,15 +3,59 @@ from http.server import BaseHTTPRequestHandler
 import lisensi, ui_web
 from api_ekstra import proses_api_submenu, proses_api_ekstra_v2
 
+import shutil
+def _get_rd():
+    t_dir = os.path.join(os.path.expanduser("~"), "post-dc")
+    if os.path.exists(t_dir) and os.path.exists(os.path.join(t_dir, "config.json")):
+        return t_dir
+    base_app = os.path.dirname(os.path.abspath(__file__))
+    d_dir = os.path.join(base_app, "petong_data")
+    os.makedirs(d_dir, exist_ok=True)
+    tpl_pesan = os.path.join(base_app, "pesan_template")
+    dst_pesan = os.path.join(d_dir, "pesan")
+    if os.path.exists(tpl_pesan) and not os.path.exists(dst_pesan):
+        shutil.copytree(tpl_pesan, dst_pesan)
+    for fn in ("token.txt", "tokens.txt"):
+        fp = os.path.join(d_dir, fn)
+        if not os.path.exists(fp):
+            open(fp, "w", encoding="utf-8").close()
+    cfg_p = os.path.join(d_dir, "config.json")
+    if not os.path.exists(cfg_p):
+        with open(cfg_p, "w", encoding="utf-8") as fc:
+            json.dump({"waktu_jeda": 15, "hapus_pesan_lama": False, "server_aktif_nemo": True, "server_aktif_ihemo": True, "auto_fix_format": True, "autofix_simpan_file": True, "channels": {}}, fc, indent=2)
+    return d_dir
+
 PORT_LOKAL = 18999
 ambil_html_ui = getattr(ui_web, [k for k in dir(ui_web) if not k.startswith('_')][0])
 
 def _ambil_status_web():
-    rd = os.path.expanduser("~/post-dc")
+    rd = _get_rd()
+    try:
+        st = lisensi.cek_status_lisensi_ui()
+    except Exception:
+        st = {"lis_status": "OK", "lis_msg": "Mode Promo Aktif", "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
+    if not isinstance(st, dict) or st.get("lis_status") == "ERR":
+        st = {"lis_status": "OK", "lis_msg": "Mode Promo Aktif", "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
+    st.setdefault("lis_status", "OK")
+    st.setdefault("lis_msg", "Mode Promo Aktif")
+    st.setdefault("dev_id", lisensi.dapatkan_device_id())
+    st.setdefault("admin", "@petong")
+    cfg_p = os.path.join(rd, "config.json")
+    cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
+    tkn_p = os.path.join(rd, "token.txt") if os.path.exists(os.path.join(rd, "token.txt")) else os.path.join(rd, "tokens.txt")
+    tkns = [x.strip() for x in open(tkn_p, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tkn_p) else []
+    ch_siap = sum(1 for k, v in cfg.get("channels", {}).items() if isinstance(v, dict) and int(v.get("token_ke", 0) if not isinstance(v.get("token_ke"), list) else (v.get("token_ke")[0] if v.get("token_ke") else 0)) > 0)
+    log_p = os.path.join(rd, "autopost.log")
+    logs = open(log_p, encoding="utf-8", errors="ignore").read()[-3000:] if os.path.exists(log_p) else "[READY] Sistem Petong DC v7.0.49 siap digunakan."
+    st.update({"ok": True, "jml_token": len(tkns), "jml_ch": ch_siap, "aktif": bool(cfg.get("autopost_aktif", False)), "logs": logs, "cfg": cfg, "tokens_raw": chr(10).join(tkns)})
+    return st
+
+def _ambil_status_web_lama():
+    rd = _get_rd()
     cwd_asli = os.getcwd()
     if os.path.exists(rd): os.chdir(rd)
     try: st = lisensi.cek_status_lisensi_ui()
-    except Exception as e: st = {"lis_status": "ERR", "lis_msg": str(e)}
+    except Exception as e: st = {"lis_status": "ERR", "lis_msg": str(e), "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
     finally: os.chdir(cwd_asli)
     if not isinstance(st, dict): st = {}
     st.setdefault("lis_status", "OK")
@@ -39,13 +83,13 @@ def _ambil_status_web():
     st.setdefault("dev_id", lisensi.dapatkan_device_id()); st.setdefault("admin", "@petong")
     cfg_p = os.path.join(rd, "config.json")
     cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
-    tkn_p = os.path.join(rd, "tokens.txt")
+    tkn_p = (os.path.join(rd, "token.txt") if os.path.exists(os.path.join(rd, "token.txt")) else (os.path.join(rd, "token.txt") if os.path.exists(os.path.join(rd, "token.txt")) else os.path.join(rd, "tokens.txt")))
     tkns = [x.strip() for x in open(tkn_p, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tkn_p) else []
     map_cfg = {v_c["file"].replace(chr(92), "/"): k_c.partition(":")[0] for k_c, v_c in cfg.get("channels", {}).items() if isinstance(v_c, dict) and v_c.get("file")}
     ch_siap = 0
     for fp in glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True):
         rel = os.path.relpath(fp, rd).replace(chr(92), "/")
-        if rel.startswith(("01_", "02_")):
+        if rel.startswith(("01_", "02_", "pesan/01_", "pesan/02_")):
             raw = open(fp, encoding="utf-8", errors="ignore").read().strip()
             if map_cfg.get(rel) or any(ln.strip().upper().startswith(("CHANNEL_ID=", "CID=")) and ln.split("=",1)[1].strip() for ln in raw.splitlines()):
                 ch_siap += 1
@@ -55,7 +99,7 @@ def _ambil_status_web():
     return st
 
 def _proses_api(path, body_str):
-    rd = os.path.expanduser("~/post-dc")
+    rd = _get_rd()
     if path == "/api/list_pesan":
         files = [os.path.relpath(fp, rd).replace(chr(92), "/") for fp in sorted(glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True)) if os.path.relpath(fp, rd).replace(chr(92), "/").startswith(("01_", "02_"))]
         return {"ok": True, "files": files}
@@ -109,14 +153,14 @@ class _HandlerAPK(BaseHTTPRequestHandler):
         if self.path.startswith("/api/status") and not self.path.startswith("/api/status_"):
             self._kirim_json(_ambil_status_web()); return
         if self.path == "/api/status_semua_pesan":
-            rd = os.path.expanduser("~/post-dc") if os.path.exists(os.path.expanduser("~/post-dc")) else "."
+            rd = _get_rd() if os.path.exists(_get_rd()) else "."
             cfg_p = os.path.join(rd, "config.json")
             cfg_d = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
             map_cfg = {v_c["file"].replace(chr(92), "/"): k_c.partition(":")[0] for k_c, v_c in cfg_d.get("channels", {}).items() if isinstance(v_c, dict) and v_c.get("file")}
             res, h, k, mr = {}, 0, 0, 0
             for fp in glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True):
                 rel = os.path.relpath(fp, rd).replace(chr(92), "/")
-                if not (rel.startswith("01_") or rel.startswith("02_")): continue
+                if not (rel.startswith("01_") or rel.startswith("02_") or rel.startswith("pesan/01_") or rel.startswith("pesan/02_")): continue
                 raw = open(fp, encoding="utf-8", errors="ignore").read()
                 cid, msg = map_cfg.get(rel, ""), []
                 for ln in raw.splitlines():
@@ -131,11 +175,11 @@ class _HandlerAPK(BaseHTTPRequestHandler):
                 res[rel] = {"status": st, "cid": cid, "pesan": m_txt}
             self._kirim_json({"ok": True, "files": res, "hijau": h, "kuning": k, "merah": mr}); return
         if self.path == "/api/status_saklar":
-            p_st = os.path.join(os.path.expanduser("~/post-dc"), "saklar_status.json")
+            p_st = os.path.join(_get_rd(), "saklar_status.json")
             st = json.load(open(p_st, encoding="utf-8")) if os.path.exists(p_st) else {"nemo_aktif": True, "ihemo_aktif": True, "sniper_aktif": False}
             self._kirim_json({"ok": True, "nemo_aktif": bool(st.get("nemo_aktif", True)), "ihemo_aktif": bool(st.get("ihemo_aktif", True)), "sniper_aktif": bool(st.get("sniper_aktif", False))}); return
         if self.path == "/api/download_panduan":
-            for p in (os.path.join(os.path.expanduser("~/post-dc"), "PANDUAN_PENGGUNA_PETONG_DC.txt"), os.path.join(os.path.dirname(os.path.abspath(__file__)), "PANDUAN_PENGGUNA_PETONG_DC.txt")):
+            for p in (os.path.join(_get_rd(), "PANDUAN_PENGGUNA_PETONG_DC.txt"), os.path.join(os.path.dirname(os.path.abspath(__file__)), "PANDUAN_PENGGUNA_PETONG_DC.txt")):
                 if os.path.exists(p):
                     data = open(p, "rb").read()
                     self.send_response(200)
@@ -188,13 +232,12 @@ if __name__ == "__main__":
                 self._dlg_refs = []
                 Window.bind(on_keyboard=self._handle_back)
                 try:
-            from jnius import autoclass
-            mActivity = autoclass("org.kivy.android.PythonActivity").mActivity
-            srv = autoclass("com.petong.dc.ServicePetongservice")
-            srv.start(mActivity, "")
-        except Exception:
-            pass
-        self.buka_webview()
+                    mActivity = autoclass("org.kivy.android.PythonActivity").mActivity
+                    srv = autoclass("com.petong.dc.ServicePetongservice")
+                    srv.start(mActivity, "")
+                except Exception:
+                    pass
+                self.buka_webview()
                 return Widget()
 
             def _handle_back(self, window, key, *args):

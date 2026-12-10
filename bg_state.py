@@ -1,16 +1,11 @@
+import fcntl
 import io
 import os
+import select
 import sys
+import termios
 import threading
-
-try:
-    import fcntl
-    import select
-    import termios
-    import tty
-    _HAS_TTY = True
-except ImportError:
-    _HAS_TTY = False
+import tty
 
 BG_STATE = {
     "aktif": False,
@@ -18,7 +13,6 @@ BG_STATE = {
     "stop_event": threading.Event(),
     "thread": None,
     "input_buf": "",
-    "apk_logs": [],
 }
 
 _ORIG_TERMIOS = None
@@ -29,33 +23,17 @@ class _SmartStdout(io.TextIOBase):
         self._orig = orig
 
     def write(self, s):
-        if s and s.strip():
-            import re
-            clean = re.sub(r'\033\[[0-9;]*[A-Za-z]', '', s).strip()
-            if clean:
-                BG_STATE["apk_logs"].append(clean)
-                if len(BG_STATE["apk_logs"]) > 150:
-                    BG_STATE["apk_logs"] = BG_STATE["apk_logs"][-150:]
         if threading.current_thread().name == "AutoPostWorker" and not BG_STATE["layar_auto"]:
             return len(s)
-        try:
-            return self._orig.write(s)
-        except Exception:
-            return len(s)
+        return self._orig.write(s)
 
     def flush(self):
         if threading.current_thread().name == "AutoPostWorker" and not BG_STATE["layar_auto"]:
             return
-        try:
-            self._orig.flush()
-        except Exception:
-            pass
+        self._orig.flush()
 
     def isatty(self):
-        try:
-            return self._orig.isatty()
-        except Exception:
-            return False
+        return self._orig.isatty()
 
 
 def pasang_smart_stdout():
@@ -65,8 +43,6 @@ def pasang_smart_stdout():
 
 def aktifkan_mode_ketik_langsung():
     global _ORIG_TERMIOS
-    if not _HAS_TTY:
-        return
     try:
         fd = sys.stdin.fileno()
         if _ORIG_TERMIOS is None:
@@ -78,8 +54,6 @@ def aktifkan_mode_ketik_langsung():
 
 def pulihkan_mode_terminal():
     global _ORIG_TERMIOS
-    if not _HAS_TTY:
-        return
     try:
         if _ORIG_TERMIOS is not None:
             fd = sys.stdin.fileno()
@@ -91,8 +65,6 @@ def pulihkan_mode_terminal():
 
 def bersihkan_buffer_stdin():
     BG_STATE["input_buf"] = ""
-    if not _HAS_TTY:
-        return
     try:
         fd = sys.stdin.fileno()
         fl = fcntl.fcntl(fd, fcntl.F_GETFL)
@@ -107,7 +79,7 @@ def bersihkan_buffer_stdin():
 
 
 def baca_tombol_nonblock():
-    if not _HAS_TTY or not BG_STATE.get("layar_auto", True):
+    if not BG_STATE.get("layar_auto", True):
         return None
     aktifkan_mode_ketik_langsung()
     try:
@@ -115,7 +87,26 @@ def baca_tombol_nonblock():
         rlist, _, _ = select.select([fd], [], [], 0)
         if not rlist:
             return None
-        ch = os.read(fd, 1).decode("utf-8", errors="ignore")
-        return ch if ch else None
+
+        data = os.read(fd, 64).decode("utf-8", errors="ignore")
+        for ch in data:
+            if ch in ("\r", "\n"):
+                cmd = BG_STATE["input_buf"].strip().lower()
+                BG_STATE["input_buf"] = ""
+                if cmd == "m":
+                    BG_STATE["layar_auto"] = False
+                    pulihkan_mode_terminal()
+                    return "m"
+                elif cmd in ("l", "log"):
+                    pulihkan_mode_terminal()
+                    return "l"
+                elif cmd in ("0", "q"):
+                    pulihkan_mode_terminal()
+                    return "q"
+            elif ch in ("\x7f", "\b"):
+                BG_STATE["input_buf"] = BG_STATE["input_buf"][:-1]
+            elif ch.isprintable() and len(BG_STATE["input_buf"]) < 10:
+                BG_STATE["input_buf"] += ch
     except Exception:
-        return None
+        pass
+    return None

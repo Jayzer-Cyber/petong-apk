@@ -136,22 +136,21 @@ def buat_min_snowflake(hari_scan=7):
 
 def deteksi_guild_ids(targets, tokens):
     guild_map = {}
-    dicek = set()
+    srv_dicek = set()
     for cid, inf in targets:
         _raw_tk = inf.get("token_ke", 1); tk = _raw_tk[0] if isinstance(_raw_tk, list) and _raw_tk else _raw_tk
-        if tk in dicek:
+        srv_key = (tk, str(inf.get("file", "")).split("/")[0])
+        if srv_key in srv_dicek:
             continue
+        srv_dicek.add(srv_key)
         try:
             r = requests.get(f"{API_V9}/channels/{cid}", headers=get_headers(tokens, tk), timeout=10)
             if r.status_code == 200:
                 gid = r.json().get("guild_id")
-                if gid:
+                if gid and gid not in guild_map:
                     guild_map[gid] = tk
-                    dicek.add(tk)
         except Exception:
             pass
-        if len(guild_map) >= len(tokens):
-            break
     return guild_map
 
 def stream_search_guild(guild_id, keyword, headers, max_hal=3):
@@ -536,10 +535,22 @@ def menu_vend_finder():
     tokens = load_tokens()
     if not tokens: print(Fore.RED + "[!] Token kosong!"); return
     while True:
+        print(f"\n{C_CYAN}╭{'─'*IW}╮\n│{C_YELLOW}{pad(' 🌐 PILIH TARGET SERVER VEND FINDER', IW)}{C_RESET}{C_CYAN}│\n├{'─'*IW}┤{C_RESET}")
+        print(f"{C_CYAN}│{pad(f' {C_CYAN}[1]{C_RESET} {C_WHITE}🦖 The Lost Nemo Saja{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
+        print(f"{C_CYAN}│{pad(f' {C_CYAN}[2]{C_RESET} {C_WHITE}🦉 iHemo\'s Legacy Saja{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
+        print(f"{C_CYAN}│{pad(f' {C_CYAN}[3]{C_RESET} {C_WHITE}🌐 Keduanya Sekaligus (Nemo + iHemo){C_RESET}', IW)}{C_CYAN}│{C_RESET}")
+        print(f"{C_CYAN}│{pad(f' {C_RED}[0]{C_RESET} {C_WHITE}⬅️  Kembali ke Menu Utama{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
+        print(f"{C_CYAN}╰{'─'*IW}╯{C_RESET}")
+        _p_srv_vf = input_frame_vf(f"{C_CYAN}➤ Pilih server [0-3] (Enter = iHemo [2]): {C_RESET}").strip() or "2"
+        if _p_srv_vf == "0": break
         mode_cari = pilih_mode_transaksi()
         if mode_cari is None: break
         nama, targets = pilih_target(mode_cari)
         if nama is None: continue
+        if _p_srv_vf == "1":
+            targets = [(c, inf) for c, inf in targets if "The Lost Nemo" in str(inf.get("file", "")) or str(inf.get("file", "")).startswith("01_")]
+        elif _p_srv_vf == "2":
+            targets = [(c, inf) for c, inf in targets if "iHemo" in str(inf.get("file", "")) or str(inf.get("file", "")).startswith("02_")]
         if not targets: input_frame_vf(Fore.RED + "\n[!] Belum ada Channel ID. Enter..."); continue
         riwayat = muat_riwayat_vf()
         if riwayat:

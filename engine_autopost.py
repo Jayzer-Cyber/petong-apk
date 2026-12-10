@@ -19,22 +19,6 @@ from utils import (
 init(autoreset=True)
 import re as _re
 
-def cek_saklar_server_aktif(nama_server="", cid=""):
-    try:
-        p = os.path.join(os.path.expanduser("~/post-dc"), "saklar_status.json")
-        if not os.path.exists(p):
-            p = "saklar_status.json"
-        if os.path.exists(p):
-            st = json.load(open(p, "r", encoding="utf-8"))
-            gabung = f"{nama_server} {cid}".lower()
-            if "nemo" in gabung and not st.get("nemo_aktif", True):
-                return False, "Nemo"
-            if "ihemo" in gabung and not st.get("ihemo_aktif", True):
-                return False, "iHemo"
-    except Exception:
-        pass
-    return True, ""
-
 def is_auto_jitter_aktif():
     try:
         with open("config.json", "r", encoding="utf-8") as _f:
@@ -218,9 +202,18 @@ def muat_konfigurasi():
     configs = {}
     filter_tk = BG_STATE.get("filter_token_autopost")
     filter_srv = BG_STATE.get("filter_server_autopost")
+    srv_nemo_on = cfg_data.get("server_aktif_nemo", True)
+    srv_ihemo_on = cfg_data.get("server_aktif_ihemo", True)
     for ch_id, info in cfg_data.get("channels", {}).items():
-        if filter_srv and not any(info.get("file", "").startswith(s) for s in filter_srv):
-            continue
+        fpath_chk = info.get("file", "")
+        if filter_srv:
+            if not any(fpath_chk.startswith(s) for s in filter_srv):
+                continue
+        else:
+            if not srv_nemo_on and ("The Lost Nemo" in fpath_chk or fpath_chk.startswith("01_")):
+                continue
+            if not srv_ihemo_on and ("iHemo" in fpath_chk or fpath_chk.startswith("02_")):
+                continue
         raw_tk = info["token_ke"]
         list_tk = raw_tk if isinstance(raw_tk, list) else [raw_tk]
         list_tk = [x for x in list_tk if int(x) > 0]
@@ -269,16 +262,19 @@ def _auto_perbaiki_format_pesan(ch_id, cfg, teks_asli, headers):
         if r_ref is not None and r_ref.status_code == 200 and isinstance(r_ref.json(), list):
             brs = [len((m.get("content") or "").strip().splitlines()) for m in r_ref.json() if not m.get("author", {}).get("bot") and (m.get("content") or "").strip()]
             if brs: mb = min(mb, max(5, sorted(brs)[len(brs) // 2]))
-        isi = [b.strip() for b in teks_asli.splitlines() if b.strip()]
+        teks_bersih = teks_asli.replace("\u200b", "").replace("\u200c", "").replace("\u200d", "")
+        isi = [b.strip() for b in teks_bersih.splitlines() if b.strip()]
         if not isi: return False, teks_asli
         if len(isi) > mb and len(isi) >= 4:
             tgh, pad, i = isi[1:-1], [], 0
             while i < len(tgh):
-                if i + 1 < len(tgh) and len(tgh[i]) + len(tgh[i + 1]) <= 72:
+                if i + 1 < len(tgh) and len(tgh[i]) + len(tgh[i + 1]) <= 140:
                     pad.append(f"{tgh[i]} {sep} {tgh[i + 1]}"); i += 2
                 else:
                     pad.append(tgh[i]); i += 1
             hasil = [isi[0]] + pad + [isi[-1]]
+        elif len(isi) >= 3:
+            hasil = [isi[0], f" {sep} ".join(isi[1:-1]), isi[-1]]
         else:
             hasil = isi
         baru = "\n".join(hasil).strip()
@@ -393,10 +389,6 @@ def _worker_autopost():
             siap_kirim = [(cid, c) for cid, c in channel_configs.items() if not c.get("token_mati") and _now_loop >= c["waktu_kirim_berikutnya"] and _now_loop >= c.get("waktu_limit_dc", 0)]
             siap_kirim.sort(key=lambda item: item[1]["percobaan_gagal"])
             for idx, (ch_id, cfg) in enumerate(siap_kirim):
-                _srv_label = 'iHemo' if ('ihemo' in str(ch_id).lower() or 'ihemo' in str(cfg.get('file_rel', '')).lower()) else 'Nemo'
-                _saklar_ok, _nm_off = cek_saklar_server_aktif(_srv_label, str(ch_id))
-                if not _saklar_ok:
-                    continue
                 if BG_STATE["stop_event"].is_set():
                     break
                 cfg["status"] = "proses"

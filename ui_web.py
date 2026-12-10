@@ -2,23 +2,169 @@ HTML_APP = r"""<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Petong DC</title>
 <style>
-body{margin:0;background:#0f172a;color:#f8fafc;font-family:sans-serif;padding-bottom:25px}
-.hdr{background:#1e293b;padding:12px 15px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
-.hdr b{color:#38bdf8;font-size:15px}.badge{background:#065f46;color:#34d399;padding:4px 8px;border-radius:6px;font-size:11px}
-.card{background:#1e293b;margin:10px;padding:13px;border-radius:10px;border:1px solid #334155}
-.m-item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:11px 12px;margin-top:7px;font-size:13px;font-weight:bold;cursor:pointer}
-.m-item:active{background:#1e293b;border-color:#38bdf8}.m-no{color:#38bdf8;margin-right:6px;font-family:monospace}
-.m-st{font-size:11px;padding:2px 7px;border-radius:5px;background:#1e293b;color:#94a3b8}.st-on{background:#064e3b;color:#34d399}.st-off{background:#450a0a;color:#f87171}
-.btn{width:100%;padding:11px;border:none;border-radius:8px;font-weight:bold;font-size:13px;cursor:pointer;margin-top:8px}
-.btn-go{background:#10b981;color:#064e3b}.btn-stop{background:#ef4444;color:#fff}.btn-sec{background:#334155;color:#e2e8f0}.btn-warn{background:#f59e0b;color:#000}
-.btn-back{background:#0f172a;color:#38bdf8;border:1px solid #38bdf8;margin-bottom:10px;margin-top:0}
+:root{--bg:#0d1321;--card:#162032;--bdr:rgba(255,255,255,.08);--blue:#1d4ed8;--acc:#10b981;--txt:#f8fafc;--mut:#94a3b8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:0 0 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.45}
+.hdr{position:sticky;top:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--blue);box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.hdr b{font-size:16px;font-weight:800;color:#ffffff;letter-spacing:.3px}
+#sewaBadge{background:rgba(15,23,42,.35);color:#ffffff;border:1px solid rgba(255,255,255,.25);padding:5px 11px;border-radius:10px;font-size:11px;font-weight:700}
+#layarLisensi,#layarUtama{max-width:540px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:15px;margin-bottom:14px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+#m0 > .card{background:transparent;border:none;box-shadow:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.banner-top{grid-column:1 / -1;background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:15px 16px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.bt-title{font-size:15px;font-weight:800;color:#ffffff;margin-bottom:3px}
+.bt-sub{font-size:12px;color:var(--mut)}
+.bt-ico{font-size:26px;background:rgba(59,130,246,.15);padding:10px;border-radius:14px}
+button.m-item{width:100%;background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:16px 12px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;cursor:pointer;color:var(--txt);box-shadow:0 6px 18px rgba(0,0,0,.22);transition:transform .15s,border-color .15s}
+button.m-item:active{transform:scale(.97);border-color:#3b82f6}
+button.m-item > span:first-child{font-size:13px;font-weight:700;color:#f1f5f9;line-height:1.35}
+.m-no{display:inline-block;background:rgba(59,130,246,.18);color:#60a5fa;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;margin-bottom:4px}
+.m-st{padding:3px 10px;border-radius:999px;font-size:10.5px;font-weight:800;background:rgba(148,163,184,.15);color:#cbd5e1}
+.st-on{background:rgba(16,185,129,.22);color:#34d399;border:1px solid rgba(16,185,129,.4)}
+.st-off{background:rgba(239,68,68,.2);color:#f87171;border:1px solid rgba(239,68,68,.35)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.lbl{display:block;font-size:11.5px;color:var(--mut);margin-bottom:4px;font-weight:600}
+input,select,textarea{width:100%;background:#0b101b;color:var(--txt);border:1px solid rgba(148,163,184,.25);border-radius:11px;padding:10px 12px;font-size:13px;outline:none;margin-bottom:8px}
+input:focus,select:focus,textarea:focus{border-color:#3b82f6}
+.btn{width:100%;padding:11px 14px;border-radius:11px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;color:#fff;margin-bottom:8px;background:#334155}
+.btn-go{background:linear-gradient(135deg,#10b981,#059669)}
+.btn-stop{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.btn-sec{background:linear-gradient(135deg,#2563eb,#1d4ed8)}
+.btn-warn{background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a}
+.btn-back{background:#1e293b;border:1px solid rgba(255,255,255,.1)}
+.log,pre{background:#060a12;color:#38bdf8;font-family:monospace;font-size:11.5px;line-height:1.5;padding:12px;border-radius:12px;border:1px solid rgba(56,189,248,.2);max-height:220px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+.box-list{background:#0b101b;border:1px solid var(--bdr);border-radius:11px;padding:10px;margin-bottom:10px;max-height:170px;overflow-y:auto;font-size:12px}
 .sub{display:none}.sub.act{display:block}
-input,textarea,select{width:100%;box-sizing:border-box;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:9px;margin-top:5px;font-size:13px}
-.log{background:#020617;color:#22c55e;font-family:monospace;font-size:11px;padding:10px;border-radius:6px;height:180px;overflow-y:auto;margin-top:8px;white-space:pre-wrap}
-.row{display:flex;gap:8px}.row>*{flex:1}.lbl{font-size:12px;color:#94a3b8;margin-top:8px;display:block}
-.box-list{background:#0f172a;padding:8px;border-radius:6px;font-size:12px;margin-top:6px;max-height:130px;overflow-y:auto;border:1px solid #334155;white-space:pre-wrap}
-.m-no,.btn-back{display:none!important}body{padding-bottom:75px}.nav-bar{position:fixed;bottom:0;left:0;right:0;background:#111827;border-top:1px solid #1f2937;display:flex;padding:6px;z-index:30}.nav-btn{flex:1;background:none;border:none;color:#94a3b8;font-size:12px;font-weight:700;padding:6px 2px;display:flex;flex-direction:column;align-items:center}.nav-btn.active{color:#38bdf8}</style></head><body>
-<div class="hdr"><b>⚡ PETONG DC v7.0.46</b><span class="badge" id="sewaBadge">Memuat...</span></div>
+
+/* Rapikan bar navigasi tab bawah & tombol panduan agar elegan */
+button[onclick*="filterTab"], button[onclick*="bukaTab"], .tab-btn {
+  background: #162032 !important;
+  color: #cbd5e1 !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  border-radius: 10px !important;
+  padding: 8px 6px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  width: auto !important;
+  flex: 1 !important;
+  margin: 0 !important;
+}
+button[onclick*="filterTab"].act, button[onclick*="bukaTab"].act, .tab-btn.act {
+  background: #1d4ed8 !important;
+  color: #ffffff !important;
+  border-color: #3b82f6 !important;
+}
+div:has(> button[onclick*="filterTab"]), div:has(> button[onclick*="bukaTab"]) {
+  display: flex !important;
+  gap: 6px !important;
+  margin-top: 12px !important;
+  margin-bottom: 10px !important;
+  background: #0b101b !important;
+  padding: 6px !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(255,255,255,0.08) !important;
+}
+a[href*="download_panduan"], button[onclick*="download_panduan"] {
+  background: #162032 !important;
+  color: #93c5fd !important;
+  border: 1px solid rgba(59,130,246,0.35) !important;
+  border-radius: 12px !important;
+  padding: 11px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  text-decoration: none !important;
+}
+
+body { padding-bottom: 92px !important; }
+.nav-bar {
+  position: fixed !important;
+  bottom: 12px !important;
+  left: 12px !important;
+  right: 12px !important;
+  z-index: 999 !important;
+  max-width: 516px !important;
+  margin: 0 auto !important;
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 6px !important;
+  background: rgba(15, 23, 42, 0.92) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+.nav-btn {
+  flex: 1 !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 7px 4px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 14px !important;
+  color: #94a3b8 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  transition: all 0.2s ease !important;
+  box-shadow: none !important;
+}
+.nav-btn span:first-child { font-size: 16px !important; line-height: 1 !important; }
+.nav-btn.active {
+  background: linear-gradient(135deg, rgba(29, 78, 216, 0.85), rgba(37, 99, 235, 0.95)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45) !important;
+}
+a[href*="download_panduan"] {
+  display: block !important;
+  max-width: 540px !important;
+  margin: 4px auto 16px auto !important;
+  padding: 0 14px !important;
+}
+a[href*="download_panduan"] button {
+  background: rgba(22, 32, 50, 0.9) !important;
+  color: #93c5fd !important;
+  border: 1px solid rgba(59, 130, 246, 0.35) !important;
+  border-radius: 14px !important;
+  font-size: 12.5px !important;
+  box-shadow: none !important;
+}
+
+body { padding-bottom: 92px !important; }
+body:has(.sub.act:not(#m0)) a[href*='download_panduan'] { display: none !important; }
+a[href*="download_panduan"] {
+  position: fixed !important;
+  bottom: 82px !important;
+  left: 12px !important;
+  right: 12px !important;
+  z-index: 998 !important;
+  max-width: 516px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+}
+a[href*="download_panduan"] button {
+  margin: 0 !important;
+  background: rgba(22, 32, 50, 0.95) !important;
+  backdrop-filter: blur(16px) !important;
+  color: #93c5fd !important;
+  border: 1px solid rgba(59, 130, 246, 0.35) !important;
+  border-radius: 14px !important;
+  padding: 10px 14px !important;
+  font-size: 12.5px !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45) !important;
+}
+</style></head><body>
+<div class="hdr"><b>⚡ PETONG DC v7.0.49</b><span class="badge" id="sewaBadge">Memuat...</span></div>
 <div id="layarLisensi" style="display:none"><div class="card">
   <h3 style="margin:0 0 8px;color:#fbbf24">🔐 Aktivasi Lisensi Petong DC</h3><p id="lisInfo" style="font-size:13px;color:#cbd5e1"></p>
   <input type="text" id="devIdBox" readonly style="color:#fbbf24;font-weight:bold;text-align:center">
@@ -27,7 +173,10 @@ input,textarea,select{width:100%;box-sizing:border-box;background:#0f172a;color:
 </div></div>
 <div id="layarUtama">
   <div id="m0" class="sub act"><div class="card">
-    <div style="text-align:center;font-size:12px;color:#94a3b8;margin-bottom:6px">Token: <b id="statTk" style="color:#38bdf8">0</b> | Ch Siap: <b id="statCh" style="color:#34d399">0</b> | Auto-Post: <b id="statRun" style="color:#f87171">OFF</b></div>
+    <div class="banner-top">
+      <div><div class="bt-title">Pusat Kontrol Petong DC</div><div class="bt-sub">Token: <b id="statTk" style="color:#38bdf8">0</b> • Ch Siap: <b id="statCh" style="color:#34d399">0</b> • Auto-Post: <b id="statRun" style="color:#f87171">OFF</b></div></div>
+      <div class="bt-ico">🛠️</div>
+    </div>
     <button class="m-item" onclick="bukaSub('m1')"><span><span class="m-no">[1]</span> 🚀 Mulai / Hentikan Auto-Post</span><span class="m-st" id="bdRun">OFF</span></button>
     <button class="m-item" onclick="bukaSub('m2')"><span><span class="m-no">[2]</span> 🔑 Kelola Token & Pemetaan Channel</span><span class="m-st">Sub-Menu ➔</span></button>
     <button class="m-item" onclick="bukaSub('m3')"><span><span class="m-no">[3]</span> 📝 Kelola File & Isi Pesan (.txt)</span><span class="m-st">Sub-Menu ➔</span></button>
@@ -265,4 +414,5 @@ async function segarkanPesan(){
   bar.innerHTML=`<span style="color:#4ade80;font-weight:bold">🟢 Siap Post: ${d.hijau}</span> | <span style="color:#facc15;font-weight:bold">🟡 Pesan Kosong: ${d.kuning}</span> | <span style="color:#f87171;font-weight:bold">🔴 Belum Ada ChID: ${d.merah}</span>`;
 }
 setInterval(refresh, 3000); refresh(); cekSaklarSrv();
-</script><div class="nav-bar"><button class="nav-btn active" onclick="ft('post',this)">🚀Auto</button><button class="nav-btn" onclick="ft('pesan',this)">📝Pesan</button><button class="nav-btn" onclick="ft('guard',this)">🛡️Guard</button><button class="nav-btn" onclick="ft('sniper',this)">🎯Sniper</button><button class="nav-btn" onclick="ft('alat',this)">⚙️Alat</button></div><div style="padding:0 12px"><a href="/api/download_panduan" download style="text-decoration:none"><button class="btn btn-sec" style="color:#38bdf8">📥 Download Panduan (.txt)</button></a></div><script>const tm={post:["[1]"],pesan:["[2]","[3]"],guard:["[4]","[5]","[6]","[7]","[8]","[13]","[14]","[15]"],sniper:["[9]","[12]"],alat:["[10]","[11]"]};function ft(t,e){history.replaceState(null,"","/");bukaSub("m0");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));if(e)e.classList.add("active");document.querySelectorAll("#m0 .m-item").forEach(b=>{let n=b.querySelector(".m-no")?.innerText?.trim();b.style.display=(tm[t]||[]).includes(n)?"flex":"none";});}window.onload=()=>ft("post",document.querySelector(".nav-btn"));</script></body></html>"""
+</script><div class="nav-bar"><button class="nav-btn active" onclick="ft('post',this)"><span>🚀</span><span>Auto</span></button><button class="nav-btn" onclick="ft('pesan',this)"><span>📝</span><span>Pesan</span></button><button class="nav-btn" onclick="ft('guard',this)"><span>🛡️</span><span>Guard</span></button><button class="nav-btn" onclick="ft('sniper',this)"><span>🎯</span><span>Sniper</span></button><button class="nav-btn" onclick="ft('alat',this)"><span>⚙️</span><span>Alat</span></button></div><div style="padding:0 12px"><a href="/api/download_panduan" download style="text-decoration:none"><button class="btn btn-sec" style="color:#38bdf8">📥 Download Panduan (.txt)</button></a></div><script>const tm={post:["[1]","[2]","[3]","[4]","[9]","[11]"],pesan:["[2]","[3]"],guard:["[4]","[5]","[6]","[7]","[8]","[13]","[14]","[15]"],sniper:["[9]","[12]"],alat:["[10]","[11]"]};function ft(t,e){history.replaceState(null,"","/");bukaSub("m0");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));if(e)e.classList.add("active");document.querySelectorAll("#m0 .m-item").forEach(b=>{let n=b.querySelector(".m-no")?.innerText?.trim();b.style.display=(tm[t]||[]).includes(n)?"flex":"none";});}window.onload=()=>ft("post",document.querySelector(".nav-btn"));</script><script>window.petongHandleBack=function(){var s=document.querySelector(".sub.act");if(s&&s.id!=="m0"){bukaSub("m0");return true;}if(window.history.length>1){window.history.back();return true;}return false;};</script>
+</body></html>"""
