@@ -633,7 +633,7 @@ def proses_api_ekstra_v2(path, body_str):
         cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
         key = str(data.get("key", ""))
         if key:
-            cfg[key] = not bool(cfg.get(key, True if key in ("auto_jitter", "auto_variasi_pesan", "smart_clean") else False))
+            cfg[key] = not bool(cfg.get(key, True if key in ("auto_jitter", "auto_variasi_pesan", "smart_clean", "human_break_aktif") else False))
             json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
             return {"ok": True, "val": cfg[key], "msg": f"Pengaturan diubah menjadi {'ON' if cfg[key] else 'OFF'}!"}
         return {"ok": False, "msg": "Key tidak valid"}
