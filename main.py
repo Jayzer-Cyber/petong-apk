@@ -106,7 +106,43 @@ def _ambil_status_web():
             logs = "[READY] Sistem Petong DC v7.0.49 siap digunakan."
     except Exception:
         logs = "[READY] Sistem Petong DC v7.0.49 siap digunakan."
-    st.update({"ok": True, "jml_token": len(tkns), "jml_ch": ch_siap, "aktif": bool(cfg.get("autopost_aktif", False)), "logs": logs, "cfg": cfg, "tokens_raw": chr(10).join(tkns)})
+    gagal_list, log_data = [], None
+    try:
+        import time as _tm2
+        from bg_state import BG_STATE as _BGS
+        ch_l = _BGS.get("channel_configs", {})
+        if ch_l:
+            now_2 = _tm2.time()
+            urut_2 = sorted(ch_l.items(), key=lambda x: max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)))
+            items_l, aktif_msg, done_cnt = [], "", 0
+            for idx_2, (_c2, _i2) in enumerate(urut_2, 1):
+                nm2 = _i2.get("nama_file", "").replace(".txt", "")
+                tk2 = int(_i2.get("nomor_token", 1))
+                st2 = _i2.get("status", "siap")
+                err2 = _i2.get("pesan_error") or _i2.get("error") or _i2.get("ket_gagal") or ""
+                sisa2 = max(0, int(max(_i2.get("waktu_kirim_berikutnya", 0), _i2.get("waktu_limit_dc", 0)) - now_2))
+                if sisa2 > 0: done_cnt += 1
+                if st2 == "gagal" or err2:
+                    gagal_list.append(f"❌ [T#{tk2:02d}] {nm2} ({_c2}) — {err2 or 'Gagal kirim / tidak ada akses'}")
+                if st2 == "proses":
+                    aktif_msg = f"🎯 ({idx_2}/{len(urut_2)}) {nm2} [T#{tk2:02d}] • Sedang mengirim..."
+                items_l.append({"tk": f"T#{tk2:02d}", "nama": nm2, "st": st2, "sisa": sisa2, "err": err2})
+            if not aktif_msg:
+                siap_2 = [x[1] for x in urut_2 if x[1].get("status") != "gagal" and max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)) <= now_2]
+                aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else f"⏳ ({done_cnt}/{len(urut_2)}) Semua channel menunggu jeda..."
+            st_tk2 = _BGS.get("stats_token", {})
+            tk_badges = [{"tk": f"T#{k:02d}", "ok": v.get("ok", 0), "lmt": v.get("limit", 0), "mati": bool(v.get("invalid"))} for k, v in sorted(st_tk2.items())]
+            log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "tokens": tk_badges, "items": items_l}
+        for fn_g in ("gagal.log", "error.log", "autopost.log"):
+            fp_g = os.path.join(rd, fn_g)
+            if os.path.exists(fp_g):
+                for ln_g in open(fp_g, encoding="utf-8", errors="ignore").read().splitlines()[-60:]:
+                    if any(w in ln_g.lower() for w in ("gagal", "error", "401", "403", "404", "missing access")):
+                        if ln_g.strip() not in gagal_list: gagal_list.append(ln_g.strip())
+    except Exception:
+        pass
+    gagal_str = chr(10).join(gagal_list[-25:]) if gagal_list else "Tidak ada catatan gagal saat ini."
+    st.update({"ok": True, "jml_token": len(tkns), "jml_ch": ch_siap, "aktif": bool(cfg.get("autopost_aktif", False)), "logs": logs, "log_data": log_data, "gagal": gagal_str, "cfg": cfg, "tokens_raw": chr(10).join(tkns)})
     return st
 
 def _ambil_status_web_lama():
@@ -154,7 +190,43 @@ def _ambil_status_web_lama():
                 ch_siap += 1
     log_p = os.path.join(rd, "autopost.log")
     logs = open(log_p, encoding="utf-8", errors="ignore").read()[-3000:] if os.path.exists(log_p) else "[READY] Sistem Petong DC siap digunakan."
-    st.update({"ok": True, "jml_token": len(tkns), "jml_ch": ch_siap, "aktif": bool(cfg.get("autopost_aktif", False)), "logs": logs, "cfg": cfg, "tokens_raw": chr(10).join(tkns)})
+    gagal_list, log_data = [], None
+    try:
+        import time as _tm2
+        from bg_state import BG_STATE as _BGS
+        ch_l = _BGS.get("channel_configs", {})
+        if ch_l:
+            now_2 = _tm2.time()
+            urut_2 = sorted(ch_l.items(), key=lambda x: max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)))
+            items_l, aktif_msg, done_cnt = [], "", 0
+            for idx_2, (_c2, _i2) in enumerate(urut_2, 1):
+                nm2 = _i2.get("nama_file", "").replace(".txt", "")
+                tk2 = int(_i2.get("nomor_token", 1))
+                st2 = _i2.get("status", "siap")
+                err2 = _i2.get("pesan_error") or _i2.get("error") or _i2.get("ket_gagal") or ""
+                sisa2 = max(0, int(max(_i2.get("waktu_kirim_berikutnya", 0), _i2.get("waktu_limit_dc", 0)) - now_2))
+                if sisa2 > 0: done_cnt += 1
+                if st2 == "gagal" or err2:
+                    gagal_list.append(f"❌ [T#{tk2:02d}] {nm2} ({_c2}) — {err2 or 'Gagal kirim / tidak ada akses'}")
+                if st2 == "proses":
+                    aktif_msg = f"🎯 ({idx_2}/{len(urut_2)}) {nm2} [T#{tk2:02d}] • Sedang mengirim..."
+                items_l.append({"tk": f"T#{tk2:02d}", "nama": nm2, "st": st2, "sisa": sisa2, "err": err2})
+            if not aktif_msg:
+                siap_2 = [x[1] for x in urut_2 if x[1].get("status") != "gagal" and max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)) <= now_2]
+                aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else f"⏳ ({done_cnt}/{len(urut_2)}) Semua channel menunggu jeda..."
+            st_tk2 = _BGS.get("stats_token", {})
+            tk_badges = [{"tk": f"T#{k:02d}", "ok": v.get("ok", 0), "lmt": v.get("limit", 0), "mati": bool(v.get("invalid"))} for k, v in sorted(st_tk2.items())]
+            log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "tokens": tk_badges, "items": items_l}
+        for fn_g in ("gagal.log", "error.log", "autopost.log"):
+            fp_g = os.path.join(rd, fn_g)
+            if os.path.exists(fp_g):
+                for ln_g in open(fp_g, encoding="utf-8", errors="ignore").read().splitlines()[-60:]:
+                    if any(w in ln_g.lower() for w in ("gagal", "error", "401", "403", "404", "missing access")):
+                        if ln_g.strip() not in gagal_list: gagal_list.append(ln_g.strip())
+    except Exception:
+        pass
+    gagal_str = chr(10).join(gagal_list[-25:]) if gagal_list else "Tidak ada catatan gagal saat ini."
+    st.update({"ok": True, "jml_token": len(tkns), "jml_ch": ch_siap, "aktif": bool(cfg.get("autopost_aktif", False)), "logs": logs, "log_data": log_data, "gagal": gagal_str, "cfg": cfg, "tokens_raw": chr(10).join(tkns)})
     return st
 
 def _proses_api(path, body_str):
