@@ -302,6 +302,20 @@ class _HandlerAPK(BaseHTTPRequestHandler):
         try: self.wfile.write(json.dumps(data).encode("utf-8"))
         except (BrokenPipeError, ConnectionResetError): pass
     def do_GET(self):
+        if self.path.startswith("/api/tema_bgm"):
+            app_dir = os.path.dirname(os.path.abspath(__file__))
+            for fn in ("tema_bgm_cache.mp3", "bgm_tema.mp3"):
+                fp = os.path.join(app_dir, fn)
+                if os.path.exists(fp) and os.path.getsize(fp) > 1000:
+                    data_mp3 = open(fp, "rb").read()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "audio/mpeg")
+                    self.send_header("Content-Length", str(len(data_mp3)))
+                    self.send_header("Cache-Control", "no-cache")
+                    self.end_headers()
+                    self.wfile.write(data_mp3)
+                    return
+            self.send_response(404); self.end_headers(); return
         if self.path.startswith("/api/status") and not self.path.startswith("/api/status_"):
             self._kirim_json(_ambil_status_web()); return
         if self.path == "/api/status_semua_pesan":
