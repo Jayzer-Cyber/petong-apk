@@ -309,9 +309,9 @@ def menu_token():
             cfg = json.load(open("config.json", encoding="utf-8"))
             _all_chs = sorted(cfg.get("channels", {}).items(), key=lambda x: x[1].get("file", ""))
             if _p_tk_srv == "1":
-                chs = [(k, v) for k, v in _all_chs if v.get("file", "").startswith(SRV_NEMO)]
+                chs = [(k, v) for k, v in _all_chs if v.get("file", "").startswith(("01_", SRV_NEMO))]
             elif _p_tk_srv == "2":
-                chs = [(k, v) for k, v in _all_chs if v.get("file", "").startswith(SRV_IHEMO)]
+                chs = [(k, v) for k, v in _all_chs if v.get("file", "").startswith(("02_", SRV_IHEMO))]
             else:
                 chs = _all_chs
             bersihkan_layar()
