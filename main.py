@@ -310,6 +310,47 @@ class _HandlerAPK(BaseHTTPRequestHandler):
             p_st = os.path.join(_get_rd(), "saklar_status.json")
             st = json.load(open(p_st, encoding="utf-8")) if os.path.exists(p_st) else {"nemo_aktif": True, "ihemo_aktif": True, "sniper_aktif": False}
             self._kirim_json({"ok": True, "nemo_aktif": bool(st.get("nemo_aktif", True)), "ihemo_aktif": bool(st.get("ihemo_aktif", True)), "sniper_aktif": bool(st.get("sniper_aktif", False))}); return
+        if self.path.startswith("/api/tema_video"):
+            import urllib.request, ssl
+            rd = _get_rd()
+            vid_url = ""
+            try:
+                st_l = _ambil_status_web()
+                vid_url = str(st_l.get("tema_video_url") or "").strip()
+            except Exception:
+                pass
+            if not vid_url or not vid_url.startswith("http") or "youtu" in vid_url.lower():
+                for fp_c in (cache_mp4, cache_meta):
+                    if os.path.exists(fp_c):
+                        try: os.remove(fp_c)
+                        except Exception: pass
+                self.send_response(404); self.end_headers(); return
+            cache_mp4 = os.path.join(rd, "tema_video_cache.mp4")
+            cache_meta = os.path.join(rd, "tema_video_url.txt")
+            saved_url = open(cache_meta, encoding="utf-8").read().strip() if os.path.exists(cache_meta) else ""
+            if saved_url != vid_url or not os.path.exists(cache_mp4) or os.path.getsize(cache_mp4) < 1024:
+                try:
+                    ctx = ssl._create_unverified_context()
+                    req = urllib.request.Request(vid_url, headers={"User-Agent": "Mozilla/5.0"})
+                    with urllib.request.urlopen(req, context=ctx, timeout=25) as resp:
+                        data_v = resp.read()
+                    if data_v and len(data_v) > 1024:
+                        with open(cache_mp4 + ".tmp", "wb") as fv: fv.write(data_v)
+                        os.replace(cache_mp4 + ".tmp", cache_mp4)
+                        with open(cache_meta, "w", encoding="utf-8") as fm: fm.write(vid_url)
+                except Exception:
+                    pass
+            if os.path.exists(cache_mp4) and os.path.getsize(cache_mp4) > 1024:
+                data_out = open(cache_mp4, "rb").read()
+                self.send_response(200)
+                self.send_header("Content-Type", "video/mp4")
+                self.send_header("Content-Length", str(len(data_out)))
+                self.send_header("Cache-Control", "public, max-age=86400")
+                self.end_headers()
+                try: self.wfile.write(data_out)
+                except (BrokenPipeError, ConnectionResetError): pass
+                return
+            self.send_response(404); self.end_headers(); return
         if self.path == "/api/download_panduan":
             for p in (os.path.join(_get_rd(), "PANDUAN_PENGGUNA_PETONG_DC.txt"), os.path.join(os.path.dirname(os.path.abspath(__file__)), "PANDUAN_PENGGUNA_PETONG_DC.txt")):
                 if os.path.exists(p):

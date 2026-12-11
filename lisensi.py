@@ -123,6 +123,9 @@ def cek_server_dan_exp(dev_id, exp_lokal):
             globals()["_DON_WORLD"] = str(data.get("donasi_world") or "PETONGDONATE").strip()
             globals()["_DON_EWALLET"] = str(data.get("donasi_ewallet") or "081808442098").strip()
             globals()["_DON_QR"] = str(data.get("donasi_qr_url") or "").strip()
+            globals()["_TEMA_APP"] = str(data.get("tema_app") or "default").strip()
+            globals()["_TEMA_BG"] = str(data.get("tema_bg_url") or "").strip()
+            globals()["_TEMA_VID"] = str(data.get("tema_video_url") or "").strip()
         if not data.get("mode_online", True):
             return True, "Mode Offline Aktif", exp_final
         if data.get("maintenance", False):
@@ -321,21 +324,24 @@ def cek_status_lisensi_ui():
     dw = globals().get("_DON_WORLD", "PETONGDONATE")
     de = globals().get("_DON_EWALLET", "081808442098")
     dq = globals().get("_DON_QR", "")
+    ta = globals().get("_TEMA_APP", "default")
+    tb = globals().get("_TEMA_BG", "")
+    tv = globals().get("_TEMA_VID", "")
     if not ok_srv and msg_srv == "MAINTENANCE_AKTIF":
-        return {"lis_status": "MAINT", "lis_msg": "Server Maintenance.", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq}
+        return {"lis_status": "MAINT", "lis_msg": "Server Maintenance.", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv}
     if ok_srv and msg_srv == "FREE_PROMO":
-        return {"lis_status": "OK", "lis_msg": "Mode Promo Aktif (Gratis)", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq}
+        return {"lis_status": "OK", "lis_msg": "Mode Promo Aktif (Gratis)", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv}
     waktu_now = ambil_waktu_online() or time.time()
     if os.path.exists(FILE_LISENSI):
         try:
             tok = open(FILE_LISENSI, "r", encoding="utf-8").read().strip()
             ok, msg, exp_ts = verifikasi_token_lisensi(tok, dev_id, waktu_now)
             if ok:
-                return {"lis_status": "OK", "lis_msg": format_sisa_sewa(exp_ts, waktu_now), "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq}
-            return {"lis_status": "EXPIRED", "lis_msg": msg, "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq}
+                return {"lis_status": "OK", "lis_msg": format_sisa_sewa(exp_ts, waktu_now), "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv}
+            return {"lis_status": "EXPIRED", "lis_msg": msg, "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv}
         except Exception as e:
-            return {"lis_status": "ERR", "lis_msg": str(e), "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq}
-    return {"lis_status": "UNLICENSED", "lis_msg": "Masukkan kode lisensi / voucher.", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq}
+            return {"lis_status": "ERR", "lis_msg": str(e), "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv}
+    return {"lis_status": "UNLICENSED", "lis_msg": "Masukkan kode lisensi / voucher.", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv}
 
 def aktivasi_token_ui(token_input):
     tkn = (token_input or "").strip()
