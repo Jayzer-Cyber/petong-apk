@@ -494,22 +494,31 @@ setInterval(refresh, 3000); refresh(); cekSaklarSrv();
 (function(){
   var on = localStorage.getItem("petong_bgm") !== "0";
   var au = null;
-  var blobReady = false;
+  var _curBgmUrl = null;
+  function muatAudioBgm(){
+    var a = getAu();
+    fetch("/api/tema_bgm?t=" + Date.now()).then(function(r){ return r.ok ? r.blob() : null; }).then(function(b){
+      if(b && b.size > 1000){
+        if(a.src && a.src.startsWith("blob:")) URL.revokeObjectURL(a.src);
+        a.src = URL.createObjectURL(b);
+        if(on) a.play().catch(function(){});
+      }
+    }).catch(function(){});
+  }
   function getAu(){
     if(!au){
       au = document.createElement("audio");
       au.loop = true;
       document.body.appendChild(au);
-      fetch("/api/tema_bgm").then(function(r){ return r.ok ? r.blob() : null; }).then(function(b){
-        if(b && b.size > 1000){
-          au.src = URL.createObjectURL(b);
-          blobReady = true;
-          if(on) au.play().catch(function(){});
-        }
-      }).catch(function(){});
+      muatAudioBgm();
     }
     return au;
   }
+  window._syncBgmFromStatus = function(u){
+    u = (u || "").trim();
+    if(_curBgmUrl === null){ _curBgmUrl = u; return; }
+    if(_curBgmUrl !== u){ _curBgmUrl = u; muatAudioBgm(); }
+  };
   function syncBgm(){
     var bd = document.getElementById("bdBgm");
     if(bd){ bd.innerText = on ? "ON" : "OFF"; bd.className = "m-st " + (on ? "st-on" : "st-off"); }
@@ -518,16 +527,16 @@ setInterval(refresh, 3000); refresh(); cekSaklarSrv();
     on = !on;
     localStorage.setItem("petong_bgm", on ? "1" : "0");
     var a = getAu();
-    if(on){ if(a.readyState===0)a.load(); a.play().catch(function(){}); } else { a.pause(); }
+    if(on){ a.play().catch(function(){}); } else { a.pause(); }
     syncBgm();
   };
   document.addEventListener("pointerdown", function(e){
     if(e.target && e.target.closest && e.target.closest("#temaVideoWrap")) return;
     var vid = document.querySelector("#temaVideoWrap video");
     if(vid && !vid.paused) return;
-    if(on){ var a = getAu(); if(a.readyState===0)a.load(); if(a.paused) a.play().catch(function(){}); }
+    if(on){ var a = getAu(); if(a.paused && a.src) a.play().catch(function(){}); }
   }, {passive:true});
-  if(on)getAu();
+  if(on) getAu();
   syncBgm();
 })();
 </script>
