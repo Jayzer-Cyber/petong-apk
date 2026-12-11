@@ -127,7 +127,7 @@ def proses_api_submenu(path, body_str):
     if path == "/api/jeda_massal":
         srv = data.get("server", "")
         jeda = max(0, int(data.get("jeda", 30)))
-        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists("config.json") else {}
+        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists(os.path.join(os.path.expanduser("~/post-dc"), "config.json")) else {}
         cnt = 0
         for info in cfg.get("channels", {}).values():
             if not srv or info.get("file", "").startswith(srv):
@@ -140,7 +140,7 @@ def proses_api_submenu(path, body_str):
         srv = data.get("server", "")
         tks = [int(x.strip()) for x in str(data.get("token_ke", "1")).split(",") if x.strip().isdigit()] or [1]
         val = tks if len(tks) > 1 else tks[0]
-        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists("config.json") else {}
+        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists(os.path.join(os.path.expanduser("~/post-dc"), "config.json")) else {}
         err_b = _cek_bentrok_sniper(cfg, tks)
         if err_b: return {"ok": False, "msg": err_b}
         cnt = 0
@@ -152,7 +152,7 @@ def proses_api_submenu(path, body_str):
         return {"ok": True, "msg": f"🔑 Token #{data.get('token_ke')} diterapkan ke {cnt} channel!"}
 
     elif path == "/api/simpan_autofix":
-        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists("config.json") else {}
+        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists(os.path.join(os.path.expanduser("~/post-dc"), "config.json")) else {}
         cfg["autofix_max_baris"] = max(3, int(data.get("max_baris", 9)))
         cfg["autofix_pemisah"] = str(data.get("pemisah", "|")).strip() or "|"
         cfg["autofix_simpan_file"] = bool(data.get("simpan_file", False))
@@ -160,7 +160,7 @@ def proses_api_submenu(path, body_str):
         return {"ok": True, "msg": "🩹 Pengaturan Auto-Fix Format tersimpan!"}
 
     elif path == "/api/simpan_reply":
-        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists("config.json") else {}
+        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists(os.path.join(os.path.expanduser("~/post-dc"), "config.json")) else {}
         cfg["auto_reply_dm"] = str(data.get("teks", "")).strip()
         json.dump(cfg, open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), "w", encoding="utf-8"), indent=2)
         return {"ok": True, "msg": "💬 Teks Auto-Reply DM tersimpan!"}
@@ -193,7 +193,7 @@ def proses_api_ekstra_v2(path, body_str):
 
     elif path == "/api/hapus_cid_file":
         rel = data.get("file", "")
-        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists("config.json") else {}
+        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists(os.path.join(os.path.expanduser("~/post-dc"), "config.json")) else {}
         hapus = [k for k, v in cfg.get("channels", {}).items() if v.get("file") == rel]
         for k in hapus: del cfg["channels"][k]
         json.dump(cfg, open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), "w", encoding="utf-8"), indent=2)
@@ -202,20 +202,26 @@ def proses_api_ekstra_v2(path, body_str):
     elif path == "/api/toggle_srv_permanen":
         st_s = _baca_status_saklar()
         b_low = (body_str or "").lower()
+        cp = os.path.join(os.path.expanduser("~/post-dc"), "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
         if "nemo" in b_low or "01_" in b_low:
             st_s["nemo_aktif"] = not st_s.get("nemo_aktif", True)
             _simpan_status_saklar(st_s)
+            cfg["server_aktif_nemo"] = st_s["nemo_aktif"]
+            json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
             kondisi = "ON" if st_s["nemo_aktif"] else "OFF"
-            return {"ok": True, "aktif": st_s["nemo_aktif"], "msg": f"Saklar Nemo diubah ke {kondisi}"}
+            return {"ok": True, "aktif": st_s["nemo_aktif"], "nemo_aktif": st_s["nemo_aktif"], "ihemo_aktif": st_s.get("ihemo_aktif", True), "msg": f"Saklar Nemo diubah ke {kondisi}"}
         elif "ihemo" in b_low or "02_" in b_low:
             st_s["ihemo_aktif"] = not st_s.get("ihemo_aktif", True)
             _simpan_status_saklar(st_s)
+            cfg["server_aktif_ihemo"] = st_s["ihemo_aktif"]
+            json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
             kondisi = "ON" if st_s["ihemo_aktif"] else "OFF"
-            return {"ok": True, "aktif": st_s["ihemo_aktif"], "msg": f"Saklar iHemo diubah ke {kondisi}"}
+            return {"ok": True, "aktif": st_s["ihemo_aktif"], "nemo_aktif": st_s.get("nemo_aktif", True), "ihemo_aktif": st_s["ihemo_aktif"], "msg": f"Saklar iHemo diubah ke {kondisi}"}
         return {"ok": False, "msg": f"Server tidak dikenali: {body_str}"}
 
     elif path == "/api/simpan_variasi_full":
-        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists("config.json") else {}
+        cfg = json.load(open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), encoding="utf-8")) if os.path.exists(os.path.join(os.path.expanduser("~/post-dc"), "config.json")) else {}
         if data.get("reset"):
             cfg.pop("format_variasi", None)
             json.dump(cfg, open(os.path.join(os.path.expanduser("~/post-dc"), "config.json"), "w", encoding="utf-8"), indent=2)

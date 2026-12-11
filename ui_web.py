@@ -191,7 +191,7 @@ a[href*="download_panduan"] button {
     <button class="m-item" onclick="bukaSub('m12')"><span><span class="m-no">[12]</span> 🎯 Vend Sniper & Price Alert</span><span class="m-st" id="bdSnip">OFF</span></button>
     <button class="m-item" onclick="bukaSub('m13')"><span><span class="m-no">[13]</span> ☕ Human Break (Istirahat Alami)</span><span class="m-st" id="bdHB">ON</span></button>
     <button class="m-item" onclick="bukaSub('m14')"><span><span class="m-no">[14]</span> 🩹 Auto-Fix Format (Anti-Mod)</span><span class="m-st" id="bdFix">OFF</span></button>
-    <button class="m-item" onclick="setDefaultAman()"><span><span class="m-no">[15]</span> 🔄 Reset ke Setingan Default Aman</span><span class="m-st">Reset</span></button>
+    <button class="m-item" onclick="setDefaultAman()"><span><span class="m-no">[15]</span> 🔄 Reset ke Setingan Default Aman</span><span class="m-st">Reset</span></button><button class="m-item" id="btnBgmGuard" onclick="toggleBgm()"><span><span class="m-no">[16]</span> 🎵 Backsound Aplikasi</span><span class="m-st st-on" id="bdBgm">ON</span></button>
     <div id="temaVideoWrap" style="display:none;grid-column:1 / -1;margin-top:12px;padding:8px;background:var(--card);border:1px solid var(--bdr);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)"><div id="temaVideoInner"></div></div>
   </div></div>
   <div id="m1" class="sub"><div class="card"><b>🚀 PANEL PROSES AUTO-POST</b><div class="row"><div><span class="lbl">Server:</span><select id="srvFilter"><option value="">🌐 Keduanya</option><option value="01_">🦖 Nemo</option><option value="02_">🦉 iHemo</option></select></div><div><span class="lbl">Token:</span><input type="text" id="tkFilter" placeholder="cth: 1,2"></div></div><button id="btnRun" class="btn btn-go" onclick="toggleRun()">▶ MULAI AUTO-POST</button><div class="row"><button class="btn btn-sec" onclick="lihatGagal()">📋 Log Gagal</button><button class="btn btn-warn" onclick="resetJadwal()">⏱️ Reset Jadwal</button></div><div class="row"><button id="btnSrvNemo" class="btn btn-go" onclick="togSrvPerm('01_')">🟢 Nemo: ON</button><button id="btnSrvIhemo" class="btn btn-go" onclick="togSrvPerm('02_')">🟢 iHemo: ON</button></div><div class="log" id="logBox" style="height:auto;min-height:170px;max-height:none;overflow-y:visible">[READY]</div><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
@@ -249,8 +249,24 @@ async function refresh(){
     document.getElementById('sewaBadge').innerText=s.lis_msg.split(' ').slice(0,4).join(' ');
     document.getElementById('statTk').innerText=s.jml_token;document.getElementById('statCh').innerText=s.jml_ch;
     document.getElementById('statRun').innerText=s.aktif?'ON':'OFF';document.getElementById('statRun').style.color=s.aktif?'#34d399':'#f87171';
-    applyTema(s.tema_app,s.tema_bg_url);applyVideoTema(s.tema_video_url);document.getElementById('devIdTab').value=s.dev_id;if(s.donasi_world){let dw=document.getElementById('donWorld');if(dw)dw.innerText=s.donasi_world;}if(s.donasi_ewallet){let de=document.getElementById('donWa');if(de)de.innerText=s.donasi_ewallet;}let qi=document.getElementById('donQrImg');if(qi){let targetQr=(s.donasi_qr_url&&s.donasi_qr_url.startsWith('http'))?s.donasi_qr_url:('https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(s.donasi_ewallet||'081808442098'));if(qi.getAttribute('data-qr')!==targetQr){qi.setAttribute('data-qr',targetQr);qi.src=targetQr;}}
-    if(firstLoad){firstLoad=false;document.getElementById('tokensArea').value=s.tokens_raw||"";document.getElementById('jedaGlobal').value=c.waktu_jeda||30;document.getElementById('chkCatcherOn').checked=!!c.catcher_aktif;document.getElementById('whCatcherUrl').value=c.catcher_webhook||"";document.getElementById('ivCatcher').value=c.catcher_interval||15;document.getElementById('tkCatcher').value=c.catcher_token_filter||"";document.getElementById('chkArOn').checked=!!c.auto_reply_aktif;document.getElementById('dmReplyTxt').value=c.auto_reply_dm||"";document.getElementById('arKeywords').value=c.auto_reply_keywords||"";document.getElementById('arCooldown').value=c.auto_reply_cooldown||5;document.getElementById('chkRcOn').checked=!!c.remote_dm_aktif;document.getElementById('rcOwnerId').value=c.remote_owner_id||"";document.getElementById('snToken').value=c.sniper_token||"0";document.getElementById('snInterval').value=c.sniper_interval||8;document.getElementById('snWebhook').value=c.sniper_webhook||"";document.getElementById('snAutoCopy').checked=c.sniper_autocopy!==false;muatDaftarFile();}
+    let br=document.getElementById('btnRun');
+    if(br){br.className=s.aktif?'btn btn-stop':'btn btn-go';br.innerText=s.aktif?'⏹ HENTIKAN AUTO-POST':'▶ MULAI AUTO-POST';}
+    let lb=document.getElementById('logBox');
+    if(lb && !_modeGagal){
+      if(s.log_data && s.log_data.items && s.log_data.items.length){
+        let ld=s.log_data;
+        let tks=(ld.tokens||[]).map(t=>`<span style="background:${t.mati?'#7f1d1d':'#1e293b'};border:1px solid ${t.mati?'#ef4444':'#334155'};padding:2px 6px;border-radius:6px;font-size:10px;margin-right:4px">${t.tk}: ✅${t.ok} ⏳${t.lmt}</span>`).join('');
+        let rows=ld.items.map(it=>{
+          let stTxt=it.st==='proses'?'<span style="color:#fbbf24">Mengirim...</span>':(it.st==='gagal'?'<span style="color:#f87171">Gagal</span>':(it.sisa>0?`<span style="color:#38bdf8">Jeda ${it.sisa}d</span>`:`<span style="color:#4ade80">Siap Kirim</span>`));
+          return `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1e293b;font-size:11px"><span>[${it.tk}] ${it.nama}</span><span>${stTxt}</span></div>`;
+        }).join('');
+        lb.innerHTML=`<div style="margin-bottom:6px;font-size:11px;color:#38bdf8;font-weight:bold">${ld.aktif_msg||''}</div><div style="margin-bottom:6px">${tks}</div><div style="max-height:220px;overflow-y:auto">${rows}</div>`;
+      }else{
+        lb.innerText=s.logs||"[READY] Sistem Petong DC siap digunakan.";
+      }
+    }
+    applyTema(s.tema_app,s.tema_bg_url);applyVideoTema(s.tema_video_url);if(window._syncBgmFromStatus)window._syncBgmFromStatus(s.tema_bgm_url);document.getElementById('devIdTab').value=s.dev_id;if(s.donasi_world){let dw=document.getElementById('donWorld');if(dw)dw.innerText=s.donasi_world;}if(s.donasi_ewallet){let de=document.getElementById('donWa');if(de)de.innerText=s.donasi_ewallet;}let qi=document.getElementById('donQrImg');if(qi){let targetQr=(s.donasi_qr_url&&s.donasi_qr_url.startsWith('http'))?s.donasi_qr_url:('https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(s.donasi_ewallet||'081808442098'));if(qi.getAttribute('data-qr')!==targetQr){qi.setAttribute('data-qr',targetQr);qi.src=targetQr;}}
+    let c=s.cfg||{};setBadge("bdJit",c.auto_jitter!==false);let vOn=c.auto_variasi_pesan!==false;setBadge("bdVar",vOn);let bv=document.getElementById("btnTogVar");if(bv){bv.innerText=(vOn?"🟢 Variasi Pesan: ON":"🔴 Variasi Pesan: OFF");bv.className="btn "+(vOn?"btn-go":"btn-stop");}setBadge("bdDel",!!c.hapus_pesan_lama);setBadge("bdSmart",c.smart_clean!==false);setBadge("bdHB",c.human_break!==false);setBadge("bdFix",!!c.auto_fix_format);setBadge("bdCatch",!!c.catcher_aktif);setBadge("bdSnip",!!c.sniper_aktif);document.getElementById("bdDelay").innerText=(c.waktu_jeda||30)+"d";if(firstLoad){firstLoad=false;document.getElementById('tokensArea').value=s.tokens_raw||"";document.getElementById('jedaGlobal').value=c.waktu_jeda||30;document.getElementById('chkCatcherOn').checked=!!c.catcher_aktif;document.getElementById('whCatcherUrl').value=c.catcher_webhook||"";document.getElementById('ivCatcher').value=c.catcher_interval||15;document.getElementById('tkCatcher').value=c.catcher_token_filter||"";document.getElementById('chkArOn').checked=!!c.auto_reply_aktif;document.getElementById('dmReplyTxt').value=c.auto_reply_dm||"";document.getElementById('arKeywords').value=c.auto_reply_keywords||"";document.getElementById('arCooldown').value=c.auto_reply_cooldown||5;document.getElementById('chkRcOn').checked=!!c.remote_dm_aktif;document.getElementById('rcOwnerId').value=c.remote_owner_id||"";document.getElementById('snToken').value=c.sniper_token||"0";document.getElementById('snInterval').value=c.sniper_interval||8;document.getElementById('snWebhook').value=c.sniper_webhook||"";document.getElementById('snAutoCopy').checked=c.sniper_autocopy!==false;muatDaftarFile();}
   }catch(e){}
 }
 async function togCepat(k){await api('/api/toggle_opsi',{key:k});refresh();}
@@ -287,7 +303,7 @@ async function muatPemetaan(){
 }
 function filterMapSrv(){
   let srv=document.getElementById('mapSrv').value;
-  let listSrv=_allMapItems.filter(x=>!srv||x.file.startsWith(srv));
+  let listSrv=_allMapItems.filter(x=>!srv||(x.file.startsWith(srv)||x.file.indexOf('/'+srv)!==-1));
   let kats=[...new Set(listSrv.map(x=>{let p=x.file.split('/');return p.length>=3?p[1]:'__UMUM__';}))];
   let sk=document.getElementById('mapKat');
   sk.innerHTML='<option value="">🌐 Semua Kategori</option>';
@@ -302,7 +318,7 @@ function filterMapSrv(){
 function renderMapSub(){
   let srv=document.getElementById('mapSrv').value, kat=document.getElementById('mapKat').value;
   let el=document.getElementById('boxMapCh');
-  let listSrv=_allMapItems.filter(x=>!srv||x.file.startsWith(srv));
+  let listSrv=_allMapItems.filter(x=>!srv||(x.file.startsWith(srv)||x.file.indexOf('/'+srv)!==-1));
   if(!kat){
     let grp={};
     listSrv.forEach(x=>{
@@ -353,7 +369,7 @@ async function petakanTerpilih(){
   document.getElementById('mapSrv').value=srv; filterMapSrv();
   document.getElementById('mapKat').value=kat; renderMapSub();
 }
-function isiKatMassal(){let srv=document.getElementById('massSrv').value,mk=document.getElementById('massKat');if(!mk)return;let list=_allFiles.filter(f=>!srv||f.startsWith(srv));let kats=[...new Set(list.filter(f=>f.split('/').length>=3).map(f=>f.split('/')[1]))];mk.innerHTML='<option value="">🌐 Semua Kategori</option>'+kats.map(k=>`<option value="${k}">${bersihNama(k)}</option>`).join('');}
+function isiKatMassal(){let srv=document.getElementById('massSrv').value,mk=document.getElementById('massKat');if(!mk)return;let list=_allFiles.filter(f=>!srv||(f.startsWith(srv)||f.indexOf('/'+srv)!==-1));let kats=[...new Set(list.filter(f=>f.split('/').length>=3).map(f=>f.split('/')[1]))];mk.innerHTML='<option value="">🌐 Semua Kategori</option>'+kats.map(k=>`<option value="${k}">${bersihNama(k)}</option>`).join('');}
 async function setJedaMassal(){let r=await api('/api/jeda_massal',{server:document.getElementById('massSrv').value,kat:document.getElementById('massKat').value,jeda:document.getElementById('massJeda').value});alert(r.msg);}
 async function setTkMassal(){let r=await api('/api/token_massal',{server:document.getElementById('massSrv').value,kat:document.getElementById('massKat').value,token_ke:document.getElementById('massTk').value});alert(r.msg);muatPemetaan();}
 async function muatDaftarFile(){
@@ -361,6 +377,8 @@ async function muatDaftarFile(){
   let r=await api('/api/list_pesan');
   _allFiles=r.files||[];
   ubahSrvPesan();
+  if(typeof filterMapSrv==='function')filterMapSrv();
+  if(typeof isiKatMassal==='function')isiKatMassal();
 }
 function labelFileCh(f){
   let raw=f.split('/').pop().replace(/\.txt$/i,'');
@@ -370,7 +388,7 @@ function labelFileCh(f){
 }
 function ubahSrvPesan(){
   let srv=document.getElementById('pilihSrv').value;
-  let listSrv=_allFiles.filter(f=>f.startsWith(srv));
+  let listSrv=_allFiles.filter(f=>(f.startsWith(srv)||f.indexOf('/'+srv)!==-1));
   let jmlHijau=listSrv.filter(f=>(_stP[f]||{}).status==='hijau').length;
   let kats=['__UMUM__', ...new Set(listSrv.filter(f=>f.split('/').length>=3).map(f=>f.split('/')[1]))];
   let sk=document.getElementById('pilihKat');sk.innerHTML="";
@@ -385,7 +403,7 @@ function ubahSrvPesan(){
 function ubahKatPesan(){
   let srv=document.getElementById('pilihSrv').value, kat=document.getElementById('pilihKat').value;
   let subs=_allFiles.filter(f=>{
-    if(!f.startsWith(srv))return false;
+    if(!(f.startsWith(srv)||f.indexOf('/'+srv)!==-1))return false;
     if(kat==='__UMUM__') return (_stP[f]||{}).status==='hijau';
     let p=f.split('/');
     return p.length>=3 && p[1]===kat;
@@ -468,5 +486,47 @@ async function segarkanPesan(){
   bar.innerHTML=`<div style="margin-bottom:3px"><span style="color:#4ade80;font-weight:bold">🟢 Siap: ${d.hijau}</span> • <span style="color:#facc15;font-weight:bold">🟡 Pesan Kosong: ${d.kuning}</span> • <span style="color:#f87171;font-weight:bold">🔴 No ChID: ${d.merah}</span></div><div style="font-size:11px;color:#94a3b8">🟢 = Siap Kirim | 🟡 = ChID Terisi, Pesan Kosong | 🔴 = ChID Kosong</div>`;let sf=document.getElementById("pilihFile");if(sf){Array.from(sf.options).forEach(o=>{let st=(_stP[o.value]||{}).status||"merah";let ico=st==="hijau"?" 🟢":(st==="kuning"?" 🟡":" 🔴");o.text=labelFileCh(o.value)+ico;});}let sk=document.getElementById("pilihKat"),srv=document.getElementById("pilihSrv");if(sk&&srv&&sk.options.length&&sk.options[0].value==="__UMUM__"){let jH=_allFiles.filter(f=>f.startsWith(srv.value)&&(_stP[f]||{}).status==="hijau").length;sk.options[0].text=`📌 Umum / Utama (${jH} Siap)`;if(sk.value==="__UMUM__")ubahKatPesan();}
 }
 setInterval(refresh, 3000); refresh(); cekSaklarSrv();
-</script><div class="nav-bar"><button class="nav-btn active" onclick="ft('post',this)"><span>🚀</span><span>Auto</span></button><button class="nav-btn" onclick="ft('pesan',this)"><span>📝</span><span>Pesan</span></button><button class="nav-btn" onclick="ft('guard',this)"><span>🛡️</span><span>Guard</span></button><button class="nav-btn" onclick="ft('sniper',this)"><span>🎯</span><span>Sniper</span></button><button class="nav-btn" onclick="ft('alat',this)"><span>⚙️</span><span>Alat</span></button><button class="nav-btn" onclick="bukaDonasi(this)"><span>💝</span><span>Donasi</span></button></div><div style="padding:0 12px"><a href="/api/download_panduan" download style="text-decoration:none"><button class="btn btn-sec" style="color:#38bdf8">📥 Download Panduan (.txt)</button></a></div><script>const tm={post:["[1]","[4]"],pesan:["[2]","[3]"],guard:["[5]","[6]","[7]","[8]","[13]","[14]","[15]"],sniper:["[9]","[12]"],alat:["[10]","[11]"]};function bukaDonasi(e){history.replaceState(null,"","/");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));if(e)e.classList.add("active");bukaSub("mDonasi");}function ft(t,e){history.replaceState(null,"","/");bukaSub("m0");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));if(e)e.classList.add("active");document.querySelectorAll("#m0 .m-item").forEach(b=>{let n=b.querySelector(".m-no")?.innerText?.trim();b.style.display=(tm[t]||[]).includes(n)?"flex":"none";});window._activeTab=t;let vw=document.getElementById("temaVideoWrap");if(vw)vw.style.display=(t==="post"&&_curVid)?"block":"none";}window.onload=()=>ft("post",document.querySelector(".nav-btn"));</script><script>window.petongHandleBack=function(){var s=document.querySelector(".sub.act");if(s&&s.id!=="m0"){bukaSub("m0");return true;}if(window.history.length>1){window.history.back();return true;}return false;};</script>
+</script><div class="nav-bar"><button class="nav-btn active" onclick="ft('post',this)"><span>🚀</span><span>Auto</span></button><button class="nav-btn" onclick="ft('pesan',this)"><span>📝</span><span>Pesan</span></button><button class="nav-btn" onclick="ft('guard',this)"><span>🛡️</span><span>Guard</span></button><button class="nav-btn" onclick="ft('sniper',this)"><span>🎯</span><span>Sniper</span></button><button class="nav-btn" onclick="ft('alat',this)"><span>⚙️</span><span>Alat</span></button><button class="nav-btn" onclick="bukaDonasi(this)"><span>💝</span><span>Donasi</span></button></div><div style="padding:0 12px"><a href="/api/download_panduan" download style="text-decoration:none"><button class="btn btn-sec" style="color:#38bdf8">📥 Download Panduan (.txt)</button></a></div><script>const tm={post:["[1]","[4]"],pesan:["[2]","[3]"],guard:["[5]","[6]","[7]","[8]","[13]","[14]","[15]","[16]"],sniper:["[9]","[12]"],alat:["[10]","[11]"]};function bukaDonasi(e){history.replaceState(null,"","/");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));if(e)e.classList.add("active");bukaSub("mDonasi");}function ft(t,e){history.replaceState(null,"","/");bukaSub("m0");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));if(e)e.classList.add("active");document.querySelectorAll("#m0 .m-item").forEach(b=>{let n=b.querySelector(".m-no")?.innerText?.trim();b.style.display=(tm[t]||[]).includes(n)?"flex":"none";});window._activeTab=t;let vw=document.getElementById("temaVideoWrap");if(vw)vw.style.display=(t==="post"&&_curVid)?"block":"none";}window.onload=()=>ft("post",document.querySelector(".nav-btn"));</script><script>window.petongHandleBack=function(){var s=document.querySelector(".sub.act");if(s&&s.id!=="m0"){bukaSub("m0");return true;}if(window.history.length>1){window.history.back();return true;}return false;};</script>
+<style>#temaFxLayer, #temaFxLayer *, .snowflake{pointer-events:none!important}</style>
+<script>
+(function(){
+  var on = localStorage.getItem("petong_bgm") !== "0";
+  var au = null;
+  var blobReady = false;
+  function getAu(){
+    if(!au){
+      au = document.createElement("audio");
+      au.loop = true;
+      document.body.appendChild(au);
+      fetch("/api/tema_bgm").then(function(r){ return r.ok ? r.blob() : null; }).then(function(b){
+        if(b && b.size > 1000){
+          au.src = URL.createObjectURL(b);
+          blobReady = true;
+          if(on) au.play().catch(function(){});
+        }
+      }).catch(function(){});
+    }
+    return au;
+  }
+  function syncBgm(){
+    var bd = document.getElementById("bdBgm");
+    if(bd){ bd.innerText = on ? "ON" : "OFF"; bd.className = "m-st " + (on ? "st-on" : "st-off"); }
+  }
+  window.toggleBgm = function(){
+    on = !on;
+    localStorage.setItem("petong_bgm", on ? "1" : "0");
+    var a = getAu();
+    if(on){ if(a.readyState===0)a.load(); a.play().catch(function(){}); } else { a.pause(); }
+    syncBgm();
+  };
+  document.addEventListener("pointerdown", function(e){
+    if(e.target && e.target.closest && e.target.closest("#temaVideoWrap")) return;
+    var vid = document.querySelector("#temaVideoWrap video");
+    if(vid && !vid.paused) return;
+    if(on){ var a = getAu(); if(a.readyState===0)a.load(); if(a.paused) a.play().catch(function(){}); }
+  }, {passive:true});
+  if(on)getAu();
+  syncBgm();
+})();
+</script>
 </body></html>"""

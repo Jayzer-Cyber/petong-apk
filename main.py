@@ -261,6 +261,26 @@ def _proses_api(path, body_str):
             except Exception: pass
         return {"ok": True, "cid": cid, "jeda": jeda, "token_ke": tkn, "isi": chr(10).join(msg).strip()}
     if path.startswith("/api/status") and not path.startswith("/api/status_"): return _ambil_status_web()
+    if path == "/api/toggle_srv_permanen":
+        rd = _get_rd()
+        p_st = os.path.join(rd, "saklar_status.json")
+        st_s = json.load(open(p_st, encoding="utf-8")) if os.path.exists(p_st) else {"nemo_aktif": True, "ihemo_aktif": True, "sniper_aktif": False}
+        cp = os.path.join(rd, "config.json")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        b_low = (body_str or "").lower()
+        if "nemo" in b_low or "01_" in b_low:
+            st_s["nemo_aktif"] = not bool(st_s.get("nemo_aktif", True))
+            cfg["server_aktif_nemo"] = st_s["nemo_aktif"]
+            json.dump(st_s, open(p_st, "w", encoding="utf-8"), indent=2)
+            json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+            return {"ok": True, "aktif": st_s["nemo_aktif"], "nemo_aktif": st_s["nemo_aktif"], "ihemo_aktif": st_s.get("ihemo_aktif", True), "msg": f"Saklar Nemo: {'ON' if st_s['nemo_aktif'] else 'OFF'}"}
+        elif "ihemo" in b_low or "02_" in b_low:
+            st_s["ihemo_aktif"] = not bool(st_s.get("ihemo_aktif", True))
+            cfg["server_aktif_ihemo"] = st_s["ihemo_aktif"]
+            json.dump(st_s, open(p_st, "w", encoding="utf-8"), indent=2)
+            json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+            return {"ok": True, "aktif": st_s["ihemo_aktif"], "nemo_aktif": st_s.get("nemo_aktif", True), "ihemo_aktif": st_s["ihemo_aktif"], "msg": f"Saklar iHemo: {'ON' if st_s['ihemo_aktif'] else 'OFF'}"}
+        return {"ok": False, "msg": f"Server tidak dikenali: {body_str}"}
     if path in ("/api/aktivasi", "/api/aktivasi_lisensi", "/api/perpanjang_lisensi"):
         d = json.loads(body_str) if body_str else {}
         tkn = (d.get("token") or d.get("kode") or d.get("voucher") or "").strip()
