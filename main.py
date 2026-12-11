@@ -303,9 +303,40 @@ class _HandlerAPK(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError): pass
     def do_GET(self):
         if self.path.startswith("/api/tema_bgm"):
+            import urllib.request, ssl
+            rd = _get_rd()
             app_dir = os.path.dirname(os.path.abspath(__file__))
-            for fn in ("tema_bgm_cache.mp3", "bgm_tema.mp3"):
-                fp = os.path.join(app_dir, fn)
+            cache_mp3 = os.path.join(rd, "tema_bgm_cache.mp3")
+            cache_meta = os.path.join(rd, "tema_bgm_url.txt")
+            bgm_url = ""
+            try:
+                bgm_url = str(_ambil_status_web().get("tema_bgm_url") or "").strip()
+            except Exception:
+                pass
+            if bgm_url and bgm_url.startswith("http"):
+                saved_url = open(cache_meta, encoding="utf-8").read().strip() if os.path.exists(cache_meta) else ""
+                if saved_url != bgm_url or not os.path.exists(cache_mp3) or os.path.getsize(cache_mp3) < 1000:
+                    for fp_old in (cache_mp3, cache_meta):
+                        if os.path.exists(fp_old):
+                            try: os.remove(fp_old)
+                            except Exception: pass
+                    try:
+                        ctx = ssl._create_unverified_context()
+                        req = urllib.request.Request(bgm_url, headers={"User-Agent": "Mozilla/5.0"})
+                        with urllib.request.urlopen(req, context=ctx, timeout=25) as resp:
+                            data_dl = resp.read()
+                        if data_dl and len(data_dl) > 1000:
+                            with open(cache_mp3 + ".tmp", "wb") as fa: fa.write(data_dl)
+                            os.replace(cache_mp3 + ".tmp", cache_mp3)
+                            with open(cache_meta, "w", encoding="utf-8") as fm: fm.write(bgm_url)
+                    except Exception:
+                        pass
+            else:
+                for fp_old in (cache_mp3, cache_meta):
+                    if os.path.exists(fp_old):
+                        try: os.remove(fp_old)
+                        except Exception: pass
+            for fp in (cache_mp3, os.path.join(rd, "bgm_tema.mp3"), os.path.join(app_dir, "bgm_tema.mp3")):
                 if os.path.exists(fp) and os.path.getsize(fp) > 1000:
                     data_mp3 = open(fp, "rb").read()
                     self.send_response(200)
@@ -347,10 +378,11 @@ class _HandlerAPK(BaseHTTPRequestHandler):
         if self.path.startswith("/api/tema_video"):
             import urllib.request, ssl
             rd = _get_rd()
+            cache_mp4 = os.path.join(rd, "tema_video_cache.mp4")
+            cache_meta = os.path.join(rd, "tema_video_url.txt")
             vid_url = ""
             try:
-                st_l = _ambil_status_web()
-                vid_url = str(st_l.get("tema_video_url") or "").strip()
+                vid_url = str(_ambil_status_web().get("tema_video_url") or "").strip()
             except Exception:
                 pass
             if not vid_url or not vid_url.startswith("http") or "youtu" in vid_url.lower():
@@ -359,10 +391,12 @@ class _HandlerAPK(BaseHTTPRequestHandler):
                         try: os.remove(fp_c)
                         except Exception: pass
                 self.send_response(404); self.end_headers(); return
-            cache_mp4 = os.path.join(rd, "tema_video_cache.mp4")
-            cache_meta = os.path.join(rd, "tema_video_url.txt")
             saved_url = open(cache_meta, encoding="utf-8").read().strip() if os.path.exists(cache_meta) else ""
             if saved_url != vid_url or not os.path.exists(cache_mp4) or os.path.getsize(cache_mp4) < 1024:
+                for fp_c in (cache_mp4, cache_meta):
+                    if os.path.exists(fp_c):
+                        try: os.remove(fp_c)
+                        except Exception: pass
                 try:
                     ctx = ssl._create_unverified_context()
                     req = urllib.request.Request(vid_url, headers={"User-Agent": "Mozilla/5.0"})
