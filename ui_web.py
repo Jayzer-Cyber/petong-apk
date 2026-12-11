@@ -230,7 +230,7 @@ function applyVideoTema(v){
     _curVid=v;
     let yt=v.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([a-zA-Z0-9_-]{6,})/);
     if(yt){
-      inner.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&mute=1&loop=1&playlist=${yt[1]}&rel=0" style="width:100%;height:205px;border:none;border-radius:11px;display:block" allow="autoplay;encrypted-media" allowfullscreen></iframe>`;
+      inner.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0" style="width:100%;height:205px;border:none;border-radius:11px;display:block" allow="autoplay;encrypted-media" allowfullscreen></iframe>`;
     }else{
       inner.innerHTML=`<video src="/api/tema_video?v=${encodeURIComponent(v)}" autoplay loop muted playsinline style="width:100%;max-height:220px;object-fit:cover;border-radius:11px;display:block"></video>`;
     }
