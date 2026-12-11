@@ -255,12 +255,14 @@ async function refresh(){
     if(lb && !_modeGagal){
       if(s.log_data && s.log_data.items && s.log_data.items.length){
         let ld=s.log_data;
-        let tks=(ld.tokens||[]).map(t=>`<span style="background:${t.mati?'#7f1d1d':'#1e293b'};border:1px solid ${t.mati?'#ef4444':'#334155'};padding:2px 6px;border-radius:6px;font-size:10px;margin-right:4px">${t.tk}: ✅${t.ok} ⏳${t.lmt}</span>`).join('');
+        let fmtT=(d)=>{let h=Math.floor(d/3600),m=Math.floor((d%3600)/60),sc=d%60;return [h,m,sc].map(v=>String(v).padStart(2,'0')).join(':');};
         let rows=ld.items.map(it=>{
-          let stTxt=it.st==='proses'?'<span style="color:#fbbf24">Mengirim...</span>':(it.st==='gagal'?'<span style="color:#f87171">Gagal</span>':(it.sisa>0?`<span style="color:#38bdf8">Jeda ${it.sisa}d</span>`:`<span style="color:#4ade80">Siap Kirim</span>`));
-          return `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1e293b;font-size:11px"><span>[${it.tk}] ${it.nama}</span><span>${stTxt}</span></div>`;
+          let nm=(it.nama||'').slice(0,17).padEnd(17,' ');
+          let stHtml=it.st==='proses'?'<span style="color:#fbbf24">🚀 Mengirim...</span>':(it.st==='gagal'?'<span style="color:#f87171">✖ Gagal</span>':(it.sisa>0?`<span style="color:#fbbf24">⏳ ${fmtT(it.sisa)}</span>`:`<span style="color:#38bdf8">✔ Siap</span>`));
+          return `<div style="white-space:pre;font-family:monospace;font-size:11.5px;line-height:1.55"><span style="color:#60a5fa">[${it.tk}]</span> <span style="color:#e2e8f0">${nm}</span> <span style="color:#475569">|</span> ${stHtml}</div>`;
         }).join('');
-        lb.innerHTML=`<div style="margin-bottom:6px;font-size:11px;color:#38bdf8;font-weight:bold">${ld.aktif_msg||''}</div><div style="margin-bottom:6px">${tks}</div><div style="max-height:220px;overflow-y:auto">${rows}</div>`;
+        let subKet=ld.aktif_msg && ld.aktif_msg.includes('Sedang mengirim')?'🚀 Sedang memproses pengiriman...':'⏳ Menunggu jeda antar-channel...';
+        lb.innerHTML=`<div style="max-height:195px;overflow-y:auto;padding-bottom:8px;border-bottom:1px solid #1e293b;margin-bottom:8px">${rows}</div><div style="font-family:monospace;font-size:11px;line-height:1.5;color:#cbd5e1">${ld.aktif_msg||''}<br><span style="color:#fbbf24">${subKet}</span></div>`;
       }else{
         lb.innerText=s.logs||"[READY] Sistem Petong DC siap digunakan.";
       }
