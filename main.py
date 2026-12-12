@@ -411,9 +411,13 @@ class _HandlerAPK(BaseHTTPRequestHandler):
             if os.path.exists(cache_mp4) and os.path.getsize(cache_mp4) > 1024:
                 data_out = open(cache_mp4, "rb").read()
                 self.send_response(200)
-                self.send_header("Content-Type", "video/mp4")
+                _ext_m = os.path.splitext(vid_url.split("?")[0].lower())[1]
+
+                _mime_m = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".webm": "video/webm"}.get(_ext_m, "video/mp4")
+
+                self.send_header("Content-Type", _mime_m)
                 self.send_header("Content-Length", str(len(data_out)))
-                self.send_header("Cache-Control", "public, max-age=86400")
+                self.send_header("Cache-Control", "no-cache")
                 self.end_headers()
                 try: self.wfile.write(data_out)
                 except (BrokenPipeError, ConnectionResetError): pass
