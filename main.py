@@ -34,7 +34,7 @@ def _ambil_status_web():
     import time as _t_lis
     rd = _get_rd()
     now_l = _t_lis.time()
-    if _CACHE_LIS["data"] and (now_l - _CACHE_LIS["ts"] < 300):
+    if _CACHE_LIS["data"] and (now_l - _CACHE_LIS["ts"] < 15):
         st = dict(_CACHE_LIS["data"])
     else:
         try:
@@ -356,46 +356,54 @@ class _HandlerAPK(BaseHTTPRequestHandler):
                 return
             self.send_response(404); self.end_headers(); return
         if self.path.startswith("/api/tema_bgm"):
-            import urllib.request, ssl
+            import urllib.request, ssl, glob
             rd = _get_rd()
             app_dir = os.path.dirname(os.path.abspath(__file__))
-            cache_mp3 = os.path.join(rd, "tema_bgm_cache.mp3")
             cache_meta = os.path.join(rd, "tema_bgm_url.txt")
             bgm_url = ""
             try:
-                bgm_url = str(_ambil_status_web().get("tema_bgm_url") or "").strip()
+                st_web = _ambil_status_web()
+                bgm_url = str(st_web.get("tema_bgm_url") or "").strip()
             except Exception:
                 pass
             if bgm_url and bgm_url.startswith("http"):
                 saved_url = open(cache_meta, encoding="utf-8").read().strip() if os.path.exists(cache_meta) else ""
-                if saved_url != bgm_url or not os.path.exists(cache_mp3) or os.path.getsize(cache_mp3) < 1000:
-                    for fp_old in (cache_mp3, cache_meta):
+                existing_bgm = glob.glob(os.path.join(rd, "tema_bgm_cache.*"))
+                if saved_url != bgm_url or not existing_bgm or os.path.getsize(existing_bgm[0]) < 1000:
+                    for fp_old in existing_bgm + [cache_meta]:
                         if os.path.exists(fp_old):
                             try: os.remove(fp_old)
                             except Exception: pass
                     try:
+                        ext_u = os.path.splitext(bgm_url.split("?")[0])[1].lower()
+                        if ext_u not in (".mp3", ".m4a", ".wav", ".ogg"):
+                            ext_u = ".mp3"
+                        target_cache = os.path.join(rd, f"tema_bgm_cache{ext_u}")
                         ctx = ssl._create_unverified_context()
-                        req = urllib.request.Request(bgm_url, headers={"User-Agent": "Mozilla/5.0"})
-                        with urllib.request.urlopen(req, context=ctx, timeout=25) as resp:
+                        req = urllib.request.Request(bgm_url, headers={"User-Agent": "Mozilla/5.0", "Cache-Control": "no-cache"})
+                        with urllib.request.urlopen(req, context=ctx, timeout=30) as resp:
                             data_dl = resp.read()
                         if data_dl and len(data_dl) > 1000:
-                            with open(cache_mp3 + ".tmp", "wb") as fa: fa.write(data_dl)
-                            os.replace(cache_mp3 + ".tmp", cache_mp3)
+                            with open(target_cache + ".tmp", "wb") as fa: fa.write(data_dl)
+                            os.replace(target_cache + ".tmp", target_cache)
                             with open(cache_meta, "w", encoding="utf-8") as fm: fm.write(bgm_url)
                     except Exception:
                         pass
             else:
-                for fp_old in (cache_mp3, cache_meta):
+                for fp_old in glob.glob(os.path.join(rd, "tema_bgm_cache.*")) + [cache_meta]:
                     if os.path.exists(fp_old):
                         try: os.remove(fp_old)
                         except Exception: pass
-            for fp in (cache_mp3, os.path.join(rd, "bgm_tema.mp3"), os.path.join(app_dir, "bgm_tema.mp3")):
+            kandidat = glob.glob(os.path.join(rd, "tema_bgm_cache.*")) + [os.path.join(rd, "bgm_tema.mp3"), os.path.join(app_dir, "bgm_tema.mp3")]
+            for fp in kandidat:
                 if os.path.exists(fp) and os.path.getsize(fp) > 1000:
+                    ext_f = os.path.splitext(fp)[1].lower()
+                    ctype = {".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg"}.get(ext_f, "audio/mpeg")
                     data_mp3 = open(fp, "rb").read()
                     self.send_response(200)
-                    self.send_header("Content-Type", "audio/mpeg")
+                    self.send_header("Content-Type", ctype)
                     self.send_header("Content-Length", str(len(data_mp3)))
-                    self.send_header("Cache-Control", "public, max-age=86400")
+                    self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
                     self.end_headers()
                     self.wfile.write(data_mp3)
                     return

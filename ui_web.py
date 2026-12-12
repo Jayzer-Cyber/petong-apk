@@ -1,5 +1,5 @@
 HTML_APP = r"""<!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Petong DC</title>
 <style>
 :root{--bg:#0d1321;--card:#162032;--bdr:rgba(255,255,255,.08);--blue:#1d4ed8;--acc:#10b981;--txt:#f8fafc;--mut:#94a3b8}
@@ -163,7 +163,7 @@ a[href*="download_panduan"] button {
   font-size: 12.5px !important;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45) !important;
 }
-.m-no{display:none}.sw-row{display:flex;justify-content:space-between;align-items:center;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;margin:8px 0 6px;font-size:13px;font-weight:600;color:#e2e8f0}.sw{position:relative;display:inline-block;width:44px;height:24px;flex-shrink:0}.sw input{opacity:0;width:0;height:0}.sl{position:absolute;cursor:pointer;inset:0;background:#334155;border-radius:24px;transition:.25s}.sl:before{position:absolute;content:'';height:18px;width:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.25s}input:checked+.sl{background:#10b981}input:checked+.sl:before{transform:translateX(20px)}body.theme-natal{--bg:#12080c;--card:rgba(36,14,20,.88);--bdr:rgba(251,191,36,.28);--blue:#991b1b;--acc:#15803d;background-image:radial-gradient(circle at top right,rgba(220,38,38,.22),transparent 50%),radial-gradient(circle at bottom left,rgba(21,128,61,.25),transparent 55%)}body.theme-natal .hdr{background:linear-gradient(135deg,#991b1b,#14532d);border-bottom:1px solid rgba(251,191,36,.4)}body.theme-natal .banner-top{border-color:rgba(251,191,36,.45);background:linear-gradient(135deg,rgba(127,29,29,.75),rgba(20,83,45,.75))}body.theme-lebaran{--bg:#061712;--card:rgba(12,38,30,.9);--bdr:rgba(251,191,36,.25);--blue:#047857;--acc:#d97706}body.theme-lebaran .hdr{background:linear-gradient(135deg,#065f46,#b45309)}.snow-wrap{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden;display:none}body.theme-natal .snow-wrap{display:block}.snowflake{position:absolute;top:-20px;color:#fff;opacity:.75;font-size:13px;animation:fall linear infinite}@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}</style></head><body>
+.m-no{display:none}.sw-row{display:flex;justify-content:space-between;align-items:center;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;margin:8px 0 6px;font-size:13px;font-weight:600;color:#e2e8f0}.sw{position:relative;display:inline-block;width:44px;height:24px;flex-shrink:0}.sw input{opacity:0;width:0;height:0}.sl{position:absolute;cursor:pointer;inset:0;background:#334155;border-radius:24px;transition:.25s}.sl:before{position:absolute;content:'';height:18px;width:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.25s}input:checked+.sl{background:#10b981}input:checked+.sl:before{transform:translateX(20px)}body.theme-natal{--bg:#12080c;--card:rgba(36,14,20,.88);--bdr:rgba(251,191,36,.28);--blue:#991b1b;--acc:#15803d;background-image:radial-gradient(circle at top right,rgba(220,38,38,.22),transparent 50%),radial-gradient(circle at bottom left,rgba(21,128,61,.25),transparent 55%)}body.theme-natal .hdr{background:linear-gradient(135deg,#991b1b,#14532d);border-bottom:1px solid rgba(251,191,36,.4)}body.theme-natal .banner-top{border-color:rgba(251,191,36,.45);background:linear-gradient(135deg,rgba(127,29,29,.75),rgba(20,83,45,.75))}body.theme-lebaran{--bg:#061712;--card:rgba(12,38,30,.9);--bdr:rgba(251,191,36,.25);--blue:#047857;--acc:#d97706}body.theme-lebaran .hdr{background:linear-gradient(135deg,#065f46,#b45309)}.snow-wrap{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden;display:none}body.theme-natal .snow-wrap{display:block}.snowflake{position:absolute;top:-20px;color:#fff;opacity:.75;font-size:13px;animation:fall linear infinite}@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}</style><style>html,body{max-width:100vw!important;overflow-x:hidden!important}#temaVideoWrap,#temaVideoInner{max-width:100%!important;width:100%!important;overflow:hidden!important;box-sizing:border-box!important}#temaVideoInner video,#temaVideoInner img{max-width:100%!important;width:100%!important;height:auto!important;max-height:220px!important;object-fit:cover!important;display:block!important;box-sizing:border-box!important}</style></head><body>
 <div class="hdr"><b>⚡ PETONG DC v7.0.49</b><span class="badge" id="sewaBadge">Memuat...</span></div>
 <div id="layarLisensi" style="display:none"><div class="card">
   <h3 style="margin:0 0 8px;color:#fbbf24">🔐 Aktivasi Lisensi Petong DC</h3><p id="lisInfo" style="font-size:13px;color:#cbd5e1"></p>
@@ -542,14 +542,16 @@ window._cekTemaNow=true;setInterval(()=>{window._cekTemaNow=true;},300000);setIn
       au = document.createElement("audio");
       au.loop = true;
       document.body.appendChild(au);
-      muatAudioBgm();
     }
     return au;
   }
   window._syncBgmFromStatus = function(u){
     u = (u || "").trim();
-    if(_curBgmUrl === null){ _curBgmUrl = u; return; }
-    if(_curBgmUrl !== u){ _curBgmUrl = u; muatAudioBgm(); }
+    if(_curBgmUrl !== u){
+      _curBgmUrl = u;
+      if(u){ muatAudioBgm(); }
+      else if(au){ au.pause(); au.removeAttribute("src"); }
+    }
   };
   function syncBgm(){
     var bd = document.getElementById("bdBgm");
