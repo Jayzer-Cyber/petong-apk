@@ -533,7 +533,7 @@ def _mulai_server_lokal():
 
 if __name__ == "__main__":
     import traceback
-    is_android = ("ANDROID_ARGUMENT" in os.environ) or ("ANDROID_BOOTLOGO" in os.environ) or ("P4A_BOOTSTRAP" in os.environ) or os.path.exists("/system/bin/app_process")
+    is_android = ("TERMUX_VERSION" not in os.environ) and (("ANDROID_ARGUMENT" in os.environ) or ("ANDROID_BOOTLOGO" in os.environ) or ("P4A_BOOTSTRAP" in os.environ) or os.path.exists("/system/bin/app_process"))
     if is_android:
         try:
             import time
