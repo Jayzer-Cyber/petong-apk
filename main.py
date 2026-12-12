@@ -1,645 +1,708 @@
-import os, sys, json, glob, threading, socketserver
-from http.server import BaseHTTPRequestHandler
-import lisensi, ui_web
-from api_ekstra import proses_api_submenu, proses_api_ekstra_v2
+import os, sys, traceback, faulthandler
+try:
+    faulthandler.enable(open("/sdcard/Download/petong_native_crash.txt", "w"))
+except Exception:
+    pass
+try:
+    import os, sys, json, glob, threading, socketserver
+    from http.server import BaseHTTPRequestHandler
+    import lisensi, ui_web
+    from api_ekstra import proses_api_submenu, proses_api_ekstra_v2
 
-import shutil
-def _get_rd():
-    t_dir = os.path.join(os.path.expanduser("~"), "post-dc")
-    if os.path.exists(t_dir) and os.path.exists(os.path.join(t_dir, "config.json")):
-        return t_dir
-    base_app = os.path.dirname(os.path.abspath(__file__))
-    d_dir = os.path.join(base_app, "petong_data")
-    os.makedirs(d_dir, exist_ok=True)
-    tpl_pesan = os.path.join(base_app, "pesan_template")
-    dst_pesan = os.path.join(d_dir, "pesan")
-    if os.path.exists(tpl_pesan) and not os.path.exists(dst_pesan):
-        shutil.copytree(tpl_pesan, dst_pesan)
-    for fn in ("tokens.txt",):
-        fp = os.path.join(d_dir, fn)
-        if not os.path.exists(fp):
-            open(fp, "w", encoding="utf-8").close()
-    cfg_p = os.path.join(d_dir, "config.json")
-    if not os.path.exists(cfg_p):
-        with open(cfg_p, "w", encoding="utf-8") as fc:
-            json.dump({"waktu_jeda": 15, "hapus_pesan_lama": False, "server_aktif_nemo": True, "server_aktif_ihemo": True, "auto_fix_format": True, "autofix_simpan_file": True, "channels": {}}, fc, indent=2)
-    return d_dir
+    import shutil
+    def _get_rd():
+        t_dir = os.path.join(os.path.expanduser("~"), "post-dc")
+        if os.path.exists(t_dir) and os.path.exists(os.path.join(t_dir, "config.json")):
+            return t_dir
+        base_app = os.path.dirname(os.path.abspath(__file__))
+        d_dir = os.path.join(base_app, "petong_data")
+        os.makedirs(d_dir, exist_ok=True)
+        tpl_pesan = os.path.join(base_app, "pesan_template")
+        dst_pesan = os.path.join(d_dir, "pesan")
+        if os.path.exists(tpl_pesan) and not os.path.exists(dst_pesan):
+            shutil.copytree(tpl_pesan, dst_pesan)
+        for fn in ("tokens.txt",):
+            fp = os.path.join(d_dir, fn)
+            if not os.path.exists(fp):
+                open(fp, "w", encoding="utf-8").close()
+        cfg_p = os.path.join(d_dir, "config.json")
+        if not os.path.exists(cfg_p):
+            with open(cfg_p, "w", encoding="utf-8") as fc:
+                json.dump({"waktu_jeda": 15, "hapus_pesan_lama": False, "server_aktif_nemo": True, "server_aktif_ihemo": True, "auto_fix_format": True, "autofix_simpan_file": True, "channels": {}}, fc, indent=2)
+        return d_dir
 
-PORT_LOKAL = 18999
-ambil_html_ui = getattr(ui_web, [k for k in dir(ui_web) if not k.startswith('_')][0])
+    PORT_LOKAL = 18999
+    ambil_html_ui = getattr(ui_web, [k for k in dir(ui_web) if not k.startswith('_')][0])
 
-_CACHE_LIS = {"ts": 0.0, "data": None}
+    _CACHE_LIS = {"ts": 0.0, "data": None}
 
-def _ambil_status_web():
-    import time as _t_lis
-    rd = _get_rd()
-    now_l = _t_lis.time()
-    if _CACHE_LIS["data"] and (now_l - _CACHE_LIS["ts"] < 120):
-        st = dict(_CACHE_LIS["data"])
-    else:
-        try:
-            st = lisensi.cek_status_lisensi_ui()
-        except Exception:
-            st = None
-        if isinstance(st, dict) and st.get("lis_status") in ("OK", "UNLICENSED", "EXPIRED", "MAINT"):
-            _CACHE_LIS["data"] = dict(st)
-            _CACHE_LIS["ts"] = now_l
-        elif _CACHE_LIS["data"]:
+    def _ambil_status_web():
+        import time as _t_lis
+        rd = _get_rd()
+        now_l = _t_lis.time()
+        if _CACHE_LIS["data"] and (now_l - _CACHE_LIS["ts"] < 120):
             st = dict(_CACHE_LIS["data"])
         else:
-            st = {"lis_status": "OK", "lis_msg": "Mode Promo Aktif (Gratis)", "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
-    st.setdefault("lis_status", "OK")
-    st.setdefault("lis_msg", "Mode Promo Aktif")
-    st.setdefault("dev_id", lisensi.dapatkan_device_id())
-    st.setdefault("admin", "@petong")
-    cfg_p = os.path.join(rd, "config.json")
-    cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
-    tkn_p = os.path.join(rd, "tokens.txt") if os.path.exists(os.path.join(rd, "tokens.txt")) else os.path.join(rd, "token.txt")
-    tkns = [x.strip() for x in open(tkn_p, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tkn_p) else []
-    ch_siap = sum(1 for k, v in cfg.get("channels", {}).items() if isinstance(v, dict) and int(v.get("token_ke", 0) if not isinstance(v.get("token_ke"), list) else (v.get("token_ke")[0] if v.get("token_ke") else 0)) > 0)
-    try:
-        import time as _tm
-        from bg_state import BG_STATE
-        ch_live = BG_STATE.get("channel_configs", {})
-        cfg["autopost_aktif"] = bool(BG_STATE.get("aktif", False))
-        if ch_live:
-            now_t = _tm.time()
-            st_tk = BG_STATE.get("stats_token", {})
-            tk_info = " | ".join([f"T#{k:02d}:{'MATI' if v.get('invalid') else str(v.get('ok',0))+'OK'}" for k, v in sorted(st_tk.items())])
-            baris = [f"⚡ ANTREAN AUTO-POST ({len(ch_live)} CH)"]
-            if tk_info:
-                baris.append(f"🔑 {tk_info}")
-            baris.append("──────────────────────────────────")
-            urut_ch = sorted(ch_live.items(), key=lambda x: max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)))
-            aktif_line = ""
-            terkirim_cnt = 0
-            for idx_c, (_cid, _inf) in enumerate(urut_ch, 1):
-                nm = _inf.get("nama_file", "").replace(".txt", "")[:15]
-                tk_n = int(_inf.get("nomor_token", 1))
-                st_c = _inf.get("status", "siap")
-                sisa = max(0, int(max(_inf.get("waktu_kirim_berikutnya", 0), _inf.get("waktu_limit_dc", 0)) - now_t))
-                if sisa > 0:
-                    terkirim_cnt += 1
-                if st_c == "proses":
-                    ket = "▶ KIRIM..."
-                    aktif_line = f"🎯 ({idx_c}/{len(urut_ch)}) {nm} [T#{tk_n:02d}]\n▶ Sedang mengirim pesan..."
-                elif sisa > 0:
-                    st_ik = "✅" if st_c in ("sukses", "terkirim", "ok") else ("⚠️" if st_c in ("limit", "slowmode") else ("❌" if st_c == "gagal" else "✅"))
-                    ket = f"⏳ {sisa//3600:02d}:{(sisa%3600)//60:02d}:{sisa%60:02d} {st_ik}"
-                elif st_c == "gagal":
-                    ket = "✖ Gagal"
-                else:
-                    ket = "✔ Siap"
-                baris.append(f"[T#{tk_n:02d}] {nm:<15} | {ket}")
-            if not aktif_line:
-                siap_list = [x[1] for x in urut_ch if x[1].get("status") != "gagal" and max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)) <= now_t]
-                if siap_list:
-                    nxt = siap_list[0]
-                    nm_nxt = nxt.get("nama_file", "").replace(".txt", "")[:18]
-                    aktif_line = f"🎯 ({terkirim_cnt}/{len(urut_ch)}) Berikutnya: {nm_nxt}\n⏳ Menunggu jeda antar-channel..."
-                else:
-                    aktif_line = f"⏳ ({terkirim_cnt}/{len(urut_ch)}) Semua channel menunggu jeda..."
-            baris.append("──────────────────────────────────")
-            baris.append(aktif_line)
-            logs = "\n".join(baris)
-        else:
-            logs = "[READY] Sistem Petong DC v7.0.49 siap digunakan."
-    except Exception:
-        logs = "[READY] Sistem Petong DC v7.0.49 siap digunakan."
-    gagal_list, log_data = [], None
-    try:
-        import time as _tm2
-        from bg_state import BG_STATE as _BGS
-        ch_l = _BGS.get("channel_configs", {})
-        if ch_l:
-            now_2 = _tm2.time()
-            urut_2 = sorted(ch_l.items(), key=lambda x: max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)))
-            items_l, aktif_msg, done_cnt = [], "", 0
-            for idx_2, (_c2, _i2) in enumerate(urut_2, 1):
-                nm2 = _i2.get("nama_file", "").replace(".txt", "")
-                tk2 = int(_i2.get("nomor_token", 1))
-                st2 = _i2.get("status", "siap")
-                err2 = _i2.get("pesan_error") or _i2.get("error") or _i2.get("ket_gagal") or ""
-                sisa2 = max(0, int(max(_i2.get("waktu_kirim_berikutnya", 0), _i2.get("waktu_limit_dc", 0)) - now_2))
-                if sisa2 > 0: done_cnt += 1
-                if st2 == "gagal" or err2:
-                    gagal_list.append(f"❌ [T#{tk2:02d}] {nm2} ({_c2}) — {err2 or 'Gagal kirim / tidak ada akses'}")
-                if st2 == "proses":
-                    aktif_msg = f"🎯 ({idx_2}/{len(urut_2)}) {nm2} [T#{tk2:02d}] • Sedang mengirim..."
-                items_l.append({"tk": f"T#{tk2:02d}", "nama": nm2, "st": st2, "sisa": sisa2, "err": err2})
-            if not aktif_msg:
-                siap_2 = [x[1] for x in urut_2 if x[1].get("status") != "gagal" and max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)) <= now_2]
-                aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else f"⏳ ({done_cnt}/{len(urut_2)}) Semua channel menunggu jeda..."
-            st_tk2 = _BGS.get("stats_token", {})
-            tk_badges = [{"tk": f"T#{k:02d}", "ok": v.get("ok", 0), "lmt": v.get("limit", 0), "mati": bool(v.get("invalid"))} for k, v in sorted(st_tk2.items())]
-            log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "tokens": tk_badges, "items": items_l}
-        for fn_g in ("gagal.log", "error.log", "autopost.log"):
-            fp_g = os.path.join(rd, fn_g)
-            if os.path.exists(fp_g):
-                for ln_g in open(fp_g, encoding="utf-8", errors="ignore").read().splitlines()[-60:]:
-                    if any(w in ln_g.lower() for w in ("gagal", "error", "401", "403", "404", "missing access")):
-                        if ln_g.strip() not in gagal_list: gagal_list.append(ln_g.strip())
-    except Exception:
-        pass
-    gagal_str = chr(10).join(gagal_list[-25:]) if gagal_list else "Tidak ada catatan gagal saat ini."
-    st.update({"ok": True, "jml_token": len(tkns), "jml_ch": ch_siap, "aktif": bool(cfg.get("autopost_aktif", False)), "logs": logs, "log_data": log_data, "gagal": gagal_str, "cfg": cfg, "tokens_raw": chr(10).join(tkns)})
-    return st
-
-def _ambil_status_web_lama():
-    rd = _get_rd()
-    cwd_asli = os.getcwd()
-    if os.path.exists(rd): os.chdir(rd)
-    try: st = lisensi.cek_status_lisensi_ui()
-    except Exception as e: st = {"lis_status": "ERR", "lis_msg": str(e), "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
-    finally: os.chdir(cwd_asli)
-    if not isinstance(st, dict): st = {}
-    st.setdefault("lis_status", "OK")
-    if not st.get("lis_msg") or st.get("lis_msg") == "Aktif":
-        sisa_txt = st.get("sisa") or st.get("sisa_hari") or st.get("masa_aktif") or ""
-        if not sisa_txt:
-            for fn in ("lisensi_aktif.json", "data_user_lisensi.json"):
-                fp = os.path.join(rd, fn)
-                if os.path.exists(fp):
-                    try:
-                        dj = json.load(open(fp, encoding="utf-8"))
-                        exp = dj.get("expired") or dj.get("exp") or dj.get("berakhir") or dj.get("tanggal_expired")
-                        if exp:
-                            import datetime
-                            if isinstance(exp, (int, float)):
-                                sisa_h = max(0, int((exp - datetime.datetime.now().timestamp()) // 86400))
-                                sisa_txt = f"{sisa_h} Hari"
-                            else:
-                                dt_exp = datetime.datetime.fromisoformat(str(exp).replace("Z","").split("+")[0][:19])
-                                sisa_h = max(0, (dt_exp - datetime.datetime.now()).days)
-                                sisa_txt = f"{sisa_h} Hari ({str(exp)[:10]})"
-                            break
-                    except Exception: pass
-        st["lis_msg"] = sisa_txt if sisa_txt else "Aktif"
-    st.setdefault("dev_id", lisensi.dapatkan_device_id()); st.setdefault("admin", "@petong")
-    cfg_p = os.path.join(rd, "config.json")
-    cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
-    tkn_p = (os.path.join(rd, "token.txt") if os.path.exists(os.path.join(rd, "token.txt")) else (os.path.join(rd, "token.txt") if os.path.exists(os.path.join(rd, "token.txt")) else os.path.join(rd, "tokens.txt")))
-    tkns = [x.strip() for x in open(tkn_p, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tkn_p) else []
-    map_cfg = {v_c["file"].replace(chr(92), "/"): k_c.partition(":")[0] for k_c, v_c in cfg.get("channels", {}).items() if isinstance(v_c, dict) and v_c.get("file")}
-    ch_siap = 0
-    for fp in glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True):
-        rel = os.path.relpath(fp, rd).replace(chr(92), "/")
-        if rel.startswith(("01_", "02_", "pesan/01_", "pesan/02_")):
-            raw = open(fp, encoding="utf-8", errors="ignore").read().strip()
-            if map_cfg.get(rel) or any(ln.strip().upper().startswith(("CHANNEL_ID=", "CID=")) and ln.split("=",1)[1].strip() for ln in raw.splitlines()):
-                ch_siap += 1
-    log_p = os.path.join(rd, "autopost.log")
-    logs = open(log_p, encoding="utf-8", errors="ignore").read()[-3000:] if os.path.exists(log_p) else "[READY] Sistem Petong DC siap digunakan."
-    gagal_list, log_data = [], None
-    try:
-        import time as _tm2
-        from bg_state import BG_STATE as _BGS
-        ch_l = _BGS.get("channel_configs", {})
-        if ch_l:
-            now_2 = _tm2.time()
-            urut_2 = sorted(ch_l.items(), key=lambda x: max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)))
-            items_l, aktif_msg, done_cnt = [], "", 0
-            for idx_2, (_c2, _i2) in enumerate(urut_2, 1):
-                nm2 = _i2.get("nama_file", "").replace(".txt", "")
-                tk2 = int(_i2.get("nomor_token", 1))
-                st2 = _i2.get("status", "siap")
-                err2 = _i2.get("pesan_error") or _i2.get("error") or _i2.get("ket_gagal") or ""
-                sisa2 = max(0, int(max(_i2.get("waktu_kirim_berikutnya", 0), _i2.get("waktu_limit_dc", 0)) - now_2))
-                if sisa2 > 0: done_cnt += 1
-                if st2 == "gagal" or err2:
-                    gagal_list.append(f"❌ [T#{tk2:02d}] {nm2} ({_c2}) — {err2 or 'Gagal kirim / tidak ada akses'}")
-                if st2 == "proses":
-                    aktif_msg = f"🎯 ({idx_2}/{len(urut_2)}) {nm2} [T#{tk2:02d}] • Sedang mengirim..."
-                items_l.append({"tk": f"T#{tk2:02d}", "nama": nm2, "st": st2, "sisa": sisa2, "err": err2})
-            if not aktif_msg:
-                siap_2 = [x[1] for x in urut_2 if x[1].get("status") != "gagal" and max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)) <= now_2]
-                aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else f"⏳ ({done_cnt}/{len(urut_2)}) Semua channel menunggu jeda..."
-            st_tk2 = _BGS.get("stats_token", {})
-            tk_badges = [{"tk": f"T#{k:02d}", "ok": v.get("ok", 0), "lmt": v.get("limit", 0), "mati": bool(v.get("invalid"))} for k, v in sorted(st_tk2.items())]
-            log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "tokens": tk_badges, "items": items_l}
-        for fn_g in ("gagal.log", "error.log", "autopost.log"):
-            fp_g = os.path.join(rd, fn_g)
-            if os.path.exists(fp_g):
-                for ln_g in open(fp_g, encoding="utf-8", errors="ignore").read().splitlines()[-60:]:
-                    if any(w in ln_g.lower() for w in ("gagal", "error", "401", "403", "404", "missing access")):
-                        if ln_g.strip() not in gagal_list: gagal_list.append(ln_g.strip())
-    except Exception:
-        pass
-    gagal_str = chr(10).join(gagal_list[-25:]) if gagal_list else "Tidak ada catatan gagal saat ini."
-    st.update({"ok": True, "jml_token": len(tkns), "jml_ch": ch_siap, "aktif": bool(cfg.get("autopost_aktif", False)), "logs": logs, "log_data": log_data, "gagal": gagal_str, "cfg": cfg, "tokens_raw": chr(10).join(tkns)})
-    return st
-
-def _proses_api(path, body_str):
-    rd = _get_rd()
-    if path == "/api/list_pesan":
-        files = [os.path.relpath(fp, rd).replace(chr(92), "/") for fp in sorted(glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True)) if os.path.relpath(fp, rd).replace(chr(92), "/").startswith(("01_", "02_"))]
-        return {"ok": True, "files": files}
-    if path == "/api/baca_pesan":
-        d = json.loads(body_str) if body_str else {}
-        rel = (d.get("file") or d.get("path") or "").strip()
-        fp = os.path.join(rd, rel)
-        if not rel or not os.path.exists(fp): return {"ok": False, "msg": "File tidak ditemukan"}
-        raw = open(fp, encoding="utf-8", errors="ignore").read()
-        cid, jeda, tkn, msg = "", "0", "1", []
-        for ln in raw.splitlines():
-            s = ln.strip()
-            if s.upper().startswith(("CHANNEL_ID=", "CID=")): cid = s.split("=", 1)[1].strip()
-            elif s.upper().startswith("JEDA="): jeda = s.split("=", 1)[1].strip()
-            elif s.upper().startswith("TOKEN="): tkn = s.split("=", 1)[1].strip()
-            else: msg.append(ln)
-        cfg_p = os.path.join(rd, "config.json")
-        if os.path.exists(cfg_p):
             try:
-                cfg_d = json.load(open(cfg_p, encoding="utf-8"))
-                for k_c, v_c in cfg_d.get("channels", {}).items():
-                    if isinstance(v_c, dict) and v_c.get("file", "").replace(chr(92), "/") == rel:
-                        if not cid: cid = k_c.partition(":")[0]
-                        if jeda == "0" and v_c.get("jeda"): jeda = str(v_c.get("jeda"))
-                        tk_v = v_c.get("token_ke")
-                        if tkn == "1" and tk_v: tkn = ",".join(map(str, tk_v)) if isinstance(tk_v, list) else str(tk_v)
-                        break
-            except Exception: pass
-        return {"ok": True, "cid": cid, "jeda": jeda, "token_ke": tkn, "isi": chr(10).join(msg).strip()}
-    if path.startswith("/api/status") and not path.startswith("/api/status_"): return _ambil_status_web()
-    if path == "/api/toggle_srv_permanen":
+                st = lisensi.cek_status_lisensi_ui()
+            except Exception:
+                st = None
+            if isinstance(st, dict) and st.get("lis_status") in ("OK", "UNLICENSED", "EXPIRED", "MAINT"):
+                _CACHE_LIS["data"] = dict(st)
+                _CACHE_LIS["ts"] = now_l
+            elif _CACHE_LIS["data"]:
+                st = dict(_CACHE_LIS["data"])
+            else:
+                st = {"lis_status": "OK", "lis_msg": "Mode Promo Aktif (Gratis)", "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
+        st.setdefault("lis_status", "OK")
+        st.setdefault("lis_msg", "Mode Promo Aktif")
+        st.setdefault("dev_id", lisensi.dapatkan_device_id())
+        st.setdefault("admin", "@petong")
+        cfg_p = os.path.join(rd, "config.json")
+        cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
+        tkn_p = os.path.join(rd, "tokens.txt") if os.path.exists(os.path.join(rd, "tokens.txt")) else os.path.join(rd, "token.txt")
+        tkns = [x.strip() for x in open(tkn_p, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tkn_p) else []
+        ch_siap = sum(1 for k, v in cfg.get("channels", {}).items() if isinstance(v, dict) and int(v.get("token_ke", 0) if not isinstance(v.get("token_ke"), list) else (v.get("token_ke")[0] if v.get("token_ke") else 0)) > 0)
+        try:
+            import time as _tm
+            from bg_state import BG_STATE
+            ch_live = BG_STATE.get("channel_configs", {})
+            cfg["autopost_aktif"] = bool(BG_STATE.get("aktif", False))
+            if ch_live:
+                now_t = _tm.time()
+                st_tk = BG_STATE.get("stats_token", {})
+                tk_info = " | ".join([f"T#{k:02d}:{'MATI' if v.get('invalid') else str(v.get('ok',0))+'OK'}" for k, v in sorted(st_tk.items())])
+                baris = [f"⚡ ANTREAN AUTO-POST ({len(ch_live)} CH)"]
+                if tk_info:
+                    baris.append(f"🔑 {tk_info}")
+                baris.append("──────────────────────────────────")
+                urut_ch = sorted(ch_live.items(), key=lambda x: max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)))
+                aktif_line = ""
+                terkirim_cnt = 0
+                for idx_c, (_cid, _inf) in enumerate(urut_ch, 1):
+                    nm = _inf.get("nama_file", "").replace(".txt", "")[:15]
+                    tk_n = int(_inf.get("nomor_token", 1))
+                    st_c = _inf.get("status", "siap")
+                    sisa = max(0, int(max(_inf.get("waktu_kirim_berikutnya", 0), _inf.get("waktu_limit_dc", 0)) - now_t))
+                    if sisa > 0:
+                        terkirim_cnt += 1
+                    if st_c == "proses":
+                        ket = "▶ KIRIM..."
+                        aktif_line = f"🎯 ({idx_c}/{len(urut_ch)}) {nm} [T#{tk_n:02d}]\n▶ Sedang mengirim pesan..."
+                    elif sisa > 0:
+                        st_ik = "✅" if st_c in ("sukses", "terkirim", "ok") else ("⚠️" if st_c in ("limit", "slowmode") else ("❌" if st_c == "gagal" else "✅"))
+                        ket = f"⏳ {sisa//3600:02d}:{(sisa%3600)//60:02d}:{sisa%60:02d} {st_ik}"
+                    elif st_c == "gagal":
+                        ket = "✖ Gagal"
+                    else:
+                        ket = "✔ Siap"
+                    baris.append(f"[T#{tk_n:02d}] {nm:<15} | {ket}")
+                if not aktif_line:
+                    siap_list = [x[1] for x in urut_ch if x[1].get("status") != "gagal" and max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)) <= now_t]
+                    if siap_list:
+                        nxt = siap_list[0]
+                        nm_nxt = nxt.get("nama_file", "").replace(".txt", "")[:18]
+                        aktif_line = f"🎯 ({terkirim_cnt}/{len(urut_ch)}) Berikutnya: {nm_nxt}\n⏳ Menunggu jeda antar-channel..."
+                    else:
+                        aktif_line = f"⏳ ({terkirim_cnt}/{len(urut_ch)}) Semua channel menunggu jeda..."
+                baris.append("──────────────────────────────────")
+                baris.append(aktif_line)
+                logs = "\n".join(baris)
+            else:
+                logs = "[READY] Sistem Petong DC v7.0.49 siap digunakan."
+        except Exception:
+            logs = "[READY] Sistem Petong DC v7.0.49 siap digunakan."
+        gagal_list, log_data = [], None
+        try:
+            import time as _tm2
+            from bg_state import BG_STATE as _BGS
+            ch_l = _BGS.get("channel_configs", {})
+            if ch_l:
+                now_2 = _tm2.time()
+                urut_2 = sorted(ch_l.items(), key=lambda x: max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)))
+                items_l, aktif_msg, done_cnt = [], "", 0
+                for idx_2, (_c2, _i2) in enumerate(urut_2, 1):
+                    nm2 = _i2.get("nama_file", "").replace(".txt", "")
+                    tk2 = int(_i2.get("nomor_token", 1))
+                    st2 = _i2.get("status", "siap")
+                    err2 = _i2.get("pesan_error") or _i2.get("error") or _i2.get("ket_gagal") or ""
+                    sisa2 = max(0, int(max(_i2.get("waktu_kirim_berikutnya", 0), _i2.get("waktu_limit_dc", 0)) - now_2))
+                    if sisa2 > 0: done_cnt += 1
+                    if st2 == "gagal" or err2:
+                        gagal_list.append(f"❌ [T#{tk2:02d}] {nm2} ({_c2}) — {err2 or 'Gagal kirim / tidak ada akses'}")
+                    if st2 == "proses":
+                        aktif_msg = f"🎯 ({idx_2}/{len(urut_2)}) {nm2} [T#{tk2:02d}] • Sedang mengirim..."
+                    items_l.append({"tk": f"T#{tk2:02d}", "nama": nm2, "st": st2, "sisa": sisa2, "err": err2})
+                if not aktif_msg:
+                    siap_2 = [x[1] for x in urut_2 if x[1].get("status") != "gagal" and max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)) <= now_2]
+                    aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else f"⏳ ({done_cnt}/{len(urut_2)}) Semua channel menunggu jeda..."
+                st_tk2 = _BGS.get("stats_token", {})
+                tk_badges = [{"tk": f"T#{k:02d}", "ok": v.get("ok", 0), "lmt": v.get("limit", 0), "mati": bool(v.get("invalid"))} for k, v in sorted(st_tk2.items())]
+                log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "tokens": tk_badges, "items": items_l}
+            for fn_g in ("gagal.log", "error.log", "autopost.log"):
+                fp_g = os.path.join(rd, fn_g)
+                if os.path.exists(fp_g):
+                    for ln_g in open(fp_g, encoding="utf-8", errors="ignore").read().splitlines()[-60:]:
+                        if any(w in ln_g.lower() for w in ("gagal", "error", "401", "403", "404", "missing access")):
+                            if ln_g.strip() not in gagal_list: gagal_list.append(ln_g.strip())
+        except Exception:
+            pass
+        gagal_str = chr(10).join(gagal_list[-25:]) if gagal_list else "Tidak ada catatan gagal saat ini."
+        st.update({"ok": True, "jml_token": len(tkns), "jml_ch": ch_siap, "aktif": bool(cfg.get("autopost_aktif", False)), "logs": logs, "log_data": log_data, "gagal": gagal_str, "cfg": cfg, "tokens_raw": chr(10).join(tkns)})
+        return st
+
+    def _ambil_status_web_lama():
         rd = _get_rd()
-        p_st = os.path.join(rd, "saklar_status.json")
-        st_s = json.load(open(p_st, encoding="utf-8")) if os.path.exists(p_st) else {"nemo_aktif": True, "ihemo_aktif": True, "sniper_aktif": False}
-        cp = os.path.join(rd, "config.json")
-        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
-        b_low = (body_str or "").lower()
-        if "nemo" in b_low or "01_" in b_low:
-            st_s["nemo_aktif"] = not bool(st_s.get("nemo_aktif", True))
-            cfg["server_aktif_nemo"] = st_s["nemo_aktif"]
-            json.dump(st_s, open(p_st, "w", encoding="utf-8"), indent=2)
-            json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
-            return {"ok": True, "aktif": st_s["nemo_aktif"], "nemo_aktif": st_s["nemo_aktif"], "ihemo_aktif": st_s.get("ihemo_aktif", True), "msg": f"Saklar Nemo: {'ON' if st_s['nemo_aktif'] else 'OFF'}"}
-        elif "ihemo" in b_low or "02_" in b_low:
-            st_s["ihemo_aktif"] = not bool(st_s.get("ihemo_aktif", True))
-            cfg["server_aktif_ihemo"] = st_s["ihemo_aktif"]
-            json.dump(st_s, open(p_st, "w", encoding="utf-8"), indent=2)
-            json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
-            return {"ok": True, "aktif": st_s["ihemo_aktif"], "nemo_aktif": st_s.get("nemo_aktif", True), "ihemo_aktif": st_s["ihemo_aktif"], "msg": f"Saklar iHemo: {'ON' if st_s['ihemo_aktif'] else 'OFF'}"}
-        return {"ok": False, "msg": f"Server tidak dikenali: {body_str}"}
-    if path in ("/api/aktivasi", "/api/aktivasi_lisensi", "/api/perpanjang_lisensi"):
-        d = json.loads(body_str) if body_str else {}
-        tkn = (d.get("token") or d.get("kode") or d.get("voucher") or "").strip()
         cwd_asli = os.getcwd()
         if os.path.exists(rd): os.chdir(rd)
-        try: ok, msg = lisensi.aktivasi_token_ui(tkn)
+        try: st = lisensi.cek_status_lisensi_ui()
+        except Exception as e: st = {"lis_status": "ERR", "lis_msg": str(e), "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
         finally: os.chdir(cwd_asli)
-        return {"ok": bool(ok), "msg": str(msg)}
-    res_sub = proses_api_submenu(path, body_str)
-    if res_sub is not None: return res_sub
-    res_eks = proses_api_ekstra_v2(path, body_str)
-    if res_eks is not None: return res_eks
-    return {"ok": False, "msg": f"Endpoint tidak dikenal: {path}"}
+        if not isinstance(st, dict): st = {}
+        st.setdefault("lis_status", "OK")
+        if not st.get("lis_msg") or st.get("lis_msg") == "Aktif":
+            sisa_txt = st.get("sisa") or st.get("sisa_hari") or st.get("masa_aktif") or ""
+            if not sisa_txt:
+                for fn in ("lisensi_aktif.json", "data_user_lisensi.json"):
+                    fp = os.path.join(rd, fn)
+                    if os.path.exists(fp):
+                        try:
+                            dj = json.load(open(fp, encoding="utf-8"))
+                            exp = dj.get("expired") or dj.get("exp") or dj.get("berakhir") or dj.get("tanggal_expired")
+                            if exp:
+                                import datetime
+                                if isinstance(exp, (int, float)):
+                                    sisa_h = max(0, int((exp - datetime.datetime.now().timestamp()) // 86400))
+                                    sisa_txt = f"{sisa_h} Hari"
+                                else:
+                                    dt_exp = datetime.datetime.fromisoformat(str(exp).replace("Z","").split("+")[0][:19])
+                                    sisa_h = max(0, (dt_exp - datetime.datetime.now()).days)
+                                    sisa_txt = f"{sisa_h} Hari ({str(exp)[:10]})"
+                                break
+                        except Exception: pass
+            st["lis_msg"] = sisa_txt if sisa_txt else "Aktif"
+        st.setdefault("dev_id", lisensi.dapatkan_device_id()); st.setdefault("admin", "@petong")
+        cfg_p = os.path.join(rd, "config.json")
+        cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
+        tkn_p = (os.path.join(rd, "token.txt") if os.path.exists(os.path.join(rd, "token.txt")) else (os.path.join(rd, "token.txt") if os.path.exists(os.path.join(rd, "token.txt")) else os.path.join(rd, "tokens.txt")))
+        tkns = [x.strip() for x in open(tkn_p, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tkn_p) else []
+        map_cfg = {v_c["file"].replace(chr(92), "/"): k_c.partition(":")[0] for k_c, v_c in cfg.get("channels", {}).items() if isinstance(v_c, dict) and v_c.get("file")}
+        ch_siap = 0
+        for fp in glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True):
+            rel = os.path.relpath(fp, rd).replace(chr(92), "/")
+            if rel.startswith(("01_", "02_", "pesan/01_", "pesan/02_")):
+                raw = open(fp, encoding="utf-8", errors="ignore").read().strip()
+                if map_cfg.get(rel) or any(ln.strip().upper().startswith(("CHANNEL_ID=", "CID=")) and ln.split("=",1)[1].strip() for ln in raw.splitlines()):
+                    ch_siap += 1
+        log_p = os.path.join(rd, "autopost.log")
+        logs = open(log_p, encoding="utf-8", errors="ignore").read()[-3000:] if os.path.exists(log_p) else "[READY] Sistem Petong DC siap digunakan."
+        gagal_list, log_data = [], None
+        try:
+            import time as _tm2
+            from bg_state import BG_STATE as _BGS
+            ch_l = _BGS.get("channel_configs", {})
+            if ch_l:
+                now_2 = _tm2.time()
+                urut_2 = sorted(ch_l.items(), key=lambda x: max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)))
+                items_l, aktif_msg, done_cnt = [], "", 0
+                for idx_2, (_c2, _i2) in enumerate(urut_2, 1):
+                    nm2 = _i2.get("nama_file", "").replace(".txt", "")
+                    tk2 = int(_i2.get("nomor_token", 1))
+                    st2 = _i2.get("status", "siap")
+                    err2 = _i2.get("pesan_error") or _i2.get("error") or _i2.get("ket_gagal") or ""
+                    sisa2 = max(0, int(max(_i2.get("waktu_kirim_berikutnya", 0), _i2.get("waktu_limit_dc", 0)) - now_2))
+                    if sisa2 > 0: done_cnt += 1
+                    if st2 == "gagal" or err2:
+                        gagal_list.append(f"❌ [T#{tk2:02d}] {nm2} ({_c2}) — {err2 or 'Gagal kirim / tidak ada akses'}")
+                    if st2 == "proses":
+                        aktif_msg = f"🎯 ({idx_2}/{len(urut_2)}) {nm2} [T#{tk2:02d}] • Sedang mengirim..."
+                    items_l.append({"tk": f"T#{tk2:02d}", "nama": nm2, "st": st2, "sisa": sisa2, "err": err2})
+                if not aktif_msg:
+                    siap_2 = [x[1] for x in urut_2 if x[1].get("status") != "gagal" and max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)) <= now_2]
+                    aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else f"⏳ ({done_cnt}/{len(urut_2)}) Semua channel menunggu jeda..."
+                st_tk2 = _BGS.get("stats_token", {})
+                tk_badges = [{"tk": f"T#{k:02d}", "ok": v.get("ok", 0), "lmt": v.get("limit", 0), "mati": bool(v.get("invalid"))} for k, v in sorted(st_tk2.items())]
+                log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "tokens": tk_badges, "items": items_l}
+            for fn_g in ("gagal.log", "error.log", "autopost.log"):
+                fp_g = os.path.join(rd, fn_g)
+                if os.path.exists(fp_g):
+                    for ln_g in open(fp_g, encoding="utf-8", errors="ignore").read().splitlines()[-60:]:
+                        if any(w in ln_g.lower() for w in ("gagal", "error", "401", "403", "404", "missing access")):
+                            if ln_g.strip() not in gagal_list: gagal_list.append(ln_g.strip())
+        except Exception:
+            pass
+        gagal_str = chr(10).join(gagal_list[-25:]) if gagal_list else "Tidak ada catatan gagal saat ini."
+        st.update({"ok": True, "jml_token": len(tkns), "jml_ch": ch_siap, "aktif": bool(cfg.get("autopost_aktif", False)), "logs": logs, "log_data": log_data, "gagal": gagal_str, "cfg": cfg, "tokens_raw": chr(10).join(tkns)})
+        return st
 
-class _HandlerAPK(BaseHTTPRequestHandler):
-    def log_message(self, format, *args): pass
-    def _kirim_json(self, data):
-        self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers()
-        try: self.wfile.write(json.dumps(data).encode("utf-8"))
-        except (BrokenPipeError, ConnectionResetError): pass
-    def do_GET(self):
-        import glob
-        if self.path.startswith("/api/donasi_qris"):
-            import urllib.request, ssl, glob
-            rd = _get_rd()
-            cache_meta = os.path.join(rd, "donasi_qris_url.txt")
-            qr_url = ""
-            try:
-                qr_url = str(_ambil_status_web().get("donasi_qr_url") or "").strip()
-            except Exception:
-                pass
-            if qr_url and qr_url.startswith("http"):
-                saved_url = open(cache_meta, encoding="utf-8").read().strip() if os.path.exists(cache_meta) else ""
-                existing = glob.glob(os.path.join(rd, "donasi_qris_cache.*"))
-                need_dl = (saved_url != qr_url) or (not existing) or (os.path.getsize(existing[0]) < 500)
-                if need_dl:
-                    for fp_old in existing + [cache_meta]:
-                        if os.path.exists(fp_old):
-                            try: os.remove(fp_old)
-                            except Exception: pass
-                    ext = os.path.splitext(qr_url.split("?")[0].lower())[1]
-                    if ext not in (".jpg", ".jpeg", ".png", ".webp"):
-                        ext = ".png"
-                    target_fp = os.path.join(rd, "donasi_qris_cache" + ext)
-                    try:
-                        ctx = ssl._create_unverified_context()
-                        req = urllib.request.Request(qr_url, headers={"User-Agent": "Mozilla/5.0"})
-                        with urllib.request.urlopen(req, context=ctx, timeout=25) as resp:
-                            data_dl = resp.read()
-                        if data_dl and len(data_dl) > 500:
-                            with open(target_fp + ".tmp", "wb") as fa: fa.write(data_dl)
-                            os.replace(target_fp + ".tmp", target_fp)
-                            with open(cache_meta, "w", encoding="utf-8") as fm: fm.write(qr_url)
-                    except Exception:
-                        pass
-            else:
-                for fp_old in glob.glob(os.path.join(rd, "donasi_qris_cache.*")) + [cache_meta]:
-                    if os.path.exists(fp_old):
-                        try: os.remove(fp_old)
-                        except Exception: pass
-            existing = glob.glob(os.path.join(rd, "donasi_qris_cache.*"))
-            if existing and os.path.getsize(existing[0]) > 500:
-                fp = existing[0]
-                ext = os.path.splitext(fp)[1].lower()
-                ctype = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}.get(ext, "image/png")
-                data_q = open(fp, "rb").read()
-                self.send_response(200)
-                self.send_header("Content-Type", ctype)
-                self.send_header("Content-Length", str(len(data_q)))
-                self.send_header("Cache-Control", "public, max-age=86400")
-                self.end_headers()
-                self.wfile.write(data_q)
-                return
-            self.send_response(404); self.end_headers(); return
-        if self.path.startswith("/api/tema_bgm"):
-            import urllib.request, ssl, glob
-            rd = _get_rd()
-            app_dir = os.path.dirname(os.path.abspath(__file__))
-            cache_meta = os.path.join(rd, "tema_bgm_url.txt")
-            bgm_url = ""
-            try:
-                st_web = _ambil_status_web()
-                bgm_url = str(st_web.get("tema_bgm_url") or "").strip()
-            except Exception:
-                pass
-            if bgm_url and bgm_url.startswith("http"):
-                saved_url = open(cache_meta, encoding="utf-8").read().strip() if os.path.exists(cache_meta) else ""
-                existing_bgm = glob.glob(os.path.join(rd, "tema_bgm_cache.*"))
-                if saved_url != bgm_url or not existing_bgm or os.path.getsize(existing_bgm[0]) < 1000:
-                    for fp_old in existing_bgm + [cache_meta]:
-                        if os.path.exists(fp_old):
-                            try: os.remove(fp_old)
-                            except Exception: pass
-                    try:
-                        ext_u = os.path.splitext(bgm_url.split("?")[0])[1].lower()
-                        if ext_u not in (".mp3", ".m4a", ".wav", ".ogg"):
-                            ext_u = ".mp3"
-                        target_cache = os.path.join(rd, f"tema_bgm_cache{ext_u}")
-                        ctx = ssl._create_unverified_context()
-                        req = urllib.request.Request(bgm_url, headers={"User-Agent": "Mozilla/5.0", "Cache-Control": "no-cache"})
-                        with urllib.request.urlopen(req, context=ctx, timeout=30) as resp:
-                            data_dl = resp.read()
-                        if data_dl and len(data_dl) > 1000:
-                            with open(target_cache + ".tmp", "wb") as fa: fa.write(data_dl)
-                            os.replace(target_cache + ".tmp", target_cache)
-                            with open(cache_meta, "w", encoding="utf-8") as fm: fm.write(bgm_url)
-                    except Exception:
-                        pass
-            else:
-                for fp_old in glob.glob(os.path.join(rd, "tema_bgm_cache.*")) + [cache_meta]:
-                    if os.path.exists(fp_old):
-                        try: os.remove(fp_old)
-                        except Exception: pass
-            kandidat = glob.glob(os.path.join(rd, "tema_bgm_cache.*")) + [os.path.join(rd, "bgm_tema.mp3"), os.path.join(app_dir, "bgm_tema.mp3")]
-            for fp in kandidat:
-                if os.path.exists(fp) and os.path.getsize(fp) > 1000:
-                    ext_f = os.path.splitext(fp)[1].lower()
-                    ctype = {".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg"}.get(ext_f, "audio/mpeg")
-                    data_mp3 = open(fp, "rb").read()
-                    self.send_response(200)
-                    self.send_header("Content-Type", ctype)
-                    self.send_header("Content-Length", str(len(data_mp3)))
-                    self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
-                    self.end_headers()
-                    self.wfile.write(data_mp3)
-                    return
-            self.send_response(404); self.end_headers(); return
-        if self.path.startswith("/api/status") and not self.path.startswith("/api/status_"):
-            self._kirim_json(_ambil_status_web()); return
-        if self.path == "/api/status_semua_pesan":
-            rd = _get_rd() if os.path.exists(_get_rd()) else "."
+    def _proses_api(path, body_str):
+        rd = _get_rd()
+        if path == "/api/list_pesan":
+            files = [os.path.relpath(fp, rd).replace(chr(92), "/") for fp in sorted(glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True)) if os.path.relpath(fp, rd).replace(chr(92), "/").startswith(("01_", "02_"))]
+            return {"ok": True, "files": files}
+        if path == "/api/baca_pesan":
+            d = json.loads(body_str) if body_str else {}
+            rel = (d.get("file") or d.get("path") or "").strip()
+            fp = os.path.join(rd, rel)
+            if not rel or not os.path.exists(fp): return {"ok": False, "msg": "File tidak ditemukan"}
+            raw = open(fp, encoding="utf-8", errors="ignore").read()
+            cid, jeda, tkn, msg = "", "0", "1", []
+            for ln in raw.splitlines():
+                s = ln.strip()
+                if s.upper().startswith(("CHANNEL_ID=", "CID=")): cid = s.split("=", 1)[1].strip()
+                elif s.upper().startswith("JEDA="): jeda = s.split("=", 1)[1].strip()
+                elif s.upper().startswith("TOKEN="): tkn = s.split("=", 1)[1].strip()
+                else: msg.append(ln)
             cfg_p = os.path.join(rd, "config.json")
-            cfg_d = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
-            map_cfg = {v_c["file"].replace(chr(92), "/"): k_c.partition(":")[0] for k_c, v_c in cfg_d.get("channels", {}).items() if isinstance(v_c, dict) and v_c.get("file")}
-            res, h, k, mr = {}, 0, 0, 0
-            for fp in glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True):
-                rel = os.path.relpath(fp, rd).replace(chr(92), "/")
-                if not (rel.startswith("01_") or rel.startswith("02_") or rel.startswith("pesan/01_") or rel.startswith("pesan/02_")): continue
-                raw = open(fp, encoding="utf-8", errors="ignore").read()
-                cid, msg = map_cfg.get(rel, ""), []
-                for ln in raw.splitlines():
-                    s = ln.strip()
-                    if s.upper().startswith(("CHANNEL_ID=", "CID=")): cid = s.split("=", 1)[1].strip()
-                    elif not s.upper().startswith(("JEDA=", "TOKEN=")): msg.append(ln)
-                m_txt = chr(10).join(msg).strip()
-                st = "hijau" if (cid and m_txt) else ("kuning" if cid else "merah")
-                if st == "hijau": h += 1
-                elif st == "kuning": k += 1
-                else: mr += 1
-                res[rel] = {"status": st, "cid": cid, "pesan": m_txt}
-            self._kirim_json({"ok": True, "files": res, "hijau": h, "kuning": k, "merah": mr}); return
-        if self.path == "/api/status_saklar":
-            p_st = os.path.join(_get_rd(), "saklar_status.json")
-            st = json.load(open(p_st, encoding="utf-8")) if os.path.exists(p_st) else {"nemo_aktif": True, "ihemo_aktif": True, "sniper_aktif": False}
-            self._kirim_json({"ok": True, "nemo_aktif": bool(st.get("nemo_aktif", True)), "ihemo_aktif": bool(st.get("ihemo_aktif", True)), "sniper_aktif": bool(st.get("sniper_aktif", False))}); return
-        if self.path.startswith("/api/tema_video"):
-            import urllib.request, ssl
-            rd = _get_rd()
-            cache_mp4 = os.path.join(rd, "tema_video_cache.mp4")
-            cache_meta = os.path.join(rd, "tema_video_url.txt")
-            vid_url = ""
-            try:
-                vid_url = str(_ambil_status_web().get("tema_video_url") or "").strip()
-            except Exception:
-                pass
-            if not vid_url or not vid_url.startswith("http") or "youtu" in vid_url.lower():
-                for fp_c in (cache_mp4, cache_meta):
-                    if os.path.exists(fp_c):
-                        try: os.remove(fp_c)
-                        except Exception: pass
-                self.send_response(404); self.end_headers(); return
-            saved_url = open(cache_meta, encoding="utf-8").read().strip() if os.path.exists(cache_meta) else ""
-            if saved_url != vid_url or not os.path.exists(cache_mp4) or os.path.getsize(cache_mp4) < 1024:
-                for fp_c in (cache_mp4, cache_meta):
-                    if os.path.exists(fp_c):
-                        try: os.remove(fp_c)
-                        except Exception: pass
+            if os.path.exists(cfg_p):
                 try:
-                    ctx = ssl._create_unverified_context()
-                    req = urllib.request.Request(vid_url, headers={"User-Agent": "Mozilla/5.0"})
-                    with urllib.request.urlopen(req, context=ctx, timeout=25) as resp:
-                        data_v = resp.read()
-                    if data_v and len(data_v) > 1024:
-                        with open(cache_mp4 + ".tmp", "wb") as fv: fv.write(data_v)
-                        os.replace(cache_mp4 + ".tmp", cache_mp4)
-                        with open(cache_meta, "w", encoding="utf-8") as fm: fm.write(vid_url)
+                    cfg_d = json.load(open(cfg_p, encoding="utf-8"))
+                    for k_c, v_c in cfg_d.get("channels", {}).items():
+                        if isinstance(v_c, dict) and v_c.get("file", "").replace(chr(92), "/") == rel:
+                            if not cid: cid = k_c.partition(":")[0]
+                            if jeda == "0" and v_c.get("jeda"): jeda = str(v_c.get("jeda"))
+                            tk_v = v_c.get("token_ke")
+                            if tkn == "1" and tk_v: tkn = ",".join(map(str, tk_v)) if isinstance(tk_v, list) else str(tk_v)
+                            break
+                except Exception: pass
+            return {"ok": True, "cid": cid, "jeda": jeda, "token_ke": tkn, "isi": chr(10).join(msg).strip()}
+        if path.startswith("/api/status") and not path.startswith("/api/status_"): return _ambil_status_web()
+        if path == "/api/toggle_srv_permanen":
+            rd = _get_rd()
+            p_st = os.path.join(rd, "saklar_status.json")
+            st_s = json.load(open(p_st, encoding="utf-8")) if os.path.exists(p_st) else {"nemo_aktif": True, "ihemo_aktif": True, "sniper_aktif": False}
+            cp = os.path.join(rd, "config.json")
+            cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+            b_low = (body_str or "").lower()
+            if "nemo" in b_low or "01_" in b_low:
+                st_s["nemo_aktif"] = not bool(st_s.get("nemo_aktif", True))
+                cfg["server_aktif_nemo"] = st_s["nemo_aktif"]
+                json.dump(st_s, open(p_st, "w", encoding="utf-8"), indent=2)
+                json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+                return {"ok": True, "aktif": st_s["nemo_aktif"], "nemo_aktif": st_s["nemo_aktif"], "ihemo_aktif": st_s.get("ihemo_aktif", True), "msg": f"Saklar Nemo: {'ON' if st_s['nemo_aktif'] else 'OFF'}"}
+            elif "ihemo" in b_low or "02_" in b_low:
+                st_s["ihemo_aktif"] = not bool(st_s.get("ihemo_aktif", True))
+                cfg["server_aktif_ihemo"] = st_s["ihemo_aktif"]
+                json.dump(st_s, open(p_st, "w", encoding="utf-8"), indent=2)
+                json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+                return {"ok": True, "aktif": st_s["ihemo_aktif"], "nemo_aktif": st_s.get("nemo_aktif", True), "ihemo_aktif": st_s["ihemo_aktif"], "msg": f"Saklar iHemo: {'ON' if st_s['ihemo_aktif'] else 'OFF'}"}
+            return {"ok": False, "msg": f"Server tidak dikenali: {body_str}"}
+        if path in ("/api/aktivasi", "/api/aktivasi_lisensi", "/api/perpanjang_lisensi"):
+            d = json.loads(body_str) if body_str else {}
+            tkn = (d.get("token") or d.get("kode") or d.get("voucher") or "").strip()
+            cwd_asli = os.getcwd()
+            if os.path.exists(rd): os.chdir(rd)
+            try: ok, msg = lisensi.aktivasi_token_ui(tkn)
+            finally: os.chdir(cwd_asli)
+            return {"ok": bool(ok), "msg": str(msg)}
+        res_sub = proses_api_submenu(path, body_str)
+        if res_sub is not None: return res_sub
+        res_eks = proses_api_ekstra_v2(path, body_str)
+        if res_eks is not None: return res_eks
+        return {"ok": False, "msg": f"Endpoint tidak dikenal: {path}"}
+
+    class _HandlerAPK(BaseHTTPRequestHandler):
+        def log_message(self, format, *args): pass
+        def _kirim_json(self, data):
+            self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers()
+            try: self.wfile.write(json.dumps(data).encode("utf-8"))
+            except (BrokenPipeError, ConnectionResetError): pass
+        def do_GET(self):
+            import glob
+            if self.path.startswith("/api/donasi_qris"):
+                import urllib.request, ssl, glob
+                rd = _get_rd()
+                cache_meta = os.path.join(rd, "donasi_qris_url.txt")
+                qr_url = ""
+                try:
+                    qr_url = str(_ambil_status_web().get("donasi_qr_url") or "").strip()
                 except Exception:
                     pass
-            if os.path.exists(cache_mp4) and os.path.getsize(cache_mp4) > 1024:
-                data_out = open(cache_mp4, "rb").read()
-                total_len = len(data_out)
-                _ext_m = os.path.splitext(vid_url.split("?")[0].lower())[1]
-                _mime_m = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".webm": "video/webm"}.get(_ext_m, "video/mp4")
-                rng = self.headers.get("Range")
-                if rng and rng.startswith("bytes="):
-                    try:
-                        parts = rng.replace("bytes=", "").split("-")
-                        start = int(parts[0]) if parts[0] else 0
-                        end = int(parts[1]) if len(parts) > 1 and parts[1] else total_len - 1
-                        end = min(end, total_len - 1)
-                        chunk = data_out[start:end + 1]
-                        self.send_response(206)
-                        self.send_header("Content-Type", _mime_m)
-                        self.send_header("Accept-Ranges", "bytes")
-                        self.send_header("Content-Range", f"bytes {start}-{end}/{total_len}")
-                        self.send_header("Content-Length", str(len(chunk)))
-                        self.send_header("Cache-Control", "public, max-age=300")
-                        self.end_headers()
-                        try: self.wfile.write(chunk)
-                        except (BrokenPipeError, ConnectionResetError): pass
-                        return
-                    except Exception:
-                        pass
-                self.send_response(200)
-                self.send_header("Content-Type", _mime_m)
-                self.send_header("Accept-Ranges", "bytes")
-                self.send_header("Content-Length", str(total_len))
-                self.send_header("Cache-Control", "public, max-age=300")
-                self.end_headers()
-                try: self.wfile.write(data_out)
-                except (BrokenPipeError, ConnectionResetError): pass
-                return
-            self.send_response(404); self.end_headers(); return
-        if self.path == "/api/download_panduan":
-            for p in (os.path.join(_get_rd(), "PANDUAN_PENGGUNA_PETONG_DC.txt"), os.path.join(os.path.dirname(os.path.abspath(__file__)), "PANDUAN_PENGGUNA_PETONG_DC.txt")):
-                if os.path.exists(p):
-                    data = open(p, "rb").read()
+                if qr_url and qr_url.startswith("http"):
+                    saved_url = open(cache_meta, encoding="utf-8").read().strip() if os.path.exists(cache_meta) else ""
+                    existing = glob.glob(os.path.join(rd, "donasi_qris_cache.*"))
+                    need_dl = (saved_url != qr_url) or (not existing) or (os.path.getsize(existing[0]) < 500)
+                    if need_dl:
+                        for fp_old in existing + [cache_meta]:
+                            if os.path.exists(fp_old):
+                                try: os.remove(fp_old)
+                                except Exception: pass
+                        ext = os.path.splitext(qr_url.split("?")[0].lower())[1]
+                        if ext not in (".jpg", ".jpeg", ".png", ".webp"):
+                            ext = ".png"
+                        target_fp = os.path.join(rd, "donasi_qris_cache" + ext)
+                        try:
+                            ctx = ssl._create_unverified_context()
+                            req = urllib.request.Request(qr_url, headers={"User-Agent": "Mozilla/5.0"})
+                            with urllib.request.urlopen(req, context=ctx, timeout=25) as resp:
+                                data_dl = resp.read()
+                            if data_dl and len(data_dl) > 500:
+                                with open(target_fp + ".tmp", "wb") as fa: fa.write(data_dl)
+                                os.replace(target_fp + ".tmp", target_fp)
+                                with open(cache_meta, "w", encoding="utf-8") as fm: fm.write(qr_url)
+                        except Exception:
+                            pass
+                else:
+                    for fp_old in glob.glob(os.path.join(rd, "donasi_qris_cache.*")) + [cache_meta]:
+                        if os.path.exists(fp_old):
+                            try: os.remove(fp_old)
+                            except Exception: pass
+                existing = glob.glob(os.path.join(rd, "donasi_qris_cache.*"))
+                if existing and os.path.getsize(existing[0]) > 500:
+                    fp = existing[0]
+                    ext = os.path.splitext(fp)[1].lower()
+                    ctype = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}.get(ext, "image/png")
+                    data_q = open(fp, "rb").read()
                     self.send_response(200)
-                    self.send_header("Content-Type", "text/plain; charset=utf-8")
-                    self.send_header("Content-Disposition", "attachment; filename=\"PANDUAN_PENGGUNA_PETONG_DC.txt\"")
+                    self.send_header("Content-Type", ctype)
+                    self.send_header("Content-Length", str(len(data_q)))
+                    self.send_header("Cache-Control", "public, max-age=86400")
                     self.end_headers()
-                    self.wfile.write(data)
+                    self.wfile.write(data_q)
                     return
-            self.send_response(404); self.end_headers(); self.wfile.write(b"File panduan tidak ditemukan"); return
-        html = ambil_html_ui() if callable(ambil_html_ui) else str(ambil_html_ui)
-        self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers()
-        self.wfile.write(html.encode("utf-8"))
-    def do_POST(self):
-        panjang = int(self.headers.get("Content-Length", 0))
-        body = self.rfile.read(panjang).decode("utf-8", errors="ignore") if panjang > 0 else ""
-        try: hasil = _proses_api(self.path, body)
-        except Exception as e: hasil = {"ok": False, "msg": f"Server Error: {e}"}
-        self._kirim_json(hasil)
-
-class _ServerReuse(socketserver.ThreadingTCPServer): allow_reuse_address = True
-def _mulai_server_lokal():
-    srv = _ServerReuse(("127.0.0.1", PORT_LOKAL), _HandlerAPK)
-    print(f"🌐 Uji Aplikasi Penuh di Chrome: http://127.0.0.1:{PORT_LOKAL} (CTRL+C tutup)")
-    srv.serve_forever()
-
-if __name__ == "__main__":
-    import traceback
-    is_android = ("TERMUX_VERSION" not in os.environ) and (("ANDROID_ARGUMENT" in os.environ) or ("ANDROID_BOOTLOGO" in os.environ) or ("P4A_BOOTSTRAP" in os.environ) or os.path.exists("/system/bin/app_process"))
-    if is_android:
-        try:
-            import time
-            from kivy.app import App
-            from kivy.clock import Clock
-            from kivy.core.window import Window
-            from kivy.uix.widget import Widget
-            from jnius import autoclass, PythonJavaClass, java_method
-            from android.runnable import run_on_ui_thread
-
-            threading.Thread(target=_mulai_server_lokal, daemon=True).start()
-
-            class _DialogClick(PythonJavaClass):
-                __javainterfaces__ = ["android/content/DialogInterface$OnClickListener"]
-                __javacontext__ = "app"
-                def __init__(self, cb):
-                    super().__init__()
-                    self.cb = cb
-                @java_method("(Landroid/content/DialogInterface;I)V")
-                def onClick(self, dialog, which):
-                    self.cb()
-
-            class PetongApp(App):
-                def build(self):
-                    self.wv = None
-                    self.last_back = 0.0
-                    self._dlg_refs = []
-                    Window.bind(on_keyboard=self._handle_back)
-                    Clock.schedule_once(lambda dt: self._init_android(), 0.4)
-                    return Widget()
-
-                def _init_android(self):
+                self.send_response(404); self.end_headers(); return
+            if self.path.startswith("/api/tema_bgm"):
+                import urllib.request, ssl, glob
+                rd = _get_rd()
+                app_dir = os.path.dirname(os.path.abspath(__file__))
+                cache_meta = os.path.join(rd, "tema_bgm_url.txt")
+                bgm_url = ""
+                try:
+                    st_web = _ambil_status_web()
+                    bgm_url = str(st_web.get("tema_bgm_url") or "").strip()
+                except Exception:
+                    pass
+                if bgm_url and bgm_url.startswith("http"):
+                    saved_url = open(cache_meta, encoding="utf-8").read().strip() if os.path.exists(cache_meta) else ""
+                    existing_bgm = glob.glob(os.path.join(rd, "tema_bgm_cache.*"))
+                    if saved_url != bgm_url or not existing_bgm or os.path.getsize(existing_bgm[0]) < 1000:
+                        for fp_old in existing_bgm + [cache_meta]:
+                            if os.path.exists(fp_old):
+                                try: os.remove(fp_old)
+                                except Exception: pass
+                        try:
+                            ext_u = os.path.splitext(bgm_url.split("?")[0])[1].lower()
+                            if ext_u not in (".mp3", ".m4a", ".wav", ".ogg"):
+                                ext_u = ".mp3"
+                            target_cache = os.path.join(rd, f"tema_bgm_cache{ext_u}")
+                            ctx = ssl._create_unverified_context()
+                            req = urllib.request.Request(bgm_url, headers={"User-Agent": "Mozilla/5.0", "Cache-Control": "no-cache"})
+                            with urllib.request.urlopen(req, context=ctx, timeout=30) as resp:
+                                data_dl = resp.read()
+                            if data_dl and len(data_dl) > 1000:
+                                with open(target_cache + ".tmp", "wb") as fa: fa.write(data_dl)
+                                os.replace(target_cache + ".tmp", target_cache)
+                                with open(cache_meta, "w", encoding="utf-8") as fm: fm.write(bgm_url)
+                        except Exception:
+                            pass
+                else:
+                    for fp_old in glob.glob(os.path.join(rd, "tema_bgm_cache.*")) + [cache_meta]:
+                        if os.path.exists(fp_old):
+                            try: os.remove(fp_old)
+                            except Exception: pass
+                kandidat = glob.glob(os.path.join(rd, "tema_bgm_cache.*")) + [os.path.join(rd, "bgm_tema.mp3"), os.path.join(app_dir, "bgm_tema.mp3")]
+                for fp in kandidat:
+                    if os.path.exists(fp) and os.path.getsize(fp) > 1000:
+                        ext_f = os.path.splitext(fp)[1].lower()
+                        ctype = {".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg"}.get(ext_f, "audio/mpeg")
+                        data_mp3 = open(fp, "rb").read()
+                        self.send_response(200)
+                        self.send_header("Content-Type", ctype)
+                        self.send_header("Content-Length", str(len(data_mp3)))
+                        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+                        self.end_headers()
+                        self.wfile.write(data_mp3)
+                        return
+                self.send_response(404); self.end_headers(); return
+            if self.path.startswith("/api/status") and not self.path.startswith("/api/status_"):
+                self._kirim_json(_ambil_status_web()); return
+            if self.path == "/api/status_semua_pesan":
+                rd = _get_rd() if os.path.exists(_get_rd()) else "."
+                cfg_p = os.path.join(rd, "config.json")
+                cfg_d = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
+                map_cfg = {v_c["file"].replace(chr(92), "/"): k_c.partition(":")[0] for k_c, v_c in cfg_d.get("channels", {}).items() if isinstance(v_c, dict) and v_c.get("file")}
+                res, h, k, mr = {}, 0, 0, 0
+                for fp in glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True):
+                    rel = os.path.relpath(fp, rd).replace(chr(92), "/")
+                    if not (rel.startswith("01_") or rel.startswith("02_") or rel.startswith("pesan/01_") or rel.startswith("pesan/02_")): continue
+                    raw = open(fp, encoding="utf-8", errors="ignore").read()
+                    cid, msg = map_cfg.get(rel, ""), []
+                    for ln in raw.splitlines():
+                        s = ln.strip()
+                        if s.upper().startswith(("CHANNEL_ID=", "CID=")): cid = s.split("=", 1)[1].strip()
+                        elif not s.upper().startswith(("JEDA=", "TOKEN=")): msg.append(ln)
+                    m_txt = chr(10).join(msg).strip()
+                    st = "hijau" if (cid and m_txt) else ("kuning" if cid else "merah")
+                    if st == "hijau": h += 1
+                    elif st == "kuning": k += 1
+                    else: mr += 1
+                    res[rel] = {"status": st, "cid": cid, "pesan": m_txt}
+                self._kirim_json({"ok": True, "files": res, "hijau": h, "kuning": k, "merah": mr}); return
+            if self.path == "/api/status_saklar":
+                p_st = os.path.join(_get_rd(), "saklar_status.json")
+                st = json.load(open(p_st, encoding="utf-8")) if os.path.exists(p_st) else {"nemo_aktif": True, "ihemo_aktif": True, "sniper_aktif": False}
+                self._kirim_json({"ok": True, "nemo_aktif": bool(st.get("nemo_aktif", True)), "ihemo_aktif": bool(st.get("ihemo_aktif", True)), "sniper_aktif": bool(st.get("sniper_aktif", False))}); return
+            if self.path.startswith("/api/tema_video"):
+                import urllib.request, ssl
+                rd = _get_rd()
+                cache_mp4 = os.path.join(rd, "tema_video_cache.mp4")
+                cache_meta = os.path.join(rd, "tema_video_url.txt")
+                vid_url = ""
+                try:
+                    vid_url = str(_ambil_status_web().get("tema_video_url") or "").strip()
+                except Exception:
+                    pass
+                if not vid_url or not vid_url.startswith("http") or "youtu" in vid_url.lower():
+                    for fp_c in (cache_mp4, cache_meta):
+                        if os.path.exists(fp_c):
+                            try: os.remove(fp_c)
+                            except Exception: pass
+                    self.send_response(404); self.end_headers(); return
+                saved_url = open(cache_meta, encoding="utf-8").read().strip() if os.path.exists(cache_meta) else ""
+                if saved_url != vid_url or not os.path.exists(cache_mp4) or os.path.getsize(cache_mp4) < 1024:
+                    for fp_c in (cache_mp4, cache_meta):
+                        if os.path.exists(fp_c):
+                            try: os.remove(fp_c)
+                            except Exception: pass
                     try:
-                        mActivity = autoclass("org.kivy.android.PythonActivity").mActivity
-                        srv = autoclass("com.petong.dc.ServicePetongservice")
-                        srv.start(mActivity, "")
+                        ctx = ssl._create_unverified_context()
+                        req = urllib.request.Request(vid_url, headers={"User-Agent": "Mozilla/5.0"})
+                        with urllib.request.urlopen(req, context=ctx, timeout=25) as resp:
+                            data_v = resp.read()
+                        if data_v and len(data_v) > 1024:
+                            with open(cache_mp4 + ".tmp", "wb") as fv: fv.write(data_v)
+                            os.replace(cache_mp4 + ".tmp", cache_mp4)
+                            with open(cache_meta, "w", encoding="utf-8") as fm: fm.write(vid_url)
                     except Exception:
                         pass
-                    self.buka_webview()
-
-                def _handle_back(self, window, key, *args):
-                    if key == 27:
-                        now = time.time()
-                        if now - self.last_back <= 0.6:
-                            self.last_back = 0.0
-                            self._tampil_dialog_keluar()
-                        else:
-                            self.last_back = now
-                            self._js_back()
-                        return True
-                    return False
-
-                @run_on_ui_thread
-                def _js_back(self):
-                    if self.wv is not None:
-                        js = "if(window.petongHandleBack){window.petongHandleBack();}else if(window.history.length>1){window.history.back();}"
-                        self.wv.evaluateJavascript(js, None)
-
-                @run_on_ui_thread
-                def _tampil_dialog_keluar(self):
-                    PythonActivity = autoclass("org.kivy.android.PythonActivity")
-                    AlertDialogBuilder = autoclass("android.app.AlertDialog$Builder")
-                    activity = PythonActivity.mActivity
-                    builder = AlertDialogBuilder(activity)
-                    builder.setTitle("Konfirmasi Keluar")
-                    builder.setMessage("Apakah Anda yakin ingin keluar dari Petong DC?")
-                    builder.setCancelable(True)
-                    on_yes = _DialogClick(lambda: App.get_running_app().stop())
-                    on_no = _DialogClick(lambda: None)
-                    self._dlg_refs = [on_yes, on_no]
-                    builder.setPositiveButton("Keluar", on_yes)
-                    builder.setNegativeButton("Batal", on_no)
-                    builder.show()
-
-                @run_on_ui_thread
-                def buka_webview(self):
-                    try:
-                        PythonActivity = autoclass("org.kivy.android.PythonActivity")
-                        WebView = autoclass("android.webkit.WebView")
-                        WebViewClient = autoclass("android.webkit.WebViewClient")
-                        LayoutParams = autoclass("android.view.ViewGroup$LayoutParams")
-                        activity = PythonActivity.mActivity
-                        wv = WebView(activity)
-                        ws = wv.getSettings()
-                        ws.setJavaScriptEnabled(True)
-                        ws.setDomStorageEnabled(True)
-                        ws.setAllowFileAccess(True)
+                if os.path.exists(cache_mp4) and os.path.getsize(cache_mp4) > 1024:
+                    data_out = open(cache_mp4, "rb").read()
+                    total_len = len(data_out)
+                    _ext_m = os.path.splitext(vid_url.split("?")[0].lower())[1]
+                    _mime_m = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".webm": "video/webm"}.get(_ext_m, "video/mp4")
+                    rng = self.headers.get("Range")
+                    if rng and rng.startswith("bytes="):
                         try:
-                            ws.setMixedContentMode(0)
+                            parts = rng.replace("bytes=", "").split("-")
+                            start = int(parts[0]) if parts[0] else 0
+                            end = int(parts[1]) if len(parts) > 1 and parts[1] else total_len - 1
+                            end = min(end, total_len - 1)
+                            chunk = data_out[start:end + 1]
+                            self.send_response(206)
+                            self.send_header("Content-Type", _mime_m)
+                            self.send_header("Accept-Ranges", "bytes")
+                            self.send_header("Content-Range", f"bytes {start}-{end}/{total_len}")
+                            self.send_header("Content-Length", str(len(chunk)))
+                            self.send_header("Cache-Control", "public, max-age=300")
+                            self.end_headers()
+                            try: self.wfile.write(chunk)
+                            except (BrokenPipeError, ConnectionResetError): pass
+                            return
                         except Exception:
                             pass
-                        wv.setWebViewClient(WebViewClient())
-                        wv.loadUrl(f"http://127.0.0.1:{PORT_LOKAL}")
-                        activity.addContentView(wv, LayoutParams(-1, -1))
-                        self.wv = wv
-                    except Exception as e:
-                        try:
-                            open("/sdcard/Download/petong_crash.txt", "w").write(traceback.format_exc())
-                        except Exception:
-                            pass
+                    self.send_response(200)
+                    self.send_header("Content-Type", _mime_m)
+                    self.send_header("Accept-Ranges", "bytes")
+                    self.send_header("Content-Length", str(total_len))
+                    self.send_header("Cache-Control", "public, max-age=300")
+                    self.end_headers()
+                    try: self.wfile.write(data_out)
+                    except (BrokenPipeError, ConnectionResetError): pass
+                    return
+                self.send_response(404); self.end_headers(); return
+            if self.path == "/api/download_panduan":
+                for p in (os.path.join(_get_rd(), "PANDUAN_PENGGUNA_PETONG_DC.txt"), os.path.join(os.path.dirname(os.path.abspath(__file__)), "PANDUAN_PENGGUNA_PETONG_DC.txt")):
+                    if os.path.exists(p):
+                        data = open(p, "rb").read()
+                        self.send_response(200)
+                        self.send_header("Content-Type", "text/plain; charset=utf-8")
+                        self.send_header("Content-Disposition", "attachment; filename=\"PANDUAN_PENGGUNA_PETONG_DC.txt\"")
+                        self.end_headers()
+                        self.wfile.write(data)
+                        return
+                self.send_response(404); self.end_headers(); self.wfile.write(b"File panduan tidak ditemukan"); return
+            html = ambil_html_ui() if callable(ambil_html_ui) else str(ambil_html_ui)
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers()
+            self.wfile.write(html.encode("utf-8"))
+        def do_POST(self):
+            panjang = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(panjang).decode("utf-8", errors="ignore") if panjang > 0 else ""
+            try: hasil = _proses_api(self.path, body)
+            except Exception as e: hasil = {"ok": False, "msg": f"Server Error: {e}"}
+            self._kirim_json(hasil)
 
-            PetongApp().run()
-        except Exception:
+    class _ServerReuse(socketserver.ThreadingTCPServer): allow_reuse_address = True
+    def _mulai_server_lokal():
+        srv = _ServerReuse(("127.0.0.1", PORT_LOKAL), _HandlerAPK)
+        print(f"🌐 Uji Aplikasi Penuh di Chrome: http://127.0.0.1:{PORT_LOKAL} (CTRL+C tutup)")
+        srv.serve_forever()
+
+    if __name__ == "__main__":
+        import traceback
+        is_android = ("TERMUX_VERSION" not in os.environ) and (("ANDROID_ARGUMENT" in os.environ) or ("ANDROID_BOOTLOGO" in os.environ) or ("P4A_BOOTSTRAP" in os.environ) or os.path.exists("/system/bin/app_process"))
+        if is_android:
             try:
-                open("/sdcard/Download/petong_crash.txt", "w").write(traceback.format_exc())
+                import time
+                from kivy.app import App
+                from kivy.clock import Clock
+                from kivy.core.window import Window
+                from kivy.uix.widget import Widget
+                from jnius import autoclass, PythonJavaClass, java_method
+                from android.runnable import run_on_ui_thread
+
+                threading.Thread(target=_mulai_server_lokal, daemon=True).start()
+
+                class _DialogClick(PythonJavaClass):
+                    __javainterfaces__ = ["android/content/DialogInterface$OnClickListener"]
+                    __javacontext__ = "app"
+                    def __init__(self, cb):
+                        super().__init__()
+                        self.cb = cb
+                    @java_method("(Landroid/content/DialogInterface;I)V")
+                    def onClick(self, dialog, which):
+                        self.cb()
+
+                class PetongApp(App):
+                    def build(self):
+                        self.wv = None
+                        self.last_back = 0.0
+                        self._dlg_refs = []
+                        Window.bind(on_keyboard=self._handle_back)
+                        Clock.schedule_once(lambda dt: self._init_android(), 0.4)
+                        return Widget()
+
+                    def _init_android(self):
+                        try:
+                            mActivity = autoclass("org.kivy.android.PythonActivity").mActivity
+                            srv = autoclass("com.petong.dc.ServicePetongservice")
+                            srv.start(mActivity, "")
+                        except Exception:
+                            pass
+                        self.buka_webview()
+
+                    def _handle_back(self, window, key, *args):
+                        if key == 27:
+                            now = time.time()
+                            if now - self.last_back <= 0.6:
+                                self.last_back = 0.0
+                                self._tampil_dialog_keluar()
+                            else:
+                                self.last_back = now
+                                self._js_back()
+                            return True
+                        return False
+
+                    @run_on_ui_thread
+                    def _js_back(self):
+                        if self.wv is not None:
+                            js = "if(window.petongHandleBack){window.petongHandleBack();}else if(window.history.length>1){window.history.back();}"
+                            self.wv.evaluateJavascript(js, None)
+
+                    @run_on_ui_thread
+                    def _tampil_dialog_keluar(self):
+                        PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                        AlertDialogBuilder = autoclass("android.app.AlertDialog$Builder")
+                        activity = PythonActivity.mActivity
+                        builder = AlertDialogBuilder(activity)
+                        builder.setTitle("Konfirmasi Keluar")
+                        builder.setMessage("Apakah Anda yakin ingin keluar dari Petong DC?")
+                        builder.setCancelable(True)
+                        on_yes = _DialogClick(lambda: App.get_running_app().stop())
+                        on_no = _DialogClick(lambda: None)
+                        self._dlg_refs = [on_yes, on_no]
+                        builder.setPositiveButton("Keluar", on_yes)
+                        builder.setNegativeButton("Batal", on_no)
+                        builder.show()
+
+                    @run_on_ui_thread
+                    def buka_webview(self):
+                        try:
+                            PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                            WebView = autoclass("android.webkit.WebView")
+                            WebViewClient = autoclass("android.webkit.WebViewClient")
+                            LayoutParams = autoclass("android.view.ViewGroup$LayoutParams")
+                            activity = PythonActivity.mActivity
+                            wv = WebView(activity)
+                            ws = wv.getSettings()
+                            ws.setJavaScriptEnabled(True)
+                            ws.setDomStorageEnabled(True)
+                            ws.setAllowFileAccess(True)
+                            try:
+                                ws.setMixedContentMode(0)
+                            except Exception:
+                                pass
+                            wv.setWebViewClient(WebViewClient())
+                            wv.loadUrl(f"http://127.0.0.1:{PORT_LOKAL}")
+                            activity.addContentView(wv, LayoutParams(-1, -1))
+                            self.wv = wv
+                        except Exception as e:
+                            try:
+                                open("/sdcard/Download/petong_crash.txt", "w").write(traceback.format_exc())
+                            except Exception:
+                                pass
+
+                PetongApp().run()
             except Exception:
-                pass
-    else:
-        _mulai_server_lokal()
+                try:
+                    open("/sdcard/Download/petong_crash.txt", "w").write(traceback.format_exc())
+                except Exception:
+                    pass
+        else:
+            _mulai_server_lokal()
+except Exception:
+    err_msg = traceback.format_exc()
+    for p_err in ("/sdcard/Download/petong_crash.txt", os.path.join(os.path.dirname(os.path.abspath(__file__)), "petong_crash.txt")):
+        try:
+            open(p_err, "w", encoding="utf-8").write(err_msg)
+        except Exception:
+            pass
+    try:
+        from kivy.app import App
+        from kivy.uix.boxlayout import BoxLayout
+        from kivy.uix.scrollview import ScrollView
+        from kivy.uix.label import Label
+        from kivy.uix.button import Button
+        from kivy.core.clipboard import Clipboard
+        from kivy.core.window import Window
+
+        class CrashScreenApp(App):
+            def build(self):
+                Window.clearcolor = (0.08, 0.02, 0.02, 1)
+                root = BoxLayout(orientation="vertical", padding=20, spacing=12)
+                lbl_title = Label(
+                    text="[b]TERJADI ERROR PADA PETONG DC[/b]",
+                    markup=True,
+                    size_hint_y=None,
+                    height=70,
+                    color=(1, 0.35, 0.35, 1),
+                    font_size="18sp"
+                )
+                sv = ScrollView(size_hint=(1, 1))
+                lbl_err = Label(
+                    text=err_msg,
+                    size_hint_y=None,
+                    halign="left",
+                    valign="top",
+                    color=(1, 0.9, 0.9, 1),
+                    font_size="12sp"
+                )
+                lbl_err.bind(width=lambda *x: lbl_err.setter("text_size")(lbl_err, (lbl_err.width - 20, None)))
+                lbl_err.bind(texture_size=lambda *x: lbl_err.setter("height")(lbl_err, lbl_err.texture_size[1] + 20))
+                sv.add_widget(lbl_err)
+
+                btn_bar = BoxLayout(size_hint_y=None, height=90, spacing=12)
+                btn_copy = Button(text="SALIN ERROR", background_color=(0.85, 0.2, 0.2, 1), bold=True)
+                btn_copy.bind(on_release=lambda *x: (Clipboard.copy(err_msg), setattr(btn_copy, "text", "TERDISALIN!")))
+                btn_exit = Button(text="TUTUP", background_color=(0.3, 0.3, 0.3, 1), bold=True)
+                btn_exit.bind(on_release=lambda *x: self.stop())
+                btn_bar.add_widget(btn_copy)
+                btn_bar.add_widget(btn_exit)
+
+                root.add_widget(lbl_title)
+                root.add_widget(sv)
+                root.add_widget(btn_bar)
+                return root
+
+        CrashScreenApp().run()
+    except Exception:
+        pass
