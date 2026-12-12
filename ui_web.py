@@ -237,7 +237,10 @@ function applyVideoTema(v){
       inner.innerHTML=`<video id="vidTema" src="/api/tema_video?v=${encodeURIComponent(v)}" autoplay loop muted playsinline controls controlsList="nodownload" onvolumechange="if(!this.muted&&this.volume>0){if(window._pauseBgmForVid)window._pauseBgmForVid();}else{if(window._resumeBgmFromVid)window._resumeBgmFromVid();}" onclick="if(this.muted){this.muted=false;this.volume=1;}" style="width:100%;max-height:220px;object-fit:cover;border-radius:11px;display:block"></video>`;
     }
   }
-  wrap.style.display=(!window._activeTab||window._activeTab==='post')?'block':'none';
+  let _showV=(!window._activeTab||window._activeTab==='post');
+  wrap.style.display=_showV?'block':'none';
+  let _vEl=document.getElementById('vidTema');
+  if(_vEl){if(_showV){if(_vEl.paused)_vEl.play().catch(()=>{});}else{if(!_vEl.paused)_vEl.pause();}}
 }
 function applyTema(t,bg){t=(t||'default').toLowerCase();if(_curTema!==t){_curTema=t;document.body.classList.remove('theme-natal','theme-lebaran');if(t==='natal'||t==='lebaran')document.body.classList.add('theme-'+t);let sw=document.getElementById('snowWrap');if(sw&&t==='natal'&&!sw.innerHTML){let h='';for(let i=0;i<18;i++){let l=Math.round(Math.random()*98),d=(5+Math.random()*6).toFixed(1),dl=(Math.random()*5).toFixed(1),sz=10+Math.round(Math.random()*8);h+=`<span class='snowflake' style='left:${l}%;animation-duration:${d}s;animation-delay:-${dl}s;font-size:${sz}px'>❄</span>`;}sw.innerHTML=h;}let tb=document.getElementById('temaBannerBox');if(tb)tb.style.display=(t==='natal'?'block':'none');}if(bg&&bg.startsWith('http')){document.body.style.backgroundImage=`linear-gradient(rgba(10,14,24,.78),rgba(10,14,24,.88)),url('${bg}')`;document.body.style.backgroundSize='cover';document.body.style.backgroundAttachment='fixed';let bi=document.getElementById('temaBannerImg');if(bi){bi.src=bg;bi.style.display='block';}}}let gagalText="", firstLoad=true, _stP={}, _modeGagal=false;
 async function api(p, d={}){let r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); return await r.json();}

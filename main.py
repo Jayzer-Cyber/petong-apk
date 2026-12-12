@@ -342,7 +342,7 @@ class _HandlerAPK(BaseHTTPRequestHandler):
                     self.send_response(200)
                     self.send_header("Content-Type", "audio/mpeg")
                     self.send_header("Content-Length", str(len(data_mp3)))
-                    self.send_header("Cache-Control", "no-cache")
+                    self.send_header("Cache-Control", "public, max-age=86400")
                     self.end_headers()
                     self.wfile.write(data_mp3)
                     return
