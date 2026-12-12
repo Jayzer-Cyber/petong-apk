@@ -532,86 +532,114 @@ def _mulai_server_lokal():
     srv.serve_forever()
 
 if __name__ == "__main__":
-    if "ANDROID_ARGUMENT" in os.environ:
-        threading.Thread(target=_mulai_server_lokal, daemon=True).start()
-        import time
-        from kivy.app import App
-        from kivy.core.window import Window
-        from kivy.uix.widget import Widget
-        from jnius import autoclass, PythonJavaClass, java_method
-        from android.runnable import run_on_ui_thread
+    import traceback
+    is_android = ("ANDROID_ARGUMENT" in os.environ) or ("ANDROID_BOOTLOGO" in os.environ) or ("P4A_BOOTSTRAP" in os.environ) or os.path.exists("/system/bin/app_process")
+    if is_android:
+        try:
+            import time
+            from kivy.app import App
+            from kivy.clock import Clock
+            from kivy.core.window import Window
+            from kivy.uix.widget import Widget
+            from jnius import autoclass, PythonJavaClass, java_method
+            from android.runnable import run_on_ui_thread
 
-        class _DialogClick(PythonJavaClass):
-            __javainterfaces__ = ["android/content/DialogInterface$OnClickListener"]
-            __javacontext__ = "app"
-            def __init__(self, cb):
-                super().__init__()
-                self.cb = cb
-            @java_method("(Landroid/content/DialogInterface;I)V")
-            def onClick(self, dialog, which):
-                self.cb()
+            threading.Thread(target=_mulai_server_lokal, daemon=True).start()
 
-        class PetongApp(App):
-            def build(self):
-                self.wv = None
-                self.last_back = 0.0
-                self._dlg_refs = []
-                Window.bind(on_keyboard=self._handle_back)
-                try:
-                    mActivity = autoclass("org.kivy.android.PythonActivity").mActivity
-                    srv = autoclass("com.petong.dc.ServicePetongservice")
-                    srv.start(mActivity, "")
-                except Exception:
-                    pass
-                self.buka_webview()
-                return Widget()
+            class _DialogClick(PythonJavaClass):
+                __javainterfaces__ = ["android/content/DialogInterface$OnClickListener"]
+                __javacontext__ = "app"
+                def __init__(self, cb):
+                    super().__init__()
+                    self.cb = cb
+                @java_method("(Landroid/content/DialogInterface;I)V")
+                def onClick(self, dialog, which):
+                    self.cb()
 
-            def _handle_back(self, window, key, *args):
-                if key == 27:
-                    now = time.time()
-                    if now - self.last_back <= 0.6:
-                        self.last_back = 0.0
-                        self._tampil_dialog_keluar()
-                    else:
-                        self.last_back = now
-                        self._js_back()
-                    return True
-                return False
+            class PetongApp(App):
+                def build(self):
+                    self.wv = None
+                    self.last_back = 0.0
+                    self._dlg_refs = []
+                    Window.bind(on_keyboard=self._handle_back)
+                    Clock.schedule_once(lambda dt: self._init_android(), 0.4)
+                    return Widget()
 
-            @run_on_ui_thread
-            def _js_back(self):
-                if self.wv is not None:
-                    js = "if(window.petongHandleBack){window.petongHandleBack();}else if(window.history.length>1){window.history.back();}"
-                    self.wv.evaluateJavascript(js, None)
+                def _init_android(self):
+                    try:
+                        mActivity = autoclass("org.kivy.android.PythonActivity").mActivity
+                        srv = autoclass("com.petong.dc.ServicePetongservice")
+                        srv.start(mActivity, "")
+                    except Exception:
+                        pass
+                    self.buka_webview()
 
-            @run_on_ui_thread
-            def _tampil_dialog_keluar(self):
-                PythonActivity = autoclass("org.kivy.android.PythonActivity")
-                AlertDialogBuilder = autoclass("android.app.AlertDialog$Builder")
-                activity = PythonActivity.mActivity
-                builder = AlertDialogBuilder(activity)
-                builder.setTitle("Konfirmasi Keluar")
-                builder.setMessage("Apakah Anda yakin ingin keluar dari Petong DC?")
-                builder.setCancelable(True)
-                on_yes = _DialogClick(lambda: App.get_running_app().stop())
-                on_no = _DialogClick(lambda: None)
-                self._dlg_refs = [on_yes, on_no]
-                builder.setPositiveButton("Keluar", on_yes)
-                builder.setNegativeButton("Batal", on_no)
-                builder.show()
+                def _handle_back(self, window, key, *args):
+                    if key == 27:
+                        now = time.time()
+                        if now - self.last_back <= 0.6:
+                            self.last_back = 0.0
+                            self._tampil_dialog_keluar()
+                        else:
+                            self.last_back = now
+                            self._js_back()
+                        return True
+                    return False
 
-            @run_on_ui_thread
-            def buka_webview(self):
-                PythonActivity = autoclass("org.kivy.android.PythonActivity")
-                WebView = autoclass("android.webkit.WebView")
-                WebViewClient = autoclass("android.webkit.WebViewClient")
-                activity = PythonActivity.mActivity
-                wv = WebView(activity); ws = wv.getSettings()
-                ws.setJavaScriptEnabled(True); ws.setDomStorageEnabled(True)
-                wv.setWebViewClient(WebViewClient())
-                wv.loadUrl(f"http://127.0.0.1:{PORT_LOKAL}")
-                activity.setContentView(wv)
-                self.wv = wv
-        PetongApp().run()
+                @run_on_ui_thread
+                def _js_back(self):
+                    if self.wv is not None:
+                        js = "if(window.petongHandleBack){window.petongHandleBack();}else if(window.history.length>1){window.history.back();}"
+                        self.wv.evaluateJavascript(js, None)
+
+                @run_on_ui_thread
+                def _tampil_dialog_keluar(self):
+                    PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                    AlertDialogBuilder = autoclass("android.app.AlertDialog$Builder")
+                    activity = PythonActivity.mActivity
+                    builder = AlertDialogBuilder(activity)
+                    builder.setTitle("Konfirmasi Keluar")
+                    builder.setMessage("Apakah Anda yakin ingin keluar dari Petong DC?")
+                    builder.setCancelable(True)
+                    on_yes = _DialogClick(lambda: App.get_running_app().stop())
+                    on_no = _DialogClick(lambda: None)
+                    self._dlg_refs = [on_yes, on_no]
+                    builder.setPositiveButton("Keluar", on_yes)
+                    builder.setNegativeButton("Batal", on_no)
+                    builder.show()
+
+                @run_on_ui_thread
+                def buka_webview(self):
+                    try:
+                        PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                        WebView = autoclass("android.webkit.WebView")
+                        WebViewClient = autoclass("android.webkit.WebViewClient")
+                        LayoutParams = autoclass("android.view.ViewGroup$LayoutParams")
+                        activity = PythonActivity.mActivity
+                        wv = WebView(activity)
+                        ws = wv.getSettings()
+                        ws.setJavaScriptEnabled(True)
+                        ws.setDomStorageEnabled(True)
+                        ws.setAllowFileAccess(True)
+                        try:
+                            ws.setMixedContentMode(0)
+                        except Exception:
+                            pass
+                        wv.setWebViewClient(WebViewClient())
+                        wv.loadUrl(f"http://127.0.0.1:{PORT_LOKAL}")
+                        activity.addContentView(wv, LayoutParams(-1, -1))
+                        self.wv = wv
+                    except Exception as e:
+                        try:
+                            open("/sdcard/Download/petong_crash.txt", "w").write(traceback.format_exc())
+                        except Exception:
+                            pass
+
+            PetongApp().run()
+        except Exception:
+            try:
+                open("/sdcard/Download/petong_crash.txt", "w").write(traceback.format_exc())
+            except Exception:
+                pass
     else:
         _mulai_server_lokal()
