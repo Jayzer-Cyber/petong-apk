@@ -508,13 +508,32 @@ setInterval(refresh, 3000); refresh(); cekSaklarSrv();
   var on = localStorage.getItem("petong_bgm") !== "0";
   var au = null;
   var _curBgmUrl = null;
+  function videoSedangBersuara(){
+    var vw = document.getElementById("temaVideoWrap");
+    var v = document.getElementById("vidTema");
+    var diTabPost = (!window._activeTab || window._activeTab === "post");
+    var subUtama = document.getElementById("m0");
+    var diMenuUtama = (!subUtama || subUtama.classList.contains("act"));
+    return !!(vw && vw.style.display !== "none" && diTabPost && diMenuUtama && v && !v.paused && !v.muted && v.volume > 0);
+  }
+  function jagaAudio(){
+    var a = getAu();
+    if(videoSedangBersuara()){
+      if(!a.paused) a.pause();
+    }else{
+      if(on && a.paused && a.src) a.play().catch(function(){});
+      if(!on && !a.paused) a.pause();
+    }
+  }
+  window._pauseBgmForVid = function(){ if(au && !au.paused) au.pause(); };
+  window._resumeBgmFromVid = function(){ setTimeout(jagaAudio, 80); };
   function muatAudioBgm(){
     var a = getAu();
     fetch("/api/tema_bgm?t=" + Date.now()).then(function(r){ return r.ok ? r.blob() : null; }).then(function(b){
       if(b && b.size > 1000){
         if(a.src && a.src.startsWith("blob:")) URL.revokeObjectURL(a.src);
         a.src = URL.createObjectURL(b);
-        if(on) a.play().catch(function(){});
+        jagaAudio();
       }
     }).catch(function(){});
   }
@@ -539,16 +558,23 @@ setInterval(refresh, 3000); refresh(); cekSaklarSrv();
   window.toggleBgm = function(){
     on = !on;
     localStorage.setItem("petong_bgm", on ? "1" : "0");
-    var a = getAu();
-    if(on){ a.play().catch(function(){}); } else { a.pause(); }
+    jagaAudio();
     syncBgm();
   };
-  document.addEventListener("pointerdown", function(e){
-    if(e.target && e.target.closest && e.target.closest("#temaVideoWrap")) return;
-    var vid = document.querySelector("#temaVideoWrap video");
-    if(vid && !vid.muted && vid.volume > 0 && (!window._activeTab || window._activeTab==="post")) return;
-    if(on){ var a = getAu(); if(a.paused && a.src) a.play().catch(function(){}); }
+  document.addEventListener("pointerdown", function(){
+    setTimeout(jagaAudio, 120);
   }, {passive:true});
+  document.addEventListener("visibilitychange", function(){
+    var v = document.getElementById("vidTema");
+    if(document.hidden){
+      if(v && !v.paused) v.pause();
+      if(au && !au.paused) au.pause();
+    }else{
+      if(v && v.paused && (!window._activeTab || window._activeTab === "post")) v.play().catch(function(){});
+      setTimeout(jagaAudio, 150);
+    }
+  });
+  setInterval(jagaAudio, 400);
   if(on) getAu();
   syncBgm();
 })();
