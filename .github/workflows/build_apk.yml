@@ -20,7 +20,7 @@ jobs:
       - name: Install Buildozer & Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential git zip unzip openjdk-17-jdk python3-pip autoconf automake libtool pkg-config zlib1g-dev libncurses-dev libtinfo-dev cmake libffi-dev libssl-dev ccache
+          sudo apt-get install -y libltdl-dev build-essential git zip unzip openjdk-17-jdk python3-pip autoconf automake libtool pkg-config zlib1g-dev libncurses-dev libtinfo-dev cmake libffi-dev libssl-dev ccache
           pip3 install --upgrade pip "setuptools<70" wheel packaging buildozer cython==0.29.36 virtualenv
           python3 - << 'PY'
           import buildozer.targets.android as a, pathlib
