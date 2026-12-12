@@ -28,7 +28,7 @@ def mulai_heartbeat_background(dev_id, mode_akses="VOUCHER"):
                 if not ok_bg and msg_bg in ("PROMO_HABIS", "MAINTENANCE_AKTIF"):
                     print(Fore.RED + "\n\n[!] Masa promosi Anda telah berakhir. Silakan buka ulang aplikasi & masukkan voucher berbayar.")
                     os._exit(0)
-            time.sleep(240)
+            time.sleep(600)
     threading.Thread(target=_loop, name="LicenseHeartbeat", daemon=True).start()
 
 RAHASIA_ADMIN = b"POSTDC_KUNCI_RAHASIA_2026_99812"
