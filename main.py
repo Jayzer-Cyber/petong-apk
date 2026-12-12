@@ -463,14 +463,34 @@ class _HandlerAPK(BaseHTTPRequestHandler):
                     pass
             if os.path.exists(cache_mp4) and os.path.getsize(cache_mp4) > 1024:
                 data_out = open(cache_mp4, "rb").read()
-                self.send_response(200)
+                total_len = len(data_out)
                 _ext_m = os.path.splitext(vid_url.split("?")[0].lower())[1]
-
                 _mime_m = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".webm": "video/webm"}.get(_ext_m, "video/mp4")
-
+                rng = self.headers.get("Range")
+                if rng and rng.startswith("bytes="):
+                    try:
+                        parts = rng.replace("bytes=", "").split("-")
+                        start = int(parts[0]) if parts[0] else 0
+                        end = int(parts[1]) if len(parts) > 1 and parts[1] else total_len - 1
+                        end = min(end, total_len - 1)
+                        chunk = data_out[start:end + 1]
+                        self.send_response(206)
+                        self.send_header("Content-Type", _mime_m)
+                        self.send_header("Accept-Ranges", "bytes")
+                        self.send_header("Content-Range", f"bytes {start}-{end}/{total_len}")
+                        self.send_header("Content-Length", str(len(chunk)))
+                        self.send_header("Cache-Control", "public, max-age=300")
+                        self.end_headers()
+                        try: self.wfile.write(chunk)
+                        except (BrokenPipeError, ConnectionResetError): pass
+                        return
+                    except Exception:
+                        pass
+                self.send_response(200)
                 self.send_header("Content-Type", _mime_m)
-                self.send_header("Content-Length", str(len(data_out)))
-                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Length", str(total_len))
+                self.send_header("Cache-Control", "public, max-age=300")
                 self.end_headers()
                 try: self.wfile.write(data_out)
                 except (BrokenPipeError, ConnectionResetError): pass
