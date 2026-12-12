@@ -537,7 +537,7 @@ def menu_vend_finder():
     while True:
         print(f"\n{C_CYAN}╭{'─'*IW}╮\n│{C_YELLOW}{pad(' 🌐 PILIH TARGET SERVER VEND FINDER', IW)}{C_RESET}{C_CYAN}│\n├{'─'*IW}┤{C_RESET}")
         print(f"{C_CYAN}│{pad(f' {C_CYAN}[1]{C_RESET} {C_WHITE}🦖 The Lost Nemo Saja{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
-        print(f"{C_CYAN}│{pad(f' {C_CYAN}[2]{C_RESET} {C_WHITE}🦉 iHemo\'s Legacy Saja{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
+        print(f"{C_CYAN}│{pad(f' {C_CYAN}[2]{C_RESET} {C_WHITE}🦉 iHemo’s Legacy Saja{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
         print(f"{C_CYAN}│{pad(f' {C_CYAN}[3]{C_RESET} {C_WHITE}🌐 Keduanya Sekaligus (Nemo + iHemo){C_RESET}', IW)}{C_CYAN}│{C_RESET}")
         print(f"{C_CYAN}│{pad(f' {C_RED}[0]{C_RESET} {C_WHITE}⬅️  Kembali ke Menu Utama{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
         print(f"{C_CYAN}╰{'─'*IW}╯{C_RESET}")
