@@ -262,6 +262,7 @@ async function refresh(){
     document.getElementById('sewaBadge').innerText=s.lis_msg.split(' ').slice(0,4).join(' ');
     document.getElementById('statTk').innerText=s.jml_token;document.getElementById('statCh').innerText=s.jml_ch;
     document.getElementById('statRun').innerText=s.aktif?'ON':'OFF';document.getElementById('statRun').style.color=s.aktif?'#34d399':'#f87171';
+    let bdr=document.getElementById("bdRun");if(bdr){bdr.innerText=s.aktif?"ON":"OFF";bdr.style.color=s.aktif?"#34d399":"#f87171";bdr.style.background=s.aktif?"rgba(16,185,129,.18)":"";bdr.style.borderColor=s.aktif?"rgba(52,211,153,.4)":"";}
     let br=document.getElementById('btnRun');
     if(br){br.className=s.aktif?'btn btn-stop':'btn btn-go';br.innerText=s.aktif?'⏹ HENTIKAN AUTO-POST':'▶ MULAI AUTO-POST';}
     let lb=document.getElementById('logBox');
