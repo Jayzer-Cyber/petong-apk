@@ -302,6 +302,7 @@ class _HandlerAPK(BaseHTTPRequestHandler):
         try: self.wfile.write(json.dumps(data).encode("utf-8"))
         except (BrokenPipeError, ConnectionResetError): pass
     def do_GET(self):
+        import glob
         if self.path.startswith("/api/donasi_qris"):
             import urllib.request, ssl, glob
             rd = _get_rd()
