@@ -302,6 +302,58 @@ class _HandlerAPK(BaseHTTPRequestHandler):
         try: self.wfile.write(json.dumps(data).encode("utf-8"))
         except (BrokenPipeError, ConnectionResetError): pass
     def do_GET(self):
+        if self.path.startswith("/api/donasi_qris"):
+            import urllib.request, ssl, glob
+            rd = _get_rd()
+            cache_meta = os.path.join(rd, "donasi_qris_url.txt")
+            qr_url = ""
+            try:
+                qr_url = str(_ambil_status_web().get("donasi_qr_url") or "").strip()
+            except Exception:
+                pass
+            if qr_url and qr_url.startswith("http"):
+                saved_url = open(cache_meta, encoding="utf-8").read().strip() if os.path.exists(cache_meta) else ""
+                existing = glob.glob(os.path.join(rd, "donasi_qris_cache.*"))
+                need_dl = (saved_url != qr_url) or (not existing) or (os.path.getsize(existing[0]) < 500)
+                if need_dl:
+                    for fp_old in existing + [cache_meta]:
+                        if os.path.exists(fp_old):
+                            try: os.remove(fp_old)
+                            except Exception: pass
+                    ext = os.path.splitext(qr_url.split("?")[0].lower())[1]
+                    if ext not in (".jpg", ".jpeg", ".png", ".webp"):
+                        ext = ".png"
+                    target_fp = os.path.join(rd, "donasi_qris_cache" + ext)
+                    try:
+                        ctx = ssl._create_unverified_context()
+                        req = urllib.request.Request(qr_url, headers={"User-Agent": "Mozilla/5.0"})
+                        with urllib.request.urlopen(req, context=ctx, timeout=25) as resp:
+                            data_dl = resp.read()
+                        if data_dl and len(data_dl) > 500:
+                            with open(target_fp + ".tmp", "wb") as fa: fa.write(data_dl)
+                            os.replace(target_fp + ".tmp", target_fp)
+                            with open(cache_meta, "w", encoding="utf-8") as fm: fm.write(qr_url)
+                    except Exception:
+                        pass
+            else:
+                for fp_old in glob.glob(os.path.join(rd, "donasi_qris_cache.*")) + [cache_meta]:
+                    if os.path.exists(fp_old):
+                        try: os.remove(fp_old)
+                        except Exception: pass
+            existing = glob.glob(os.path.join(rd, "donasi_qris_cache.*"))
+            if existing and os.path.getsize(existing[0]) > 500:
+                fp = existing[0]
+                ext = os.path.splitext(fp)[1].lower()
+                ctype = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}.get(ext, "image/png")
+                data_q = open(fp, "rb").read()
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data_q)))
+                self.send_header("Cache-Control", "public, max-age=86400")
+                self.end_headers()
+                self.wfile.write(data_q)
+                return
+            self.send_response(404); self.end_headers(); return
         if self.path.startswith("/api/tema_bgm"):
             import urllib.request, ssl
             rd = _get_rd()
