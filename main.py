@@ -41,7 +41,7 @@ def _ambil_status_web():
             st = lisensi.cek_status_lisensi_ui()
         except Exception:
             st = None
-        if isinstance(st, dict) and st.get("lis_status") == "OK":
+        if isinstance(st, dict) and st.get("lis_status") in ("OK", "UNLICENSED", "EXPIRED", "MAINT"):
             _CACHE_LIS["data"] = dict(st)
             _CACHE_LIS["ts"] = now_l
         elif _CACHE_LIS["data"]:
