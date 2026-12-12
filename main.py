@@ -34,7 +34,7 @@ def _ambil_status_web():
     import time as _t_lis
     rd = _get_rd()
     now_l = _t_lis.time()
-    if _CACHE_LIS["data"] and (now_l - _CACHE_LIS["ts"] < 15):
+    if _CACHE_LIS["data"] and (now_l - _CACHE_LIS["ts"] < 120):
         st = dict(_CACHE_LIS["data"])
     else:
         try:
