@@ -113,7 +113,8 @@ def cek_server_dan_exp(dev_id, exp_lokal):
     """
     exp_final = exp_lokal
     try:
-        r = requests.get(URL_STATUS_ONLINE, headers={"Accept": "application/vnd.github.raw+json"}, timeout=8)
+        sep_u = "&" if "?" in URL_STATUS_ONLINE else "?"
+        r = requests.get(f"{URL_STATUS_ONLINE}{sep_u}t={int(time.time())}", headers={"Accept": "application/vnd.github.raw+json", "Cache-Control": "no-cache"}, timeout=8)
         if r.status_code != 200:
             return True, "Offline fallback", exp_final
         data = r.json()
