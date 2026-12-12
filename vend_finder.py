@@ -718,10 +718,10 @@ def menu_vend_finder():
                 no_urut = mulai + idx_lokal + 1
                 hc = C_GREEN if it["wl"] != float("inf") else C_GRAY
                 _hrg = pad(it['hrg'], 10); _wld = trunc(f"DM : @{it['usr']}" if it['wld'] == "DM" else it['wld'], 16); print(f"{C_CYAN}│{pad(f' {C_CYAN}[{no_urut:02d}]{C_RESET} {hc}{_hrg}{C_RESET} │ World: {C_YELLOW}{_wld}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
-                print(f"{C_CYAN}│{pad(f'      {C_CYAN}📂 {trunc(it["kat"], 18)} > #{trunc(it["sub"], 18)}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
+                _kat = trunc(it["kat"], 18); _sub = trunc(it["sub"], 18); print(f"{C_CYAN}│{pad(f' {C_CYAN} 📂 {_kat} > #{_sub}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                 _tag_c = C_YELLOW if it.get("tipe") == "BUY" else C_GREEN
                 _tag_t = f"[{it.get('tipe', 'SELL')}] " if mode_cari == "BUY & SELL" else ""
-                print(f"{C_CYAN}│{pad(f'      {C_GRAY}└─ {_tag_c}{_tag_t}{C_GRAY}{trunc(it["snippet"], IW - 9 - len(_tag_t))}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
+                _snip = trunc(it["snippet"], IW - 9 - len(_tag_t)); print(f"{C_CYAN}│{pad(f'     {C_GRAY}└─ {_tag_c}{_tag_t}{C_GRAY}{_snip}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                 if idx_lokal < len(maks) - 1:
                     print(f"{C_CYAN}├{'·'*IW}┤{C_RESET}")
 
@@ -767,10 +767,10 @@ def menu_vend_finder():
                 print(f"{C_CYAN}╭{'─'*IW}╮\n│{C_YELLOW}{pad(f' DETAIL PESAN #{int(op):02d}', IW)}{C_RESET}{C_CYAN}│\n├{'─'*IW}┤{C_RESET}")
                 print(f"{C_CYAN}│{pad(f' Harga    : {hc}{pl["hrg"]}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                 print(f"{C_CYAN}│{pad(f' World    : {C_YELLOW}{trunc(f"DM : @{pl['usr']}" if pl["wld"] == "DM" else pl["wld"], 35)}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
-                print(f"{C_CYAN}│{pad(f' Kategori : {C_WHITE}{trunc(pl["kat"], 35)}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
-                print(f"{C_CYAN}│{pad(f' Channel  : {C_CYAN}#{trunc(pl["sub"], 34)}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
+                _kat2 = trunc(pl["kat"], 35); print(f"{C_CYAN}│{pad(f' Kategori : {C_WHITE}{_kat2}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
+                _sub2 = trunc(pl["sub"], 34); print(f"{C_CYAN}│{pad(f' Channel  : {C_CYAN}#{_sub2}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                 _lbl_usr = "Pembeli " if pl.get("tipe") == "BUY" else "Penjual "
-                print(f"{C_CYAN}│{pad(f' {_lbl_usr} : {C_WHITE}{trunc(pl["usr"], 35)}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
+                _usr2 = trunc(pl["usr"], 35); print(f"{C_CYAN}│{pad(f' {_lbl_usr} : {C_WHITE}{_usr2}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                 print(f"{C_CYAN}│{pad(f' Waktu    : {C_GRAY}{w_rel}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                 print(f"{C_CYAN}├{'─'*IW}┤\n│{C_YELLOW}{pad(' ISI PESAN:', IW)}{C_RESET}{C_CYAN}│\n├{'·'*IW}┤{C_RESET}")
                 for b_txt in bungkus_teks_kotak(bersihkan_teks_dc(pl["kt"]), IW - 2):
