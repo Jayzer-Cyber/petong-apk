@@ -6,7 +6,7 @@ package.domain = com.petong.dc
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,txt,json,mp3
 version = 7.0.49
-requirements = python3==3.11.6,kivy==2.3.0,requests,urllib3,certifi,idna,charset-normalizer,pyjnius
+requirements = hostpython3==3.11.6,python3==3.11.6,kivy==2.3.0,requests,urllib3,certifi,idna,charset-normalizer,pyjnius
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET,ACCESS_NETWORK_STATE,WAKE_LOCK,FOREGROUND_SERVICE
