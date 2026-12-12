@@ -35,15 +35,7 @@ jobs:
           print("Patch build-tools selesai!")
           PY
       - name: Hard-patch Buildozer build-tools to 34.0.0
-        run: |
-          TARGET_PY=$(python3 -c "import buildozer.targets.android as a; print(a.__file__)")
-          python3 -c '
-          p = "'"$TARGET_PY"'"
-          txt = open(p).read()
-          txt = txt.replace("build-tools;{}", "build-tools;34.0.0")
-          open(p, "w").write(txt)
-          print("Patched:", p)
-          '
+        run: python3 patch_buildozer.py
 
       - name: Build Android APK
         run: buildozer -v android debug
