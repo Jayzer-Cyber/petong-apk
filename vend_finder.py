@@ -766,7 +766,7 @@ def menu_vend_finder():
                 w_rel = format_waktu_relatif(pl.get("ts", ""))
                 print(f"{C_CYAN}╭{'─'*IW}╮\n│{C_YELLOW}{pad(f' DETAIL PESAN #{int(op):02d}', IW)}{C_RESET}{C_CYAN}│\n├{'─'*IW}┤{C_RESET}")
                 _hrg2 = pl["hrg"]; print(f"{C_CYAN}│{pad(f' Harga    : {hc}{_hrg2}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
-                print(f"{C_CYAN}│{pad(f' World    : {C_YELLOW}{trunc(f"DM : @{pl['usr']}" if pl["wld"] == "DM" else pl["wld"], 35)}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
+                _wld2 = trunc(f"DM : @{pl['usr']}" if pl["wld"] == "DM" else pl["wld"], 35); print(f"{C_CYAN}│{pad(f' World    : {C_YELLOW}{_wld2}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                 _kat2 = trunc(pl["kat"], 35); print(f"{C_CYAN}│{pad(f' Kategori : {C_WHITE}{_kat2}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                 _sub2 = trunc(pl["sub"], 34); print(f"{C_CYAN}│{pad(f' Channel  : {C_CYAN}#{_sub2}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                 _lbl_usr = "Pembeli " if pl.get("tipe") == "BUY" else "Penjual "
