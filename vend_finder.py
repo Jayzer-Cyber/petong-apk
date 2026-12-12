@@ -717,7 +717,7 @@ def menu_vend_finder():
             for idx_lokal, it in enumerate(maks):
                 no_urut = mulai + idx_lokal + 1
                 hc = C_GREEN if it["wl"] != float("inf") else C_GRAY
-                print(f"{C_CYAN}│{pad(f' {C_CYAN}[{no_urut:02d}]{C_RESET} {hc}{pad(it["hrg"], 10)}{C_RESET} │ World: {C_YELLOW}{trunc(f"DM : @{it['usr']}" if it["wld"] == "DM" else it["wld"], 16)}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
+                _hrg = pad(it['hrg'], 10); _wld = trunc(f"DM : @{it['usr']}" if it['wld'] == "DM" else it['wld'], 16); print(f"{C_CYAN}│{pad(f' {C_CYAN}[{no_urut:02d}]{C_RESET} {hc}{_hrg}{C_RESET} │ World: {C_YELLOW}{_wld}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                 print(f"{C_CYAN}│{pad(f'      {C_CYAN}📂 {trunc(it["kat"], 18)} > #{trunc(it["sub"], 18)}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                 _tag_c = C_YELLOW if it.get("tipe") == "BUY" else C_GREEN
                 _tag_t = f"[{it.get('tipe', 'SELL')}] " if mode_cari == "BUY & SELL" else ""
