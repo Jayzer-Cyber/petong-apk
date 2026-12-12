@@ -1,4 +1,5 @@
 [app]
+android.accept_sdk_license = True
 title = Petong DC
 package.name = petongdc
 package.domain = com.petong.dc
