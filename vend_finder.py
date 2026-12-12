@@ -765,7 +765,7 @@ def menu_vend_finder():
                 hc = C_GREEN if pl["wl"] != float("inf") else C_GRAY
                 w_rel = format_waktu_relatif(pl.get("ts", ""))
                 print(f"{C_CYAN}╭{'─'*IW}╮\n│{C_YELLOW}{pad(f' DETAIL PESAN #{int(op):02d}', IW)}{C_RESET}{C_CYAN}│\n├{'─'*IW}┤{C_RESET}")
-                print(f"{C_CYAN}│{pad(f' Harga    : {hc}{pl["hrg"]}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
+                _hrg2 = pl["hrg"]; print(f"{C_CYAN}│{pad(f' Harga    : {hc}{_hrg2}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                 print(f"{C_CYAN}│{pad(f' World    : {C_YELLOW}{trunc(f"DM : @{pl['usr']}" if pl["wld"] == "DM" else pl["wld"], 35)}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                 _kat2 = trunc(pl["kat"], 35); print(f"{C_CYAN}│{pad(f' Kategori : {C_WHITE}{_kat2}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                 _sub2 = trunc(pl["sub"], 34); print(f"{C_CYAN}│{pad(f' Channel  : {C_CYAN}#{_sub2}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
@@ -779,12 +779,12 @@ def menu_vend_finder():
                 print(f"{C_CYAN}├{'─'*IW}┤\n│{pad(f' {C_GREEN}[W]{C_RESET} Salin World  {C_CYAN}[U]{C_RESET} User {C_RED}[B]{C_RESET} Blokir {C_YELLOW}[Enter]{C_RESET}', IW)}{C_CYAN}│\n╰{'─'*IW}╯{C_RESET}")
                 d_op = input_frame_vf(f"\n{C_GREEN}➤ Pilihan [W/U/B/Enter]: {C_RESET}").strip().lower()
                 if d_op == "w":
-                    _ts = pl["usr"] if pl["wld"] in ("DM", "List World") else pl["wld"]
+                    _wld2 = trunc(f"DM : @{pl['usr']}" if pl["wld"] == "DM" else pl["wld"], 35); print(f"{C_CYAN}│{pad(f' World    : {C_YELLOW}{_wld2}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                     msg_c = f"{C_GREEN}✅ Disalin: {_ts} (Enter...){C_RESET}" if salin_ke_clipboard(_ts) else f"{C_YELLOW}📋 Salin manual: {_ts} (Enter...){C_RESET}"
                     input_frame_vf(msg_c)
                 elif d_op == "b":
                     tambah_blacklist(pl["usr"], pl["wld"])
-                    hasil_asli = [x for x in hasil_asli if x["usr"].lower() != pl["usr"].lower() and (pl["wld"] in ("-", "DM", "List World") or x["wld"].upper() != pl["wld"].upper())]
+                    _wld2 = trunc(f"DM : @{pl['usr']}" if pl["wld"] == "DM" else pl["wld"], 35); print(f"{C_CYAN}│{pad(f' World    : {C_YELLOW}{_wld2}{C_RESET}', IW)}{C_CYAN}│{C_RESET}")
                     input_frame_vf(f"{C_RED}🚫 Penjual/World masuk Blacklist! (Enter...){C_RESET}")
                 elif d_op == "u":
                     msg_u = f"{C_GREEN}✅ User disalin: {pl['usr']} (Enter...){C_RESET}" if salin_ke_clipboard(pl["usr"]) else f"{C_YELLOW}📋 Salin manual: {pl['usr']} (Enter...){C_RESET}"
