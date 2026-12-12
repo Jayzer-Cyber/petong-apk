@@ -195,7 +195,17 @@ a[href*="download_panduan"] button {
     <div id="temaVideoWrap" style="display:none;grid-column:1 / -1;margin-top:12px;padding:8px;background:var(--card);border:1px solid var(--bdr);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)"><div id="temaVideoInner"></div></div>
   </div></div>
   <div id="m1" class="sub"><div class="card"><b>🚀 PANEL PROSES AUTO-POST</b><div class="row"><div><span class="lbl">Server:</span><select id="srvFilter"><option value="">🌐 Keduanya</option><option value="01_">🦖 Nemo</option><option value="02_">🦉 iHemo</option></select></div><div><span class="lbl">Token:</span><input type="text" id="tkFilter" placeholder="cth: 1,2"></div></div><button id="btnRun" class="btn btn-go" onclick="toggleRun()">▶ MULAI AUTO-POST</button><div class="row"><button class="btn btn-sec" onclick="lihatGagal()">📋 Log Gagal</button><button class="btn btn-warn" onclick="resetJadwal()">⏱️ Reset Jadwal</button></div><div class="row"><button id="btnSrvNemo" class="btn btn-go" onclick="togSrvPerm('01_')">🟢 Nemo: ON</button><button id="btnSrvIhemo" class="btn btn-go" onclick="togSrvPerm('02_')">🟢 iHemo: ON</button></div><div class="log" id="logBox" style="height:auto;min-height:170px;max-height:none;overflow-y:visible">[READY]</div><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
-  <div id="m2" class="sub"><div class="card"><b>🔑 TOKEN & PEMETAAN</b><textarea id="tokensArea" rows="3"></textarea><div class="box-list" id="listTokenStatus">Memuat...</div><div class="row"><button class="btn btn-go" onclick="simpanTokens()">💾 Simpan</button><button class="btn btn-sec" onclick="cekTokenMati()">🩺 Cek 401</button></div><hr style="border-color:#334155;margin:10px 0"><b>📋 Pemetaan Token Selektif</b>
+  <div id="m2" class="sub"><div class="card"><b>🔑 TOKEN & PEMETAAN</b>
+    <div style="background:rgba(15,23,42,.55);border:1px solid #334155;border-radius:10px;padding:10px;margin-top:8px">
+      <span class="lbl" style="margin-top:0">Tambah Token Discord Baru:</span>
+      <input type="text" id="inputTambahTk" placeholder="Tempel token di sini..." style="margin-top:5px">
+      <div class="row" style="margin-top:6px">
+        <button class="btn btn-go" style="margin-top:0" onclick="tambahTokenBaru()">＋ Tambah Token</button>
+        <button class="btn btn-sec" style="margin-top:0" onclick="cekTokenMati()">🩺 Cek 401</button>
+      </div>
+    </div>
+    <textarea id="tokensArea" style="display:none"></textarea>
+    <div class="box-list" id="listTokenStatus" style="margin-top:8px">Memuat...</div><hr style="border-color:#334155;margin:10px 0"><b>📋 Pemetaan Token Selektif</b>
     <div class="row">
       <div><span class="lbl">Server:</span><select id="mapSrv" onchange="filterMapSrv()"><option value="">🌐 Semua Server</option><option value="01_">🦖 The Lost Nemo</option><option value="02_">🦉 iHemo's Legacy</option></select></div>
       <div><span class="lbl">Kategori (Channel):</span><select id="mapKat" onchange="renderMapSub()"><option value="">🌐 Semua Kategori</option></select></div>
@@ -208,7 +218,7 @@ a[href*="download_panduan"] button {
     <span class="lbl">[2] Pilih Kategori:</span>
     <select id="pilihKat" onchange="ubahKatPesan()"></select>
     <span class="lbl">[3] Pilih Sub-Kategori (File Channel):</span>
-    <select id="pilihFile" onchange="muatIsiPesan()"></select><textarea id="isiPesan" rows="4"></textarea><div class="row"><div><span class="lbl">Channel ID:</span><input type="text" id="cidInput"></div><div><span class="lbl">Jeda (d):</span><input type="number" id="jedaInput" value="0"></div></div><span class="lbl">Token Ke-:</span><select id="tkKeInput" class="sel-tk-aktif"><option value="1">[#01] Token #1</option></select><div class="row"><button class="btn btn-go" onclick="simpanPesan()">💾 Simpan</button><button class="btn btn-stop" onclick="hapusCidFile()">🗑️ Hapus ChID</button></div><hr style="border-color:#334155;margin:10px 0"><b>🎟️ Impor Voucher CHID</b><textarea id="vchChid" rows="2" placeholder="Untuk mengisi auto seluruh Channel ID silahkan hub owner 081808442098"></textarea><button class="btn btn-go" onclick="imporChid()">🎟️ Terapkan Voucher</button><hr style="border-color:#334155;margin:10px 0"><b>🔄 Salin & Duplikat</b><select id="modeSalinSrv"><option value="0">Mode: Kosong Saja</option><option value="1">Mode: Timpa Semua</option></select><div class="row"><button class="btn btn-sec" onclick="salinSrv(1)">Nemo ➔ iHemo</button><button class="btn btn-sec" onclick="salinSrv(2)">iHemo ➔ Nemo</button></div><button class="btn btn-warn" onclick="bersihDuplikat()">🧹 Hapus Duplikat</button><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
+    <select id="pilihFile" onchange="muatIsiPesan()"></select><textarea id="isiPesan" rows="4"></textarea><div class="row"><div><span class="lbl">Channel ID:</span><input type="text" id="cidInput"></div><div><span class="lbl">Jeda (d):</span><input type="number" id="jedaInput" value="0"></div></div><span class="lbl">Token Ke-:</span><select id="tkKeInput" class="sel-tk-aktif"><option value="1">[#01] Token #1</option></select><div class="row"><button class="btn btn-go" onclick="simpanPesan()">💾 Simpan</button><button class="btn btn-stop" onclick="hapusCidFile()">🗑️ Hapus ChID</button></div><hr style="border-color:#334155;margin:10px 0"><b>🎟️ Impor Voucher CHID</b><textarea id="vchChid" rows="2" placeholder="Untuk mengisi auto seluruh Channel ID silahkan hub owner 081808442098"></textarea><button class="btn btn-go" onclick="imporChid()">🎟️ Terapkan Voucher</button><hr style="border-color:#334155;margin:10px 0"><b>🔄 Salin & Duplikasi Isi Pesan</b><div style="font-size:11px;color:#94a3b8;margin:4px 0 6px;line-height:1.4">Salin teks iklan antar-server (Nemo ↔ iHemo) untuk nama channel yang sama, atau bersihkan duplikat file & Channel ID:</div><select id="modeSalinSrv"><option value="0">Mode: Isi Channel yang Masih Kosong Saja</option><option value="1">Mode: Timpa Semua Isi Pesan</option></select><div class="row"><button class="btn btn-sec" onclick="salinSrv(1)">Nemo ➔ iHemo</button><button class="btn btn-sec" onclick="salinSrv(2)">iHemo ➔ Nemo</button></div><div class="row"><button class="btn btn-warn" onclick="bersihDuplikat()">🧹 Hapus Duplikat File</button><button class="btn btn-stop" onclick="hapusChidDuplikat()">🧹 Hapus ChID Duplikat</button></div><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
   <div id="m4" class="sub"><div class="card"><b>⏱️ WAKTU DELAY</b><input type="number" id="jedaGlobal" value="30"><button class="btn btn-go" onclick="simpanDelaySaja()">💾 Simpan Delay</button><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
   <div id="m6" class="sub"><div class="card"><b>🔄 VARIASI PESAN</b><button id="btnTogVar" class="btn btn-go" onclick="togCepat('auto_variasi_pesan')">🟢 Variasi Pesan: ON</button><span class="lbl">Header World:</span><input type="text" id="fvHW" value="⚡ **{TAG} {PROMO} AT {WORLD} !!** ⚡"><span class="lbl">Footer World:</span><input type="text" id="fvFW" value="🚪 **{LOC} {WORLD}**"><span class="lbl">Header DM:</span><input type="text" id="fvHD" value="⚡ **{TAG} {PROMO} !!** ⚡"><span class="lbl">Footer DM:</span><input type="text" id="fvFD" value="📩 **{DM} @{USER}**"><div class="row"><div><span class="lbl">Tag:</span><input type="text" id="fmtTag" value="WTS|SELL|JUAL"></div><div><span class="lbl">Promo:</span><input type="text" id="fmtPromo" value="FAST|CHEAP|MURAH"></div></div><div class="row"><div><span class="lbl">Lokasi:</span><input type="text" id="fmtLoc" value="SELL AT|WTS IN|VEND AT"></div><div><span class="lbl">DM:</span><input type="text" id="fmtDm" value="PM|DM|MSG"></div></div><div class="row"><button class="btn btn-go" onclick="simpanVariasiFull(false)">💾 Simpan</button><button class="btn btn-warn" onclick="simpanVariasiFull(true)">🔄 Reset</button></div><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
   <div id="m9" class="sub"><div class="card"><b>🔍 VEND FINDER</b><button id="btnToggleFormVF" class="btn btn-sec" style="display:none;padding:7px;font-size:12px;margin-top:6px" onclick="toggleFormVF(true)">🔼 Ubah Pencarian / Filter</button><div id="wrapFormVF"><div id="boxRiwayatVF" style="margin:6px 0;font-size:12px"></div><div class="row"><div><span class="lbl">[1] Mode:</span><select id="vfMode"><option value="SELL">SELL / WTS</option><option value="BUY">BUY / WTB</option><option value="ALL">SEMUA</option></select></div><div><span class="lbl">[2] Server:</span><select id="vfSrv"><option value="">🌐 Semua</option><option value="01_">🦖 Nemo</option><option value="02_">🦉 iHemo</option></select></div></div><div class="row"><div style="flex:2"><span class="lbl">[3] Item:</span><input type="text" id="vfItem" placeholder="cth: Magplant"></div><div style="flex:1"><span class="lbl">[4] Hal:</span><input type="number" id="vfHal" value="3"></div></div><button class="btn btn-go" onclick="cariVendFull()">🔍 Cari Harga</button></div><div class="log" id="boxVF" style="height:auto;min-height:220px;max-height:none;overflow-y:visible;line-height:1.45">Hasil muncul di sini...</div><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
@@ -218,6 +228,17 @@ a[href*="download_panduan"] button {
   <div id="m13" class="sub"><div class="card"><b>☕ HUMAN BREAK</b><button id="btnTogHB" class="btn btn-go" onclick="togCepat('human_break_aktif')">🟢 Human Break: ON</button><div class="row"><div><span class="lbl">Min Pesan:</span><input type="number" id="hbMinP" value="15"></div><div><span class="lbl">Max Pesan:</span><input type="number" id="hbMaxP" value="25"></div></div><div class="row"><div><span class="lbl">Min Istirahat:</span><input type="number" id="hbMinD" value="60"></div><div><span class="lbl">Max Istirahat:</span><input type="number" id="hbMaxD" value="180"></div></div><button class="btn btn-go" onclick="simpanHB()">💾 Simpan</button><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
   <div id="m14" class="sub"><div class="card"><b>🩹 AUTO-FIX FORMAT</b><button id="btnTogFix" class="btn btn-stop" onclick="togCepat('auto_fix_format')">🔴 Auto-Fix Format: OFF</button><div class="row"><div><span class="lbl">Max Baris:</span><input type="number" id="fixMaxB" value="9"></div><div><span class="lbl">Pemisah:</span><input type="text" id="fixPem" value="|"></div></div><label style="font-size:13px;display:block;margin-top:8px"><input type="checkbox" id="chkFixFile" style="width:auto"> Timpa Permanen ke File</label><button class="btn btn-go" onclick="simpanAutofix()">💾 Simpan</button><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
   <div id="mDonasi" class="sub"><div class="card"><b>💝 DUKUNGAN & DONASI PENGEMBANGAN</b><p style="font-size:12px;color:#cbd5e1;line-height:1.5;margin:8px 0">Terima kasih telah menggunakan <b>Petong Auto-Post Discord</b>. Dukungan Anda sangat membantu biaya server, pemeliharaan, dan pembaruan fitur rutin.</p><div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;margin:8px 0"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px">🌍 World Donasi Growtopia:</div><div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#fbbf24;font-size:14px" id="donWorld">PETONGDONATE</b><button class="btn btn-sec" style="width:auto;padding:5px 10px;margin:0;font-size:11px" onclick="navigator.clipboard?.writeText(document.getElementById('donWorld').innerText);alert('World disalin!')">📋 Salin</button></div><hr style="border-color:#1e293b;margin:10px 0"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px">📱 Info Owner / E-Wallet / Konfirmasi:</div><div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#38bdf8;font-size:14px" id="donWa">081808442098</b><button class="btn btn-sec" style="width:auto;padding:5px 10px;margin:0;font-size:11px" onclick="navigator.clipboard?.writeText(document.getElementById('donWa').innerText);alert('Nomor disalin!')">📋 Salin</button></div><div style="text-align:center;margin-top:12px;padding-top:10px;border-top:1px dashed #334155"><div style="font-size:11px;color:#94a3b8;margin-bottom:6px">📷 Scan QR Code E-Wallet / QRIS:</div><img id="donQrImg" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=081808442098" data-qr="" alt="QR Donasi" style="width:170px;height:170px;display:inline-block;object-fit:contain;background:#fff;padding:6px;border-radius:10px;border:2px solid #38bdf8"></div></div><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
+</div>
+<div id="petongModal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.85);backdrop-filter:blur(6px);z-index:99999;align-items:center;justify-content:center;padding:18px">
+  <div style="background:linear-gradient(145deg,#0f172a,#1e293b);border:1px solid #38bdf8;border-radius:18px;max-width:350px;width:100%;padding:22px 18px;text-align:center;box-shadow:0 20px 45px rgba(0,0,0,.75)">
+    <div id="pmIcon" style="font-size:40px;margin-bottom:8px">✅</div>
+    <h3 id="pmTitle" style="margin:0 0 8px;color:#f8fafc;font-size:17px;font-weight:700">Berhasil</h3>
+    <p id="pmMsg" style="margin:0 0 18px;color:#cbd5e1;font-size:13px;line-height:1.5;white-space:pre-line"></p>
+    <div id="pmBtns" style="display:flex;gap:10px">
+      <button id="pmCancel" class="btn btn-sec" style="display:none;margin:0;flex:1" onclick="tutupPopupModern(false)">Batal</button>
+      <button id="pmOk" class="btn btn-go" style="margin:0;flex:1" onclick="tutupPopupModern(true)">OK, Mengerti</button>
+    </div>
+  </div>
 </div>
 <script>
 let _curTema='';let _curVid='';
@@ -299,6 +320,18 @@ async function isiDropdownTokenAktif(){
 }
 async function muatStatusToken(){let el=document.getElementById('listTokenStatus');if(!el)return;el.innerHTML='⏳ Mengecek...';let r=await api('/api/info_tokens');if(!r.items||!r.items.length){el.innerHTML='Belum ada token.';return;}el.innerHTML=r.items.map((x,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #1e293b"><div><span style="color:#38bdf8">[#${x.no}]</span> ${x.mask} <b style="color:${x.aktif?'#4ade80':'#f87171'}">${x.aktif?'✔':'✖'} ${x.ket}</b></div><button onclick="hapusTokenKe(${i+1})" style="background:#ef4444;color:#fff;border:none;border-radius:4px;padding:2px 7px;font-size:11px">🗑️</button></div>`).join('');}
 async function hapusTokenKe(no){if(!confirm("Hapus Token #"+no+"?"))return;let r=await api('/api/hapus_token_ke',{idx:no});alert(r.msg);firstLoad=true;refresh();muatStatusToken();}
+async function tambahTokenBaru(){
+  let inp = document.getElementById('inputTambahTk');
+  let val = (inp.value || '').trim().replace(/^["']|["']$/g, '');
+  if(!val){ alert('Masukkan token Discord terlebih dahulu!'); return; }
+  let area = document.getElementById('tokensArea');
+  let list = (area.value || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  if(list.includes(val)){ alert('⚠️ Token tersebut sudah ada di daftar!'); inp.value=''; return; }
+  list.push(val);
+  area.value = list.join('\n');
+  inp.value = '';
+  await simpanTokens();
+}
 async function simpanTokens(){let r=await api('/api/simpan_token',{tokens:document.getElementById('tokensArea').value});alert(r.msg);refresh();muatStatusToken();}
 async function cekTokenMati(){let r=await api('/api/cek_token');alert(r.msg);firstLoad=true;refresh();muatStatusToken();}
 let _allMapItems=[], _allFiles=[];
@@ -403,45 +436,102 @@ function labelFileCh(f){
   return m?(base+' [DUP:Tk#'+m[1]+']'):base;
 }
 function ubahSrvPesan(){
-  let srv=document.getElementById('pilihSrv').value;
-  let listSrv=_allFiles.filter(f=>(f.startsWith(srv)||f.indexOf('/'+srv)!==-1));
-  let jmlHijau=listSrv.filter(f=>(_stP[f]||{}).status==='hijau').length;
-  let kats=['__UMUM__', ...new Set(listSrv.filter(f=>f.split('/').length>=3).map(f=>f.split('/')[1]))];
-  let sk=document.getElementById('pilihKat');sk.innerHTML="";
+  let srv=document.getElementById("pilihSrv").value;
+  let listSrv=_allFiles.filter(f=>(f.startsWith(srv)||f.indexOf("/"+srv)!==-1));
+  let jmlHijau=listSrv.filter(f=>(_stP[f]||{}).status==="hijau").length;
+  let jmlChidSrv=listSrv.filter(f=>{let st=(_stP[f]||{}).status; return st==="hijau"||st==="kuning";}).length;
+  let kats=["__UMUM__", ...new Set(listSrv.filter(f=>f.split("/").length>=3).map(f=>f.split("/")[1]))];
+  let sk=document.getElementById("pilihKat");sk.innerHTML="";
   kats.forEach(k=>{
-    let o=document.createElement('option');
+    let o=document.createElement("option");
     o.value=k;
-    o.text=(k==='__UMUM__'?`📌 Umum / Utama (${jmlHijau} Siap)`:bersihNama(k));
+    if(k==="__UMUM__"){
+      o.text=`📌 Umum / Utama (${jmlHijau} Siap • ${jmlChidSrv}/${listSrv.length} ChID)`;
+    } else {
+      let subKat=listSrv.filter(f=>{let p=f.split("/"); return p.length>=3 && p[1]===k;});
+      let tot=subKat.length;
+      let ada=subKat.filter(f=>{let st=(_stP[f]||{}).status; return st==="hijau"||st==="kuning";}).length;
+      let belum=tot-ada;
+      let ket = tot===0 ? "" : (belum===0 ? ` (✅ Lengkap ${ada}/${tot} ChID)` : (ada===0 ? ` (❌ 0/${tot} ChID)` : ` (⚠️ ${ada}/${tot} ChID • ${belum} Belum)`));
+      o.text=bersihNama(k)+ket;
+    }
     sk.appendChild(o);
   });
   ubahKatPesan();
 }
 function ubahKatPesan(){
-  let srv=document.getElementById('pilihSrv').value, kat=document.getElementById('pilihKat').value;
+  let srv=document.getElementById("pilihSrv").value, kat=document.getElementById("pilihKat").value;
   let subs=_allFiles.filter(f=>{
-    if(!(f.startsWith(srv)||f.indexOf('/'+srv)!==-1))return false;
-    if(kat==='__UMUM__') return (_stP[f]||{}).status==='hijau';
-    let p=f.split('/');
+    if(!(f.startsWith(srv)||f.indexOf("/"+srv)!==-1))return false;
+    if(kat==="__UMUM__") return (_stP[f]||{}).status==="hijau";
+    let p=f.split("/");
     return p.length>=3 && p[1]===kat;
   });
-  let sf=document.getElementById('pilihFile');sf.innerHTML="";
+  let sf=document.getElementById("pilihFile");sf.innerHTML="";
   subs.forEach(f=>{
-    let o=document.createElement('option');
+    let o=document.createElement("option");
     o.value=f;
-    let st=(_stP[f]||{}).status||'merah';
-    let ico=st==='hijau'?' 🟢':(st==='kuning'?' 🟡':' 🔴');
+    let st=(_stP[f]||{}).status||"merah";
+    let ico=st==="hijau"?" 🟢 [Siap]":(st==="kuning"?" 🟡 [ChID Ada]":" 🔴 [Belum Ada ChID]");
     o.text=labelFileCh(f)+ico;
     sf.appendChild(o);
   });
   if(subs.length){muatIsiPesan();}
-  else{document.getElementById('isiPesan').value="";document.getElementById('cidInput').value="";}
+  else{document.getElementById("isiPesan").value="";document.getElementById("cidInput").value="";}
 }
 async function muatIsiPesan(){let f=document.getElementById('pilihFile').value;if(!f)return;let r=await api('/api/baca_pesan',{file:f});document.getElementById('isiPesan').value=r.isi||"";document.getElementById('cidInput').value=r.cid||"";document.getElementById('jedaInput').value=r.jeda||0;document.getElementById('tkKeInput').value=r.token_ke||"1";}
 async function simpanPesan(){let r=await api('/api/simpan_pesan',{file:document.getElementById('pilihFile').value,isi:document.getElementById('isiPesan').value,cid:document.getElementById('cidInput').value,jeda:document.getElementById('jedaInput').value,token_ke:document.getElementById('tkKeInput').value});alert(r.msg);refresh();segarkanPesan();}
 async function hapusCidFile(){let r=await api('/api/hapus_cid_file',{file:document.getElementById('pilihFile').value});alert(r.msg);muatIsiPesan();segarkanPesan();}
-async function imporChid(){let r=await api('/api/impor_chid',{voucher:document.getElementById('vchChid').value,server_pilihan:"3"});alert(r.msg);refresh();segarkanPesan();}
+let _pmResolve = null;
+function tutupPopupModern(val){
+  let m = document.getElementById('petongModal');
+  if(m) m.style.display = 'none';
+  if(_pmResolve){ let fn = _pmResolve; _pmResolve = null; fn(val); }
+}
+window.alert = function(msg){
+  let s = String(msg || '');
+  let isErr = s.startsWith('❌') || s.startsWith('⚠️') || s.toLowerCase().includes('gagal') || s.toLowerCase().includes('kosong') || s.toLowerCase().includes('tidak');
+  tampilPopupModern(!isErr, isErr ? 'Perhatian' : 'Informasi', s);
+};
+function tampilPopupModern(ok, judul, pesan){
+  let m = document.getElementById('petongModal');
+  if(!m){ alert(pesan); return; }
+  document.getElementById('pmIcon').innerText = ok ? '✅' : '❌';
+  document.getElementById('pmTitle').innerText = judul || (ok ? 'Berhasil' : 'Gagal');
+  document.getElementById('pmTitle').style.color = ok ? '#34d399' : '#f87171';
+  document.getElementById('pmMsg').innerText = pesan || '';
+  document.getElementById('pmCancel').style.display = 'none';
+  document.getElementById('pmOk').innerText = 'OK, Mengerti';
+  _pmResolve = null;
+  m.style.display = 'flex';
+}
+function tanyaPopupModern(judul, pesan, teksOk){
+  return new Promise(res => {
+    let m = document.getElementById('petongModal');
+    if(!m){ res(confirm(pesan)); return; }
+    document.getElementById('pmIcon').innerText = '🧹';
+    document.getElementById('pmTitle').innerText = judul;
+    document.getElementById('pmTitle').style.color = '#fbbf24';
+    document.getElementById('pmMsg').innerText = pesan;
+    document.getElementById('pmCancel').style.display = 'block';
+    document.getElementById('pmOk').innerText = teksOk || 'Ya, Lanjutkan';
+    _pmResolve = res;
+    m.style.display = 'flex';
+  });
+}
+async function imporChid(){
+  let vEl = document.getElementById('vchChid');
+  if(!vEl.value.trim()){ tampilPopupModern(false, 'Voucher Kosong', 'Silakan tempel link atau kode voucher CHID terlebih dahulu!'); return; }
+  tampilPopupModern(true, 'Memproses Voucher...', 'Sedang mengunduh dan menerapkan seluruh Channel ID, harap tunggu...');
+  let r = await api('/api/impor_chid',{voucher:vEl.value,server_pilihan:"3"});
+  if(r.ok){ vEl.value = ''; }
+  tampilPopupModern(r.ok, r.ok ? 'Impor CHID Berhasil!' : 'Impor CHID Gagal', r.msg);
+  refresh();
+  segarkanPesan();
+}
 async function salinSrv(arah){let timpa=document.getElementById('modeSalinSrv').value==="1";let r=await api('/api/salin_antar_server',{arah:arah,timpa:timpa});alert(r.msg);segarkanPesan();}
-async function bersihDuplikat(){if(!confirm("Hapus duplikat?"))return;let r=await api('/api/bersih_duplikat');alert(r.msg);muatDaftarFile();}
+async function bersihDuplikat(){let ok=await tanyaPopupModern('Hapus Duplikat File', 'Hapus seluruh file kloningan token duplikat (_tk2, _tk3, dst.)?', '🧹 Hapus File');if(!ok)return;let r=await api('/api/bersih_duplikat');tampilPopupModern(r.ok, 'Pembersihan File Duplikat', r.msg);muatDaftarFile();}
+async function hapusChidDuplikat(){let ok=await tanyaPopupModern('Hapus ChID Duplikat', 'Pindai seluruh channel dan hapus nomor Channel ID yang terpasang ganda?', '🧹 Bersihkan ChID');if(!ok)return;let r=await api('/api/hapus_chid_duplikat');tampilPopupModern(r.ok, 'Pembersihan ChID Duplikat', r.msg);refresh();segarkanPesan();}
 async function simpanDelaySaja(){let r=await api('/api/simpan_guard',{waktu_jeda:document.getElementById('jedaGlobal').value});alert(r.msg);refresh();}
 async function simpanVariasiFull(rst){let r=await api('/api/simpan_variasi_full',{reset:rst,head_world:document.getElementById('fvHW').value,foot_world:document.getElementById('fvFW').value,head_dm:document.getElementById('fvHD').value,foot_dm:document.getElementById('fvFD').value,tag_sell:document.getElementById('fmtTag').value,promo_sell:document.getElementById('fmtPromo').value,loc_sell:document.getElementById('fmtLoc').value,dm_list:document.getElementById('fmtDm').value});alert(r.msg);}
 function renderRiwayatVF(list){let el=document.getElementById('boxRiwayatVF');if(!el)return;if(!list||!list.length){el.innerHTML='';return;}el.innerHTML='<span class="lbl" style="margin-bottom:4px">🕒 Riwayat Terakhir (Klik untuk isi, × untuk hapus):</span>'+list.map((x,i)=>{let q=x.replace(/"/g,'&quot;');return `<span style="display:inline-flex;align-items:center;background:#1e293b;border:1px solid #334155;border-radius:7px;margin:2px 5px 2px 0;overflow:hidden"><button type="button" style="background:transparent;border:none;color:#e2e8f0;padding:5px 8px;font-size:11px;cursor:pointer" onclick="pilihRiwayatVF(this.dataset.kw)" data-kw="${q}">${x}</button><button type="button" style="background:#ef4444;border:none;color:#fff;padding:5px 7px;font-size:11px;font-weight:bold;cursor:pointer" onclick="hapusRiwayatVF(this.dataset.kw)" data-kw="${q}">×</button></span>`;}).join('');}

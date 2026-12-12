@@ -426,6 +426,34 @@ def proses_api_ekstra_v2(path, body_str):
             return {"ok": True, "msg": f"✅ Berhasil menyalin {jml} file!"}
         except Exception as e: return {"ok": False, "msg": f"Gagal: {e}"}
         finally: os.chdir(cwd)
+    elif path == "/api/hapus_chid_duplikat":
+        rd = os.path.expanduser("~/post-dc") if os.path.isdir(os.path.expanduser("~/post-dc")) else os.path.dirname(os.path.abspath(__file__))
+        cp = os.path.join(rd, "config.json")
+        if not os.path.exists(cp):
+            return {"ok": False, "msg": "File config.json tidak ditemukan!"}
+        cfg = json.load(open(cp, encoding="utf-8"))
+        channels = cfg.get("channels", {})
+        seen_files = set()
+        dup_count = 0
+        orphan_count = 0
+        for cid in sorted(list(channels.keys())):
+            info = channels[cid]
+            rel_f = info.get("file", "") if isinstance(info, dict) else str(info)
+            full_fp = os.path.join(rd, rel_f) if rel_f else ""
+            if not rel_f or not os.path.exists(full_fp):
+                del channels[cid]
+                orphan_count += 1
+            elif rel_f in seen_files:
+                del channels[cid]
+                dup_count += 1
+            else:
+                seen_files.add(rel_f)
+        cfg["channels"] = channels
+        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+        parts = []
+        if dup_count > 0: parts.append(f"{dup_count} Channel ID ganda dihapus")
+        if orphan_count > 0: parts.append(f"{orphan_count} Channel ID file hilang dibersihkan")
+        return {"ok": True, "msg": "🧹 " + " & ".join(parts) + "!" if parts else f"✅ Semua {len(channels)} Channel ID sudah bersih & tidak ada yang ganda!"}
     elif path == "/api/bersih_duplikat":
         rd = os.path.expanduser("~/post-dc"); d = 0
         for r, _, fs in os.walk(rd):
