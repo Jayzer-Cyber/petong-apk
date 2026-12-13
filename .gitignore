@@ -1,1 +1,6 @@
 __pycache__/
+
+*.log
+*.bak*
+petong_crash.txt
+__pycache__/
