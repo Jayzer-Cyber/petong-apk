@@ -161,7 +161,7 @@ try:
                 k_prog = int(_BGS.get("kirim_prog", 0))
                 k_ket = str(_BGS.get("kirim_ket", ""))
                 k_ok = bool(_BGS.get("kirim_ok", True))
-                log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "jeda_sisa": jeda_sisa, "jeda_label": (_BGS.get("pesan_status") or jeda_lbl), "last_info": _BGS.get("last_info", ""), "kirim_prog": k_prog, "kirim_ket": k_ket, "kirim_ok": k_ok, "tokens": tk_badges, "items": items_l}
+                log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "jeda_sisa": jeda_sisa, "jeda_label": (_BGS.get("pesan_status") or jeda_lbl), "last_info": _BGS.get("last_info", ""), "kirim_prog": k_prog, "kirim_ket": k_ket, "kirim_ok": k_ok, "last_info": _BGS.get("last_info", ""), "tokens": tk_badges, "items": items_l}
             for fn_g in ("gagal.log", "error.log", "autopost.log"):
                 fp_g = os.path.join(rd, fn_g)
                 if os.path.exists(fp_g):
@@ -257,7 +257,7 @@ try:
                     aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else f"⏳ ({done_cnt}/{len(urut_2)}) Semua channel menunggu jeda..."
                 st_tk2 = _BGS.get("stats_token", {})
                 tk_badges = [{"tk": f"T#{k:02d}", "ok": v.get("ok", 0), "lmt": v.get("limit", 0), "mati": bool(v.get("invalid"))} for k, v in sorted(st_tk2.items())]
-                log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "tokens": tk_badges, "items": items_l}
+                log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "last_info": _BGS.get("last_info", ""), "tokens": tk_badges, "items": items_l}
             for fn_g in ("gagal.log", "error.log", "autopost.log"):
                 fp_g = os.path.join(rd, fn_g)
                 if os.path.exists(fp_g):
