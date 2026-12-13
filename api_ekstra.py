@@ -133,7 +133,16 @@ def proses_api_submenu(path, body_str):
                 if home_lama: os.environ["HOME"] = home_lama
                 os.chdir(cwd_lama)
                 if os.path.exists(os.path.join(sbx_pd, "config.json")):
-                    shutil.copy2(os.path.join(sbx_pd, "config.json"), os.path.join(rd_asli, "config.json"))
+                    _c_imp = json.load(open(os.path.join(sbx_pd, "config.json"), encoding="utf-8"))
+                    _ch_imp = {}
+                    for _k_i, _v_i in _c_imp.get("channels", {}).items():
+                        if isinstance(_v_i, dict):
+                            _fc = re.sub(r"^pesan/", "", str(_v_i.get("file", "")).replace("\\", "/"))
+                            _cid_i = _k_i.partition(":")[0]
+                            _v_i["file"] = _fc
+                            _ch_imp[f"{_cid_i}:{_fc}"] = _v_i
+                    _c_imp["channels"] = _ch_imp
+                    json.dump(_c_imp, open(os.path.join(rd_asli, "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
                 for base_src in (sbx_psn, sbx_pd):
                     if os.path.exists(base_src):
                         for it in os.listdir(base_src):
