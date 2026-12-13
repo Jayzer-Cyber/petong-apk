@@ -101,3 +101,17 @@
      serta nama item untuk melihat estimasi harga, world penjual,
      dan analisis jam ramai secara instan.
 ====================================================================
+
+====================================================================
+CARA MENDAPATKAN URL WEBHOOK DISCORD (UNTUK SNIPER & CATCHER)
+====================================================================
+1. Buka aplikasi Discord, lalu ketuk ikon (+) di bilah kiri untuk membuat
+   Server Pribadi (pilih "Create My Own" -> "For me and my friends").
+2. Masuk ke salah satu channel teks di server pribadi tersebut
+   (misalnya #general), lalu ketuk nama channel di bagian atas.
+3. Pilih "Settings" (ikon gerigi) -> "Integrations" -> "Webhooks".
+4. Ketuk "New Webhook", buka webhook yang baru dibuat, lalu ketuk
+   "Copy Webhook URL" (format: https://discord.com...).
+5. Tempel URL tersebut ke kolom Webhook pada menu Vend Sniper atau
+   Auto Catcher di aplikasi Petong DC, lalu tekan Simpan.
+====================================================================
