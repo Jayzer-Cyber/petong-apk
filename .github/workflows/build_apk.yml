@@ -38,12 +38,7 @@ jobs:
         run: python3 patch_buildozer.py
 
       - name: Build Android APK
-        run: python3 -c "import glob; [open(f, 'w').write(open(f).read().replace('<application', '<application android:usesCleartextTraffic="true"', 1)) for f in glob.glob('.buildozer/**/AndroidManifest*.xml', recursive=True) if 'usesCleartextTraffic' not in open(f).read()]" || true
-          buildozer -v android debug
-          if grep -rq "<application" .buildozer/android/platform/build-*/dists/*/AndroidManifest.xml 2>/dev/null && ! grep -rq "usesCleartextTraffic" .buildozer/android/platform/build-*/dists/*/AndroidManifest.xml 2>/dev/null; then
-            find .buildozer -name "AndroidManifest*.xml" -exec sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' {} +
-            buildozer -v android debug
-          fi
+        run: buildozer -v android debug
       - name: Upload File APK
         uses: actions/upload-artifact@v4
         with:
