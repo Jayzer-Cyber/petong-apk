@@ -189,9 +189,11 @@ def muat_konfigurasi():
     try:
         with open("config.json", "r", encoding="utf-8") as f:
             cfg_data = json.load(f)
-        with open("token.txt", "r", encoding="utf-8") as f:
+        tkn_file = "tokens.txt" if os.path.exists("tokens.txt") else "token.txt"
+        with open(tkn_file, "r", encoding="utf-8") as f:
             daftar_token = [line.strip() for line in f if line.strip()]
     except FileNotFoundError as e:
+        BG_STATE["last_error"] = f"File tidak ditemukan: {e.filename}"
         print(Fore.RED + f"[Error] File tidak ditemukan: {e.filename}")
         return None, None, None
     if not daftar_token:
@@ -214,28 +216,35 @@ def muat_konfigurasi():
                 continue
             if not srv_ihemo_on and ("iHemo" in fpath_chk or fpath_chk.startswith("02_")):
                 continue
-        raw_tk = info["token_ke"]
+        if not isinstance(info, dict):
+            continue
+        raw_tk = info.get("token_ke", 1)
         list_tk = raw_tk if isinstance(raw_tk, list) else [raw_tk]
-        list_tk = [x for x in list_tk if int(x) > 0]
+        list_tk = [int(x) for x in list_tk if str(x).strip().isdigit() and int(x) > 0]
         if not list_tk:
             continue
-        for _t in list_tk:
-            if not (1 <= int(_t) <= len(daftar_token)):
-                print(Fore.RED + f"[Error] Token #{_t} tidak tersedia di token.txt!")
-                return None, None, None
+        valid_tk = [t for t in list_tk if 1 <= t <= len(daftar_token)]
+        if not valid_tk:
+            continue
         if filter_tk:
-            list_tk = [int(t) for t in list_tk if int(t) in filter_tk]
-            if not list_tk:
+            valid_tk = [t for t in valid_tk if t in filter_tk]
+            if not valid_tk:
                 continue
-        no_token = int(list_tk[0])
+        no_token = int(valid_tk[0])
+        rel_f = info.get("file", "")
+        cand_f = [rel_f, os.path.join("pesan", rel_f)]
+        fp_pesan = next((p for p in cand_f if p and os.path.exists(p)), None)
+        if not fp_pesan:
+            continue
         try:
-            with open(os.path.join("pesan", info["file"]), "r", encoding="utf-8") as f:
-                isi = f.read().strip()
+            with open(fp_pesan, "r", encoding="utf-8") as f:
+                raw_lines = [ln for ln in f.read().splitlines() if not ln.strip().upper().startswith(("CHANNEL_ID=", "CID=", "JEDA=", "TOKEN="))]
+                isi = "\n".join(raw_lines).strip()
             if isi:
                 configs[ch_id] = {
-                    "real_cid": str(ch_id).partition(":")[0], "file_rel": info["file"], "nama_file": os.path.basename(info["file"]), "words": [isi],
-                    "token": daftar_token[no_token - 1], "nomor_token": no_token, "daftar_token_ch": [daftar_token[int(t)-1] for t in list_tk], "nomor_token_list": [int(t) for t in list_tk], "rotasi_idx": 0,
-                    "jeda_channel": info["jeda"],
+                    "real_cid": str(ch_id).partition(":")[0], "file_rel": rel_f, "nama_file": os.path.basename(rel_f), "words": [isi],
+                    "token": daftar_token[no_token - 1], "nomor_token": no_token, "daftar_token_ch": [daftar_token[int(t)-1] for t in valid_tk], "nomor_token_list": [int(t) for t in valid_tk], "rotasi_idx": 0,
+                    "jeda_channel": int(info.get("jeda", waktu_jeda) or waktu_jeda),
                     "waktu_kirim_berikutnya": info.get("waktu_berikutnya", 0),
                     "waktu_limit_dc": info.get("waktu_limit_dc", 0),
                     "slowmode_terakhir": info.get("slowmode_terakhir", 0),
@@ -245,8 +254,10 @@ def muat_konfigurasi():
         except FileNotFoundError:
             continue
     if not configs:
+        BG_STATE["last_error"] = "Tidak ada channel siap kirim (cek Channel ID, Token, & isi pesan)."
         print(Fore.RED + "[Error] Tidak ada channel valid yang siap dijalankan.")
         return None, None, None
+    BG_STATE["last_error"] = ""
     return waktu_jeda, aktif_hapus_lama, configs
 
 _LAST_SERVER_CHECK = 0

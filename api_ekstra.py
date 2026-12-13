@@ -631,7 +631,15 @@ def proses_api_ekstra_v2(path, body_str):
             BG_STATE["filter_token_autopost"] = [int(x.strip()) for x in tk_f.split(",") if x.strip().isdigit()] if tk_f else None
             if st_baru:
                 os.chdir(rd_a)
+                BG_STATE["last_error"] = ""
                 engine_autopost.mulai_background_autopost()
+                import time as _t_wait
+                _t_wait.sleep(0.35)
+                if not BG_STATE.get("aktif", False):
+                    err_m = BG_STATE.get("last_error") or "Tidak ada channel siap kirim (pastikan Token, Channel ID, dan Pesan sudah diisi)."
+                    cfg["autopost_aktif"] = False
+                    json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
+                    return {"ok": False, "aktif": False, "msg": f"⚠️ Gagal mulai: {err_m}"}
             else:
                 BG_STATE["stop_event"].set()
                 BG_STATE["aktif"] = False

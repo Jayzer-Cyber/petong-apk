@@ -166,7 +166,7 @@ try:
         except Exception:
             pass
         gagal_str = chr(10).join(gagal_list[-25:]) if gagal_list else "Tidak ada catatan gagal saat ini."
-        st.update({"ok": True, "jml_token": len(tkns), "jml_ch": ch_siap, "aktif": bool(cfg.get("autopost_aktif", False)), "logs": logs, "log_data": log_data, "gagal": gagal_str, "cfg": cfg, "tokens_raw": chr(10).join(tkns)})
+        st.update({"ok": True, "jml_token": len(tkns), "jml_ch": ch_siap, "aktif": bool(_BGS.get("aktif", False)), "logs": logs, "log_data": log_data, "gagal": gagal_str, "cfg": cfg, "tokens_raw": chr(10).join(tkns)})
         return st
 
     def _ambil_status_web_lama():
