@@ -61,6 +61,8 @@ def proses_api_submenu(path, body_str):
         try:
             isi_py = urllib.request.urlopen(urllib.request.Request(m_url.group(0), headers={"User-Agent": "Mozilla/5.0"}), context=ssl._create_unverified_context(), timeout=15).read().decode("utf-8", errors="ignore")
             rd_asli = globals()["_ambil_dir_kerja"]() if os.path.isdir(globals()["_ambil_dir_kerja"]()) else os.path.dirname(os.path.abspath(__file__))
+            _cp_awal = os.path.join(rd_asli, "config.json")
+            _jml_sebelum = len(json.load(open(_cp_awal, encoding="utf-8")).get("channels", {})) if os.path.exists(_cp_awal) else 0
             sbx = os.path.join(tempfile.gettempdir(), "vcr_sandbox")
             shutil.rmtree(sbx, ignore_errors=True)
             sbx_pd = os.path.join(sbx, "post-dc")
@@ -73,6 +75,12 @@ def proses_api_submenu(path, body_str):
                     shutil.copytree(sp, os.path.join(sbx_psn, it), dirs_exist_ok=True)
                 elif it in ("tokens.txt", "token.txt", "config.json") and os.path.isfile(sp):
                     shutil.copy2(sp, os.path.join(sbx_pd, it))
+            for _tf in ("tokens.txt", "token.txt"):
+                _tfp = os.path.join(rd_asli, _tf)
+                if os.path.isfile(_tfp) and os.path.getsize(_tfp) > 5:
+                    shutil.copy2(_tfp, os.path.join(sbx_pd, "tokens.txt"))
+                    shutil.copy2(_tfp, os.path.join(sbx_pd, "token.txt"))
+                    break
             cwd_lama = os.getcwd()
             home_lama = os.environ.get("HOME", "")
             os.environ["HOME"] = sbx
@@ -151,6 +159,9 @@ def proses_api_submenu(path, body_str):
                                         del _ch_s[_ok]
                                     _ch_s.setdefault(f"{_cid_v}:{_rel_f}", {"file": _rel_f, "jeda": 0, "token_ke": 1})
                 json.dump(_cfg_s, open(_cp_sync, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+                _jml_sesudah = len(_ch_s)
+                if _jml_sesudah <= _jml_sebelum and not any("berhasil" in h.lower() or "tersimpan" in h.lower() for h in hasil_gabung):
+                    return {"ok": False, "msg": "⚠️ Voucher sudah hangus (404) atau tidak ada Channel ID baru yang berhasil diambil!"}
             for it in os.listdir(sbx):
                 sp_it = os.path.join(sbx, it)
                 if os.path.isdir(sp_it):
