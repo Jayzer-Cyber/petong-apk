@@ -612,19 +612,19 @@ def proses_api_ekstra_v2(path, body_str):
         return {"ok": True, "msg": f"🧹 {d} file duplikat dibersihkan!"}
 
     elif path == "/api/toggle_autopost":
-        rd = globals()["_ambil_dir_kerja"](); cp = os.path.join(rd, "config.json")
-        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
-        st_baru = not bool(cfg.get("autopost_aktif", False))
-        cfg["autopost_aktif"] = st_baru
-        cfg["filter_server"] = str(data.get("server", "")).strip()
-        cfg["filter_token"] = str(data.get("tokens_filter", "")).strip()
-        json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
         try:
             import sys
             app_dir = os.path.dirname(os.path.abspath(__file__))
             if app_dir not in sys.path: sys.path.insert(0, app_dir)
             from bg_state import BG_STATE
             import engine_autopost
+            rd = globals()["_ambil_dir_kerja"](); cp = os.path.join(rd, "config.json")
+            cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+            st_baru = not bool(BG_STATE.get("aktif", False))
+            cfg["autopost_aktif"] = st_baru
+            cfg["filter_server"] = str(data.get("server", "")).strip()
+            cfg["filter_token"] = str(data.get("tokens_filter", "")).strip()
+            json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
             rd_a = globals()["_ambil_dir_kerja"]()
             srv_f = str(data.get("server", "")).strip()
             tk_f = str(data.get("tokens_filter", "")).strip()
