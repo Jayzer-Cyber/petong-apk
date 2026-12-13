@@ -63,14 +63,20 @@ def proses_api_submenu(path, body_str):
             rd_asli = globals()["_ambil_dir_kerja"]() if os.path.isdir(globals()["_ambil_dir_kerja"]()) else os.path.dirname(os.path.abspath(__file__))
             sbx = os.path.join(tempfile.gettempdir(), "vcr_sandbox")
             shutil.rmtree(sbx, ignore_errors=True)
-            os.makedirs(sbx, exist_ok=True)
+            sbx_pd = os.path.join(sbx, "post-dc")
+            sbx_psn = os.path.join(sbx_pd, "pesan")
+            os.makedirs(sbx_psn, exist_ok=True)
             for it in os.listdir(rd_asli):
-                if it.startswith(("01_", "02_")) or it in ("tokens.txt", "config.json"):
-                    sp, dp = os.path.join(rd_asli, it), os.path.join(sbx, it)
-                    if os.path.isdir(sp): shutil.copytree(sp, dp, dirs_exist_ok=True)
-                    else: shutil.copy2(sp, dp)
+                sp = os.path.join(rd_asli, it)
+                if it.startswith(("01_", "02_")) and os.path.isdir(sp):
+                    shutil.copytree(sp, os.path.join(sbx_pd, it), dirs_exist_ok=True)
+                    shutil.copytree(sp, os.path.join(sbx_psn, it), dirs_exist_ok=True)
+                elif it in ("tokens.txt", "token.txt", "config.json") and os.path.isfile(sp):
+                    shutil.copy2(sp, os.path.join(sbx_pd, it))
             cwd_lama = os.getcwd()
-            os.chdir(sbx)
+            home_lama = os.environ.get("HOME", "")
+            os.environ["HOME"] = sbx
+            os.chdir(sbx_pd)
             urutan = ["1", "2"] if pilihan_srv == "3" else [pilihan_srv]
             hasil_gabung = []
             old_in, old_ex, old_argv, _orig_urlopen = builtins.input, os._exit, list(sys.argv), urllib.request.urlopen
@@ -116,7 +122,16 @@ def proses_api_submenu(path, body_str):
             finally:
                 builtins.input, os._exit, urllib.request.urlopen = old_in, old_ex, old_urlopen
                 sys.argv[:] = old_argv
+                if home_lama: os.environ["HOME"] = home_lama
                 os.chdir(cwd_lama)
+                if os.path.exists(os.path.join(sbx_pd, "config.json")):
+                    shutil.copy2(os.path.join(sbx_pd, "config.json"), os.path.join(rd_asli, "config.json"))
+                for base_src in (sbx_psn, sbx_pd):
+                    if os.path.exists(base_src):
+                        for it in os.listdir(base_src):
+                            sp = os.path.join(base_src, it)
+                            if it.startswith(("01_", "02_")) and os.path.isdir(sp):
+                                shutil.copytree(sp, os.path.join(rd_asli, it), dirs_exist_ok=True)
             for it in os.listdir(sbx):
                 sp_it = os.path.join(sbx, it)
                 if os.path.isdir(sp_it):
