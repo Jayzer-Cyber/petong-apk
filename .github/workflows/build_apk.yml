@@ -41,6 +41,7 @@ jobs:
         run: |
           buildozer -v android debug
           find .buildozer -name "AndroidManifest*.xml" 2>/dev/null | xargs -r grep -L "usesCleartextTraffic" | xargs -r sed -i 's/<application/<application android:usesCleartextTraffic="true"/g'
+          buildozer -v android debug
 
 
       - name: Upload File APK

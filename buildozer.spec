@@ -1,4 +1,5 @@
 [app]
+android.manifest.application_arguments = android:usesCleartextTraffic="true"
 android.accept_sdk_license = True
 title = Petong DC
 package.name = petongdc
