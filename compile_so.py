@@ -56,5 +56,9 @@ def main():
         os.remove("patch_buildozer.py")
     print(f"🎉 Total {sukses} modul berhasil dikunci menjadi binary .so!")
 
+
+    for d_old in glob.glob(".buildozer/android/platform/build-*/dists"):
+        shutil.rmtree(d_old, ignore_errors=True)
+
 if __name__ == "__main__":
     main()
