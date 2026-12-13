@@ -191,7 +191,11 @@ def proses_api_submenu(path, body_str):
                 except Exception:
                     shutil.copy2(cfg_sbx, cfg_asli)
             shutil.rmtree(sbx, ignore_errors=True)
-            return {"ok": True, "msg": "\n\n".join(hasil_gabung) or "Voucher CHID berhasil diterapkan!"}
+            _tot_n = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("01_"))
+            _tot_i = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("02_"))
+            _tambah_cnt = max(0, len(_ch_s) - _jml_sebelum)
+            _info_jml = f"📊 Berhasil Impor: +{_tambah_cnt} ChID Baru\n✅ Total Terisi: {len(_ch_s)} (Nemo: {_tot_n} | iHemo: {_tot_i})"
+            return {"ok": True, "msg": _info_jml + "\n\n" + ("\n\n".join(hasil_gabung) or "Voucher CHID berhasil diterapkan!")}
         except Exception as e:
             return {"ok": False, "msg": f"Gagal memproses voucher: {e}"}
 
