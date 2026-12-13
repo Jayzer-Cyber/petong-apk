@@ -529,11 +529,11 @@ function tampilPopupModern(ok, judul, pesan){
   _pmResolve = null;
   m.style.display = 'flex';
 }
-function tanyaPopupModern(judul, pesan, teksOk){
+function tanyaPopupModern(judul, pesan, teksOk, ikon='🧹'){
   return new Promise(res => {
     let m = document.getElementById('petongModal');
     if(!m){ res(confirm(pesan)); return; }
-    document.getElementById('pmIcon').innerText = '🧹';
+    document.getElementById('pmIcon').innerText = ikon || '🧹';
     document.getElementById('pmTitle').innerText = judul;
     document.getElementById('pmTitle').style.color = '#fbbf24';
     document.getElementById('pmMsg').innerText = pesan;
@@ -610,9 +610,39 @@ async function simpanSniperCfg(){let r=await api('/api/simpan_sniper_cfg',{token
 async function muatRadarLog(){let el=document.getElementById('boxRadarLog');if(!el)return;let r=await api('/api/radar_log');if(r.ok){el.innerText=r.log;el.scrollTop=el.scrollHeight;}}
 async function simpanHB(){let r=await api('/api/simpan_hb',{min_p:document.getElementById('hbMinP').value,max_p:document.getElementById('hbMaxP').value,min_d:document.getElementById('hbMinD').value,max_d:document.getElementById('hbMaxD').value});alert(r.msg);}
 async function simpanAutofix(){let r=await api('/api/simpan_autofix',{max_baris:document.getElementById('fixMaxB').value,pemisah:document.getElementById('fixPem').value,simpan_file:document.getElementById('chkFixFile').checked});alert(r.msg);}
-async function setDefaultAman(){if(!confirm("Reset default aman?"))return;let r=await api('/api/default_aman');alert(r.msg);firstLoad=true;refresh();}
-async function toggleRun(){let lb=document.getElementById('logBox');if(lb)lb.innerText='⏳ Memproses Auto-Post...';let r=await api('/api/toggle_autopost',{server:document.getElementById('srvFilter').value,tokens_filter:document.getElementById('tkFilter').value});if(!r.ok){alert(r.msg||'Gagal menjalankan Auto-Post');if(lb)lb.innerText='❌ '+(r.msg||'Gagal');}else if(lb){lb.innerText=r.msg||'✅ Berhasil';}refresh();}
-async function resetJadwal(){if(!confirm('⚠️ Peringatan Keamanan Akun:\nReset jadwal akan menghapus sisa waktu tunggu semua channel sehingga siap dikirim ulang.\n\nGunakan hanya jika masa slowmode Discord sudah habis. Lanjutkan?'))return;let r=await api('/api/reset_jadwal');alert(r.msg);refresh();}
+async function setDefaultAman(){let ok=await tanyaPopupModern('Reset Default Aman', 'Terapkan setelan Prioritas Keamanan Akun (Delay 45d, Jeda Nemo +75m, Human Break 8-12 pesan)?', '🛡️ Terapkan Aman', '🛡️');if(!ok)return;let r=await api('/api/default_aman');tampilPopupModern(r.ok, 'Default Aman', r.msg);firstLoad=true;refresh();}
+async function toggleRun(){
+  let br=document.getElementById('btnRun');
+  let sedangJalan=br && br.classList.contains('btn-stop');
+  let srvEl=document.getElementById('srvFilter');
+  let srvNama=srvEl?srvEl.options[srvEl.selectedIndex].text:'Semua Server';
+  let tkVal=(document.getElementById('tkFilter')?.value||'').trim()||'Semua Token Aktif';
+  if(sedangJalan){
+    let okStop=await tanyaPopupModern('Hentikan Auto-Post?', 'Proses pengiriman pesan otomatis akan dihentikan sementara. Lanjutkan?', '⏹ Ya, Hentikan', '🛑');
+    if(!okStop)return;
+  }else{
+    let okStart=await tanyaPopupModern('Mulai Auto-Post?', 'Target Server: '+srvNama+'\nFilter Token: '+tkVal+'\n\nPastikan setelan keamanan akun sudah sesuai. Jalankan sekarang?', '▶ Ya, Mulai', '🚀');
+    if(!okStart)return;
+  }
+  let lb=document.getElementById('logBox');
+  if(lb)lb.innerText='⏳ Memproses Auto-Post...';
+  let r=await api('/api/toggle_autopost',{server:srvEl?srvEl.value:'',tokens_filter:document.getElementById('tkFilter')?.value||''});
+  if(!r.ok){
+    tampilPopupModern(false, 'Gagal Auto-Post', r.msg||'Gagal menjalankan Auto-Post');
+    if(lb)lb.innerText='❌ '+(r.msg||'Gagal');
+  }else{
+    tampilPopupModern(true, r.aktif?'Auto-Post Aktif':'Auto-Post Dihentikan', r.msg||'Berhasil');
+    if(lb)lb.innerText=r.msg||'✅ Berhasil';
+  }
+  refresh();
+}
+async function resetJadwal(){
+  let ok=await tanyaPopupModern('Peringatan Keamanan Akun', 'Reset jadwal akan menghapus sisa waktu tunggu semua channel sehingga siap dikirim ulang.\n\nGunakan hanya jika masa slowmode Discord sudah habis. Lanjutkan?', '⏱️ Ya, Reset Jadwal', '⏱️');
+  if(!ok)return;
+  let r=await api('/api/reset_jadwal');
+  tampilPopupModern(r.ok, 'Reset Jadwal', r.msg);
+  refresh();
+}
 async function togSrvPerm(s){let r=await api('/api/toggle_srv_permanen',{server:s});alert(r.msg);cekSaklarSrv();}
 async function cekSaklarSrv(){
   try{
