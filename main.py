@@ -10,6 +10,11 @@ try:
     from api_ekstra import proses_api_submenu, proses_api_ekstra_v2
 
     import shutil
+    import re as _re_kat
+    def _clean_kat(s):
+        s = _re_kat.sub(r"°[^\x00-\x7F]+テヲ", "• ", str(s))
+        return _re_kat.sub(r"[^\x20-\x7E•『』【】⚡🔥💎⭐🎯📌❌✅]+", "", s).strip()
+
     def _get_rd():
         t_dir = os.path.join(os.path.expanduser("~"), "post-dc")
         if os.path.exists(t_dir) and os.path.exists(os.path.join(t_dir, "config.json")):
@@ -36,6 +41,12 @@ try:
         if not os.path.exists(cfg_p):
             with open(cfg_p, "w", encoding="utf-8") as fc:
                 json.dump({"waktu_jeda": 15, "hapus_pesan_lama": False, "server_aktif_nemo": True, "server_aktif_ihemo": True, "auto_fix_format": True, "autofix_simpan_file": True, "channels": {}}, fc, indent=2)
+        for _r, _dirs, _ in os.walk(d_dir, topdown=False):
+            for _d in _dirs:
+                _nb = _clean_kat(_d)
+                if _nb and _nb != _d and not os.path.exists(os.path.join(_r, _nb)):
+                    try: os.rename(os.path.join(_r, _d), os.path.join(_r, _nb))
+                    except Exception: pass
         return d_dir
 
     PORT_LOKAL = 18999
