@@ -52,7 +52,7 @@ try:
     
     # === SISTEM OTA HOT-RELOAD PETONG DC ===
     import importlib, urllib.request
-    OTA_REPO_RAW = "https://githubusercontent.com"
+    OTA_REPO_RAW = "https://raw.githubusercontent.com/Jayzer-Cyber/Petong-dc-releases/main"
     OTA_VER_BAWAAN = "7.0.49"
 
     def _get_ota_dir():
