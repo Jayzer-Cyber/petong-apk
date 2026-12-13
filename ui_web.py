@@ -604,7 +604,7 @@ async function simpanHB(){let r=await api('/api/simpan_hb',{min_p:document.getEl
 async function simpanAutofix(){let r=await api('/api/simpan_autofix',{max_baris:document.getElementById('fixMaxB').value,pemisah:document.getElementById('fixPem').value,simpan_file:document.getElementById('chkFixFile').checked});alert(r.msg);}
 async function setDefaultAman(){if(!confirm("Reset default aman?"))return;let r=await api('/api/default_aman');alert(r.msg);firstLoad=true;refresh();}
 async function toggleRun(){let lb=document.getElementById('logBox');if(lb)lb.innerText='⏳ Memproses Auto-Post...';let r=await api('/api/toggle_autopost',{server:document.getElementById('srvFilter').value,tokens_filter:document.getElementById('tkFilter').value});if(!r.ok){alert(r.msg||'Gagal menjalankan Auto-Post');if(lb)lb.innerText='❌ '+(r.msg||'Gagal');}else if(lb){lb.innerText=r.msg||'✅ Berhasil';}refresh();}
-async function resetJadwal(){let r=await api('/api/reset_jadwal');alert(r.msg);}
+async function resetJadwal(){if(!confirm('⚠️ Peringatan Keamanan Akun:\nReset jadwal akan menghapus sisa waktu tunggu semua channel sehingga siap dikirim ulang.\n\nGunakan hanya jika masa slowmode Discord sudah habis. Lanjutkan?'))return;let r=await api('/api/reset_jadwal');alert(r.msg);refresh();}
 async function togSrvPerm(s){let r=await api('/api/toggle_srv_permanen',{server:s});alert(r.msg);cekSaklarSrv();}
 async function cekSaklarSrv(){
   try{
