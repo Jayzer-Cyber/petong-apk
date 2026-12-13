@@ -37,14 +37,12 @@ jobs:
       - name: Hard-patch Buildozer build-tools to 34.0.0
         run: python3 patch_buildozer.py
 
-      - name: Build Android APK
+      - name: Build Android APK (Protected Cython .so)
         run: |
           buildozer -v android debug
-          if ! grep -rq "usesCleartextTraffic" .buildozer/android/platform/build-*/dists/*/AndroidManifest.xml 2>/dev/null; then
-            echo "Menyuntikkan usesCleartextTraffic=true ke AndroidManifest..."
-            find .buildozer -name "AndroidManifest*.xml" -exec sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' {} +
-            buildozer -v android debug
-          fi
+          python3 compile_so.py
+          find .buildozer -name "AndroidManifest*.xml" -exec grep -L "usesCleartextTraffic" {} + | xargs -r sed -i 's/<application/<application android:usesCleartextTraffic="true"/g'
+          buildozer -v android debug
       - name: Upload File APK
         uses: actions/upload-artifact@v4
         with:
