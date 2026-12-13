@@ -1,5 +1,5 @@
 # PROJECT CONTEXT: PETONG AUTO-POST DISCORD (MULTI-TOKEN EDITION)
-Terakhir diperbarui: 13-12-2026 17:13 WIB
+Terakhir diperbarui: 13-12-2026 17:23 WIB
 
 ## 1. Struktur Direktori Utama
 - `~/post-dc/`          : Direktori aplikasi aktif Termux (v7.0.49, Mode Owner Unlimited).
@@ -19,5 +19,6 @@ Terakhir diperbarui: 13-12-2026 17:13 WIB
 - **Live Log Real-Time, Hitung Mundur Jeda & Auto-Scroll (`engine_autopost.py`, `main.py`, `ui_web.py` — commit `b0163a1`)**:
   - Menampilkan progres pengiriman dan hitung mundur jeda per detik (`BG_STATE["jeda_selesai"]` & `jeda_label`) di kotak terminal `#logBox`.
   - Menambahkan auto-scroll pintar: gulir otomatis ke baris channel yang sedang mengirim (`🚀 Mengirim...`) saat proses kirim aktif, dan otomatis gulir ke paling bawah saat menunggu jeda.
-- **Profil Setingan Default Aman Prioritas Keamanan Akun (`api_ekstra.py`, `menu.py` — commit `34a0a24`)**:
-  - Memperbarui tombol **Reset ke Setingan Default Aman** agar dioptimalkan untuk keamanan 1 akun tunggal: `waktu_jeda` 45 detik, jeda ekstra server Nemo (`01_`) sebesar `4500` detik (+75 menit, total ~90 menit setara iHemo 2 jam), `human_break` setiap 8–12 pesan selama 3–5 menit, serta mengaktifkan `auto_jitter`, `auto_variasi_pesan`, `smart_clean`, dan `auto_fix_format`.
+- **Profil Setingan Default Aman & Konfirmasi Reset Jadwal (`api_ekstra.py`, `menu.py`, `ui_web.py` — commit `34a0a24`)**:
+  - Memperbarui tombol **Reset ke Setingan Default Aman** untuk keamanan 1 akun tunggal: `waktu_jeda` 45 detik, jeda ekstra server Nemo (`01_`) sebesar `4500` detik (+75 menit, total ~90 menit setara iHemo 2 jam), `human_break` setiap 8–12 pesan selama 3–5 menit, serta mengaktifkan `auto_jitter`, `auto_variasi_pesan`, `smart_clean`, dan `auto_fix_format`.
+  - Menambahkan dialog konfirmasi peringatan keamanan pada tombol **⏱️ Reset Jadwal** di `ui_web.py` agar tidak terpencet tidak sengaja.
