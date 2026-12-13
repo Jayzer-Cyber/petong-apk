@@ -620,7 +620,8 @@ def proses_api_ekstra_v2(path, body_str):
         cfg["filter_token"] = str(data.get("tokens_filter", "")).strip()
         json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
         try:
-            from main import _ambil_dir_kerja
+            app_dir = os.path.dirname(os.path.abspath(__file__))
+            if app_dir not in sys.path: sys.path.insert(0, app_dir)
             from bg_state import BG_STATE
             import engine_autopost
             rd_a = globals()["_ambil_dir_kerja"]()
