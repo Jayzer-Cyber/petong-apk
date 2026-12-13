@@ -98,11 +98,15 @@ def proses_api_submenu(path, body_str):
 
                     out_buf = io.StringIO()
                     builtins.input = lambda prompt="", k=srv_kode: k
+                    _orig_dunder_stdout = sys.__stdout__
+                    sys.__stdout__ = out_buf
                     try:
                         with contextlib.redirect_stdout(out_buf):
                             exec(isi_py, {"__name__": "__main__"})
                     except SystemExit:
                         pass
+                    finally:
+                        sys.__stdout__ = _orig_dunder_stdout
                     teks = re.sub(r'\x1b\[[0-9;]*m', '', out_buf.getvalue()).strip()
                     baris = [x.strip() for x in teks.splitlines() if x.strip() and not any(c in x for c in "═╔╚║")]
                     if tahan_burn:
