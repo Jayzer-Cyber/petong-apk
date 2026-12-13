@@ -347,7 +347,13 @@ async function refresh(){
         let rows=ld.items.map(it=>{
           let nm=(it.nama||'').slice(0,17).padEnd(17,' ');
           let isP=it.st==='proses';
-          let stHtml=isP?'<span style="color:#fbbf24;font-weight:bold">🚀 Mengirim...</span>':(it.st==='gagal'?'<span style="color:#f87171">✖ Gagal</span>':(it.sisa>0?`<span style="color:#fbbf24">⏳ ${fmtT(it.sisa)}</span>`:`<span style="color:#38bdf8">✔ Siap</span>`));
+          let stHtml='';
+          if(isP){stHtml='<span style="color:#fbbf24;font-weight:bold">🚀 Mengirim...</span>';}
+          else if(it.st==='gagal'){stHtml=`<span style="color:#f87171">✖ Gagal${it.sisa>0?' • ⏳ '+fmtT(it.sisa):''}</span>`;}
+          else if(it.st==='limit'){stHtml=`<span style="color:#fb923c">⚠️ Limit${it.sisa>0?' • ⏳ '+fmtT(it.sisa):''}</span>`;}
+          else if(it.st==='sukses' && it.sisa>0){stHtml=`<span style="color:#34d399">✔ Sukses</span> <span style="color:#fbbf24">• ⏳ ${fmtT(it.sisa)}</span>`;}
+          else if(it.sisa>0){stHtml=`<span style="color:#fbbf24">⏳ Jeda ${fmtT(it.sisa)}</span>`;}
+          else{stHtml='<span style="color:#38bdf8">✔ Siap</span>';}
           return `<div class="${isP?'row-sending':''}" style="white-space:pre;font-family:monospace;font-size:11.5px;line-height:1.55;${isP?'background:rgba(251,191,36,.12);border-radius:4px;':''}"><span style="color:#60a5fa">[${it.tk}]</span> <span style="color:#e2e8f0">${nm}</span> <span style="color:#475569">|</span> ${stHtml}</div>`;
         }).join('');
         window._jedaEndTs=ld.jeda_sisa>0?(Date.now()+(ld.jeda_sisa*1000)):0;
