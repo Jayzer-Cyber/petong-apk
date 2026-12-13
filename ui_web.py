@@ -327,11 +327,19 @@ async function isiDropdownTokenAktif(){
   try{
     let r=await api('/api/info_tokens');
     let aktif=(r.items||[]).filter(x=>x.aktif);
-    let opts=aktif.map(x=>`<option value="${parseInt(x.no,10)}">[#${x.no}] ${x.ket.replace('AKTIF ','')}</option>`).join('');
-    if(!opts) opts='<option value="0">-- Belum Ada Token Aktif --</option>';
-    document.querySelectorAll('.sel-tk-aktif').forEach(el=>{let cur=el.value;el.innerHTML=opts;if(cur)el.value=cur;});
+    let bebasAuto=aktif.filter(x=>!x.dipakai_sniper);
+    let optsAuto=bebasAuto.map(x=>`<option value="${parseInt(x.no,10)}">[#${x.no}] ${x.ket.replace('AKTIF ','')}</option>`).join('');
+    if(!optsAuto) optsAuto='<option value="0">-- Semua Token Dipakai Sniper / Kosong --</option>';
+    document.querySelectorAll('.sel-tk-aktif').forEach(el=>{let cur=el.value;el.innerHTML=optsAuto;if(cur && Array.from(el.options).some(o=>o.value===cur))el.value=cur;});
     let sn=document.getElementById('snToken');
-    if(sn){let curSn=sn.value;sn.innerHTML='<option value="-">[-] Lepas / Kosongkan Token</option><option value="0">[0] Rotasi Token Bebas</option>'+opts;if(curSn)sn.value=curSn;}
+    if(sn){
+      let curSn=sn.value;
+      let bebasSniper=aktif.filter(x=>!x.dipakai_autopost);
+      let optsSn=bebasSniper.map(x=>`<option value="${parseInt(x.no,10)}">[#${x.no}] ${x.ket.replace('AKTIF ','')}</option>`).join('');
+      sn.innerHTML='<option value="-">[-] Lepas / Kosongkan Token</option><option value="0">[0] Rotasi Token Bebas</option>'+optsSn;
+      if(curSn && Array.from(sn.options).some(o=>o.value===curSn))sn.value=curSn;
+      else if(bebasSniper.length===0 && curSn && curSn!=='-' && curSn!=='0')sn.value='-';
+    }
   }catch(e){}
 }
 async function muatStatusToken(){let el=document.getElementById('listTokenStatus');if(!el)return;el.innerHTML='⏳ Mengecek...';let r=await api('/api/info_tokens');if(!r.items||!r.items.length){el.innerHTML='Belum ada token.';return;}el.innerHTML=r.items.map((x,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #1e293b"><div><span style="color:#38bdf8">[#${x.no}]</span> ${x.mask} <b style="color:${x.aktif?'#4ade80':'#f87171'}">${x.aktif?'✔':'✖'} ${x.ket}</b></div><button onclick="hapusTokenKe(${i+1})" style="background:#ef4444;color:#fff;border:none;border-radius:4px;padding:2px 7px;font-size:11px">🗑️</button></div>`).join('');}

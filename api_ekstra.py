@@ -430,7 +430,29 @@ def proses_api_ekstra_v2(path, body_str):
                 hasil.append({"no": f"{i:02d}", "mask": mask, "aktif": False, "ket": f"INVALID (HTTP {e.code})"})
             except Exception as ex:
                 hasil.append({"no": f"{i:02d}", "mask": mask, "aktif": False, "ket": f"ERROR ({type(ex).__name__})"})
-        return {"ok": True, "items": hasil}
+        cp = os.path.join(rd, "config.json")
+        cfg_t = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        tk_autopost = set()
+        for v_c in cfg_t.get("channels", {}).values():
+            if isinstance(v_c, dict):
+                rt = v_c.get("token_ke", [])
+                for x in (rt if isinstance(rt, list) else [rt]):
+                    if str(x).strip().isdigit() and int(x) > 0:
+                        tk_autopost.add(int(x))
+        try:
+            from bg_state import BG_STATE
+            for x in BG_STATE.get("token_dipakai_autopost", []):
+                if str(x).strip().isdigit() and int(x) > 0:
+                    tk_autopost.add(int(x))
+        except Exception:
+            pass
+        sn_raw = str(cfg_t.get("sniper_token", "-")).strip()
+        tk_sniper = int(sn_raw) if sn_raw.isdigit() and int(sn_raw) > 0 else 0
+        for it in hasil:
+            no_i = int(it["no"])
+            it["dipakai_autopost"] = no_i in tk_autopost
+            it["dipakai_sniper"] = (no_i == tk_sniper)
+        return {"ok": True, "items": hasil, "tk_autopost": sorted(list(tk_autopost)), "tk_sniper": tk_sniper}
 
     elif path == "/api/hapus_token_ke":
         rd = globals()["_ambil_dir_kerja"](); tp = os.path.join(rd, "tokens.txt")
