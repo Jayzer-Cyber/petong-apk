@@ -442,7 +442,7 @@ try:
                 res, h, k, mr = {}, 0, 0, 0
                 for fp in glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True):
                     rel = os.path.relpath(fp, rd).replace(chr(92), "/")
-                    if not (rel.startswith("01_") or rel.startswith("02_") or rel.startswith("pesan/01_") or rel.startswith("pesan/02_")): continue
+                    if not (rel.startswith("01_") or rel.startswith("02_")): continue
                     raw = open(fp, encoding="utf-8", errors="ignore").read()
                     cid, msg = map_cfg.get(rel, ""), []
                     for ln in raw.splitlines():
