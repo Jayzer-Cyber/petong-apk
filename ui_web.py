@@ -694,10 +694,10 @@ window._cekTemaNow=true;setInterval(()=>{window._cekTemaNow=true;},300000);setIn
 </script>
 
 <style>
-#ptSelOverlay{display:none;position:fixed;inset:0;background:rgba(2,6,23,.82);backdrop-filter:blur(4px);z-index:99998;align-items:flex-end;justify-content:center;padding:12px}
+#ptSelOverlay{display:none;position:fixed;inset:0;background:rgba(2,6,23,.82);backdrop-filter:blur(4px);z-index:99998;align-items:center;justify-content:center;padding:16px}
 #ptSelBox{width:100%;max-width:480px;max-height:76vh;background:linear-gradient(180deg,#1e293b,#0f172a);border:1px solid #334155;border-radius:18px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 45px rgba(0,0,0,.65);animation:ptSlideUp .18s ease}
 @keyframes ptSlideUp{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
-#ptSelHead{padding:12px 14px;border-bottom:1px solid #1e293b;display:flex;gap:8px;align-items:center}
+#ptSelHead{padding:12px 14px;border-bottom:1px solid #1e293b;display:flex;gap:8px;align-items:center;justify-content:flex-end}
 #ptSelSearch{flex:1;background:#020617;color:#f8fafc;border:1px solid #334155;border-radius:10px;padding:9px 12px;font-size:13px;outline:none}
 #ptSelClose{background:#334155;color:#f8fafc;border:none;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px}
 #ptSelList{overflow-y:auto;padding:6px 8px;display:flex;flex-direction:column;gap:5px}
@@ -723,7 +723,7 @@ function bukaPtSel(sel){
   sr.style.display = sel.options.length > 6 ? "block" : "none";
   renderPtSel("");
   ov.style.display = "flex";
-  if(sel.options.length > 6) setTimeout(()=>sr.focus(), 60);
+  
 }
 function tutupPtSel(){
   document.getElementById("ptSelOverlay").style.display = "none";
