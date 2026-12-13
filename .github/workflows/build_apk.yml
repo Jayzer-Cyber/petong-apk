@@ -51,11 +51,14 @@ jobs:
           path: bin/*.apk
 
       - name: Sinkronisasi File OTA ke Petong-dc-releases
-        if: env.HAS_PAT == 'true'
         env:
-          HAS_PAT: ${{ secrets.GH_PAT != '' }}
+          GH_PAT: ${{ secrets.GH_PAT }}
         run: |
-          git clone https://x-access-token:${{ secrets.GH_PAT }}@https://github.com rel_repo
+          if [ -z "$GH_PAT" ]; then
+            echo "GH_PAT kosong, melewati sinkronisasi OTA."
+            exit 0
+          fi
+          git clone "https://x-access-token:${GH_PAT}@https://github.com" rel_repo
           cp -f ota_version.json ui_web.py engine_autopost.py api_ekstra.py utils.py catcher.py vend_finder.py vend_sniper.py sniper_radar.py rel_repo/ 2>/dev/null || true
           cd rel_repo
           git config user.name "Jayzer-Cyber"
@@ -65,7 +68,8 @@ jobs:
           git push
 
       - name: Publish APK ke Releases (Petong-dc-releases)
-        if: secrets.GH_PAT != ''
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
         uses: softprops/action-gh-release@v2
         with:
           repository: Jayzer-Cyber/Petong-dc-releases
@@ -77,4 +81,3 @@ jobs:
             - Perbaikan tampilan full background tema musiman & kontrol pemutar video
           files: bin/*.apk
           token: ${{ secrets.GH_PAT }}
-
