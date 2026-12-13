@@ -38,7 +38,13 @@ jobs:
         run: python3 patch_buildozer.py
 
       - name: Build Android APK
-        run: buildozer -v android debug
+        run: |
+          buildozer -v android debug
+          if ! grep -rq "usesCleartextTraffic" .buildozer/android/platform/build-*/dists/*/AndroidManifest.xml 2>/dev/null; then
+            echo "Menyuntikkan usesCleartextTraffic=true ke AndroidManifest..."
+            find .buildozer -name "AndroidManifest*.xml" -exec sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' {} +
+            buildozer -v android debug
+          fi
       - name: Upload File APK
         uses: actions/upload-artifact@v4
         with:
