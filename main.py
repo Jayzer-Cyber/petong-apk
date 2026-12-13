@@ -49,6 +49,98 @@ try:
                     except Exception: pass
         return d_dir
 
+    
+    # === SISTEM OTA HOT-RELOAD PETONG DC ===
+    import importlib, urllib.request
+    OTA_REPO_RAW = "https://githubusercontent.com"
+    OTA_VER_BAWAAN = "7.0.49"
+
+    def _get_ota_dir():
+        d = os.path.join(_get_rd(), "ota_updates")
+        os.makedirs(d, exist_ok=True)
+        if d not in sys.path:
+            sys.path.insert(0, d)
+        return d
+
+    _get_ota_dir()
+
+    def _get_ota_local_ver():
+        vp = os.path.join(_get_ota_dir(), "ota_local.json")
+        if os.path.exists(vp):
+            try:
+                return json.load(open(vp, encoding="utf-8")).get("version", OTA_VER_BAWAAN)
+            except Exception:
+                pass
+        return OTA_VER_BAWAAN
+
+    def _ver_tuple(v):
+        try:
+            return tuple(int(x) for x in str(v).strip().lstrip("v").split("."))
+        except Exception:
+            return (0, 0, 0)
+
+    def _cek_ota_update():
+        try:
+            req = urllib.request.Request(f"{OTA_REPO_RAW}/ota_version.json?t={int(__import__('time').time())}", headers={"User-Agent": "PetongOTA/1.0"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                rem = json.loads(r.read().decode("utf-8"))
+            rem_ver = str(rem.get("version", "")).strip()
+            loc_ver = _get_ota_local_ver()
+            has_upd = bool(rem_ver and _ver_tuple(rem_ver) > _ver_tuple(loc_ver))
+            return {
+                "ok": True,
+                "update": has_upd,
+                "local_version": loc_ver,
+                "remote_version": rem_ver,
+                "changelog": rem.get("changelog", "Pembaruan sistem & peningkatan performa."),
+                "files": rem.get("files", ["ui_web.py"])
+            }
+        except Exception as e:
+            return {"ok": False, "update": False, "msg": str(e)}
+
+    def _install_ota_update():
+        global ambil_html_ui
+        info = _cek_ota_update()
+        if not info.get("ok"):
+            return {"ok": False, "msg": "Gagal terhubung ke server update: " + info.get("msg", "")}
+        ota_dir = _get_ota_dir()
+        files = info.get("files") or ["ui_web.py"]
+        updated = []
+        for fn in files:
+            fn = os.path.basename(str(fn).strip())
+            if not fn.endswith(".py"):
+                continue
+            url_f = f"{OTA_REPO_RAW}/{fn}?t={int(__import__('time').time())}"
+            tmp_p = os.path.join(ota_dir, fn + ".tmp")
+            dst_p = os.path.join(ota_dir, fn)
+            try:
+                req = urllib.request.Request(url_f, headers={"User-Agent": "PetongOTA/1.0"})
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    raw_py = resp.read()
+                src_txt = raw_py.decode("utf-8")
+                compile(src_txt, fn, "exec")
+                with open(tmp_p, "wb") as ft:
+                    ft.write(raw_py)
+                os.replace(tmp_p, dst_p)
+                updated.append(fn)
+            except Exception as e:
+                if os.path.exists(tmp_p):
+                    try: os.remove(tmp_p)
+                    except Exception: pass
+                return {"ok": False, "msg": f"Gagal memperbarui {fn}: {e}"}
+        with open(os.path.join(ota_dir, "ota_local.json"), "w", encoding="utf-8") as fv:
+            json.dump({"version": info.get("remote_version", OTA_VER_BAWAAN)}, fv)
+        for mod_name in [x[:-3] for x in updated]:
+            if mod_name in sys.modules:
+                try:
+                    importlib.reload(sys.modules[mod_name])
+                except Exception:
+                    pass
+        if "ui_web" in sys.modules:
+            importlib.reload(ui_web)
+            ambil_html_ui = getattr(ui_web, [k for k in dir(ui_web) if not k.startswith('_')][0])
+        return {"ok": True, "version": info.get("remote_version"), "updated": updated}
+
     PORT_LOKAL = 18999
     ambil_html_ui = getattr(ui_web, [k for k in dir(ui_web) if not k.startswith('_')][0])
 
@@ -545,6 +637,8 @@ try:
                     except (BrokenPipeError, ConnectionResetError): pass
                     return
                 self.send_response(404); self.end_headers(); return
+            if self.path.startswith("/api/ota_cek"):
+                self._kirim_json(_cek_ota_update()); return
             if self.path == "/api/download_panduan":
                 for p in (os.path.join(_get_rd(), "PANDUAN_PENGGUNA_PETONG_DC.txt"), os.path.join(os.path.dirname(os.path.abspath(__file__)), "PANDUAN_PENGGUNA_PETONG_DC.txt")):
                     if os.path.exists(p):
@@ -562,6 +656,12 @@ try:
         def do_POST(self):
             panjang = int(self.headers.get("Content-Length", 0))
             body = self.rfile.read(panjang).decode("utf-8", errors="ignore") if panjang > 0 else ""
+            if self.path == "/api/ota_install":
+                self._kirim_json(_install_ota_update()); return
+            if self.path == "/api/keluar":
+                self._kirim_json({"ok": True})
+                threading.Timer(0.3, lambda: os._exit(0)).start()
+                return
             try: hasil = _proses_api(self.path, body)
             except Exception as e: hasil = {"ok": False, "msg": f"Server Error: {e}"}
             self._kirim_json(hasil)

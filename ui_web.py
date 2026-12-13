@@ -965,4 +965,67 @@ document.addEventListener("mousedown", function(e){
   }
 }, true);
 </script>
+
+<div id="modalOta" style="display:none;position:fixed;inset:0;background:rgba(4,8,18,.88);backdrop-filter:blur(10px);z-index:10000;align-items:center;justify-content:center;padding:20px">
+  <div style="width:100%;max-width:380px;background:#111827;border:1px solid rgba(56,189,248,.45);border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.75);color:#f8fafc">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <span style="font-size:28px">🚀</span>
+      <div>
+        <div style="font-size:15px;font-weight:800;color:#38bdf8">Pembaruan Aplikasi Tersedia!</div>
+        <div id="otaVerInfo" style="font-size:12px;color:#fbbf24;font-weight:700">Versi Baru Terdeteksi</div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:#cbd5e1;margin-bottom:8px">Catatan Pembaruan:</div>
+    <pre id="otaChangelog" style="max-height:140px;font-size:11.5px;margin:0 0 14px;background:#090d16;border:1px solid #1e293b;color:#e2e8f0"></pre>
+    <div id="otaStatusTxt" style="font-size:12px;color:#34d399;font-weight:700;margin-bottom:10px;display:none">⏳ Mengunduh & memasang pembaruan...</div>
+    <div id="otaBtnRow" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button id="btnOtaKeluar" onclick="keluarAplikasiOta()" style="padding:11px;border-radius:11px;border:1px solid rgba(239,68,68,.4);background:rgba(239,68,68,.18);color:#fca5a5;font-weight:700;font-size:12.5px;cursor:pointer">🚪 Keluar Aplikasi</button>
+      <button id="btnOtaUpdate" onclick="mulaiUpdateOta()" style="padding:11px;border-radius:11px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:800;font-size:12.5px;cursor:pointer">🔄 Update Sekarang</button>
+    </div>
+  </div>
+</div>
+<script>
+async function cekOtaOtomatis(){
+  try{
+    let r=await fetch('/api/ota_cek');
+    let d=await r.json();
+    if(d && d.ok && d.update){
+      document.getElementById('otaVerInfo').innerText='v'+d.local_version+' ➔ v'+d.remote_version;
+      document.getElementById('otaChangelog').innerText=d.changelog||'Pembaruan sistem tersedia.';
+      document.getElementById('modalOta').style.display='flex';
+    }
+  }catch(e){}
+}
+async function mulaiUpdateOta(){
+  let st=document.getElementById('otaStatusTxt');
+  let bU=document.getElementById('btnOtaUpdate');
+  let bK=document.getElementById('btnOtaKeluar');
+  st.style.display='block';
+  st.style.color='#38bdf8';
+  st.innerText='⏳ Mengunduh pembaruan dari server...';
+  bU.disabled=true; bK.disabled=true; bU.style.opacity='0.6';
+  try{
+    let r=await fetch('/api/ota_install',{method:'POST',body:'{}'});
+    let d=await r.json();
+    if(d && d.ok){
+      st.style.color='#34d399';
+      st.innerText='✅ Berhasil update ke v'+d.version+'! Memuat ulang aplikasi...';
+      setTimeout(()=>location.reload(),1200);
+    }else{
+      st.style.color='#f87171';
+      st.innerText='❌ '+(d.msg||'Gagal mengunduh update.');
+      bU.disabled=false; bK.disabled=false; bU.style.opacity='1';
+    }
+  }catch(e){
+    st.style.color='#f87171';
+    st.innerText='❌ Koneksi terputus saat update.';
+    bU.disabled=false; bK.disabled=false; bU.style.opacity='1';
+  }
+}
+async function keluarAplikasiOta(){
+  try{ await fetch('/api/keluar',{method:'POST',body:'{}'}); }catch(e){}
+  document.body.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100vh;color:#94a3b8;font-family:sans-serif;text-align:center;padding:20px">Aplikasi ditutup. Silakan tekan tombol Home atau Back.</div>';
+}
+setTimeout(cekOtaOtomatis, 2500);
+</script>
 </body></html>"""

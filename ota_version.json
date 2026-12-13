@@ -1,0 +1,14 @@
+{
+  "version": "7.0.50",
+  "changelog": "• Perbaikan full background tema musiman di semua tab\n• Tambahan kontrol pemutar video (play/pause, seekbar, volume)\n• Dukungan sistem Auto-Update OTA langsung dari dalam APK",
+  "files": [
+    "ui_web.py",
+    "engine_autopost.py",
+    "api_ekstra.py",
+    "utils.py",
+    "catcher.py",
+    "vend_finder.py",
+    "vend_sniper.py",
+    "sniper_radar.py"
+  ]
+}
