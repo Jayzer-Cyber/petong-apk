@@ -44,16 +44,16 @@ def cetak_baris(teks, panjang_asli=0):
 
 def terapkan_default_aman(cfg):
     defaults = {
-        "waktu_jeda": 30,
+        "waktu_jeda": 45,
         "auto_jitter": True,
         "auto_variasi_pesan": True,
         "hapus_pesan_lama": False,
         "smart_clean": True,
         "human_break_aktif": True,
-        "human_break_min_pesan": 10,
-        "human_break_max_pesan": 15,
-        "human_break_min_detik": 120,
-        "human_break_max_detik": 240,
+        "human_break_min_pesan": 8,
+        "human_break_max_pesan": 12,
+        "human_break_min_detik": 180,
+        "human_break_max_detik": 300,
         "autoreply_dm_aktif": False,
         "auto_fix_format": True,
         "autofix_max_baris": 9,

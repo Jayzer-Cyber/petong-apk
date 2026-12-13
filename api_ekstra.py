@@ -474,15 +474,33 @@ def proses_api_ekstra_v2(path, body_str):
         return {"ok": True, "msg": f"🩺 Valid: {len(valid)} | 🗑️ Dihapus (401): {len(mati)}"}
 
     elif path == "/api/default_aman":
-        from main import _ambil_dir_kerja
         cp = os.path.join(globals()["_ambil_dir_kerja"](), "config.json")
         cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
-        cfg.update({"waktu_jeda": 35, "smart_clean": True, "auto_variasi_pesan": True, "auto_jitter": True, "human_break_aktif": True, "hapus_pesan_lama": False, "auto_fix_format": True})
+        cfg.update({
+            "waktu_jeda": 45,
+            "smart_clean": True,
+            "auto_variasi_pesan": True,
+            "auto_jitter": True,
+            "human_break_aktif": True,
+            "human_break_min_pesan": 8,
+            "human_break_max_pesan": 12,
+            "human_break_min_detik": 180,
+            "human_break_max_detik": 300,
+            "hapus_pesan_lama": False,
+            "auto_fix_format": True,
+            "autofix_max_baris": 9,
+            "autofix_pemisah": "|",
+            "autofix_max_retry": 1
+        })
         for v_c in cfg.get("channels", {}).values():
             if isinstance(v_c, dict):
-                v_c["jeda"] = 0
+                f_rel = str(v_c.get("file", ""))
+                if f_rel.startswith("01_") or "nemo" in f_rel.lower():
+                    v_c["jeda"] = 4500
+                else:
+                    v_c["jeda"] = 0
         json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
-        return {"ok": True, "msg": "🛡️ Default Aman diterapkan (Delay Global 35d & Jeda Channel 0d/Auto Slowmode)!"}
+        return {"ok": True, "msg": "🛡️ Default Prioritas Keamanan Akun diterapkan! (Delay 45d, Jeda Nemo +75m / Total ~90m, iHemo Auto 2j, Human Break 8-12 pesan)"}
     elif path == "/api/simpan_guard":
         cp = os.path.join(globals()["_ambil_dir_kerja"](), "config.json")
         cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
