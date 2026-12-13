@@ -514,6 +514,7 @@ def _worker_autopost():
                                 cfg["waktu_kirim_berikutnya"] = 0
                                 simpan_jadwal_config(channel_configs)
                                 BG_STATE["last_info"] = f"⛔ Terakhir: {label} Terhapus Bot ({ket_verif})"; tampilkan_progress_kirim(100, f"TERHAPUS BOT ({ket_verif}) - DIHENTIKAN (ANTI-BAN)", Fore.RED)
+                                time.sleep(1.4)
                                 print("")
                                 _catat_log_gagal(ch_id, cfg, f"⛔ TERHAPUS BOT ({ket_verif}) -> Channel otomatis dihentikan (Anti-Ban). Perbaiki isi pesan!")
                                 hasil_notif = Fore.RED + f"[ANTI-BAN STOP] {label}: Dihapus bot ({ket_verif}). Channel dihentikan otomatis!"
@@ -531,6 +532,7 @@ def _worker_autopost():
                             cfg["percobaan_gagal"] = 0
                             simpan_jadwal_config(channel_configs)
                             BG_STATE["last_info"] = f"⚠️ Terakhir: {label} Kena Slowmode DC ({format_waktu(int(sisa) + 3)})"; BG_STATE["jeda_label"] = f"Slowmode Discord ({format_waktu(int(sisa) + 3)})"; tampilkan_progress_kirim(100, f"LIMIT DC (Tunggu Slowmode {format_waktu(int(sisa) + 3)})", Fore.YELLOW)
+                            time.sleep(1.4)
                             print("")
                             hasil_notif = Fore.YELLOW + f"[LIMIT DC] {label} Tertahan slowmode! Ulang dalam {format_waktu(total_429)}."
                         else:
@@ -538,6 +540,7 @@ def _worker_autopost():
                             cfg["percobaan_gagal"] += 1
                             simpan_jadwal_config(channel_configs)
                             tampilkan_progress_kirim(100, f"GAGAL LIMIT 429 (Slowmode {int(sisa)}d)", Fore.RED)
+                            time.sleep(1.4)
                             print("")
                             _catat_log_gagal(ch_id, cfg, f"LIMIT 429 Slowmode ({int(sisa)}d)")
                             hasil_notif = Fore.RED + f"[LIMIT 429] {label} Slowmode. Kembali dalam {int(sisa) + 3}d."
