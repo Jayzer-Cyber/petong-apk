@@ -475,6 +475,8 @@ def _worker_autopost():
                             tampilkan_banner()
                             cetak_daftar_status(channel_configs)
                             cetak_kotak_target(f"({idx + 1}/{len(siap_kirim)})", label, info_retry, cfg.get("real_cid", str(ch_id).partition(":")[0]), cfg["nomor_token"])
+                            BG_STATE["last_info"] = f"✅ Terakhir: {label} Sukses ({rincian})"
+                            BG_STATE["jeda_label"] = f"Jeda Channel ({rincian})"
                             tampilkan_progress_kirim(100, f"SUKSES! Total Jeda {format_waktu(total_jeda)} ({rincian})", Fore.GREEN)
                             time.sleep(0.6)
                             _esc = chr(27)
@@ -511,7 +513,7 @@ def _worker_autopost():
                                 cfg["waktu_limit_dc"] = 0
                                 cfg["waktu_kirim_berikutnya"] = 0
                                 simpan_jadwal_config(channel_configs)
-                                tampilkan_progress_kirim(100, f"TERHAPUS BOT ({ket_verif}) - DIHENTIKAN (ANTI-BAN)", Fore.RED)
+                                BG_STATE["last_info"] = f"⛔ Terakhir: {label} Terhapus Bot ({ket_verif})"; tampilkan_progress_kirim(100, f"TERHAPUS BOT ({ket_verif}) - DIHENTIKAN (ANTI-BAN)", Fore.RED)
                                 print("")
                                 _catat_log_gagal(ch_id, cfg, f"⛔ TERHAPUS BOT ({ket_verif}) -> Channel otomatis dihentikan (Anti-Ban). Perbaiki isi pesan!")
                                 hasil_notif = Fore.RED + f"[ANTI-BAN STOP] {label}: Dihapus bot ({ket_verif}). Channel dihentikan otomatis!"
@@ -528,7 +530,7 @@ def _worker_autopost():
                             cfg["status"] = "limit"
                             cfg["percobaan_gagal"] = 0
                             simpan_jadwal_config(channel_configs)
-                            tampilkan_progress_kirim(100, f"LIMIT DC (Tunggu Slowmode {format_waktu(int(sisa) + 3)})", Fore.YELLOW)
+                            BG_STATE["last_info"] = f"⚠️ Terakhir: {label} Kena Slowmode DC ({format_waktu(int(sisa) + 3)})"; BG_STATE["jeda_label"] = f"Slowmode Discord ({format_waktu(int(sisa) + 3)})"; tampilkan_progress_kirim(100, f"LIMIT DC (Tunggu Slowmode {format_waktu(int(sisa) + 3)})", Fore.YELLOW)
                             print("")
                             hasil_notif = Fore.YELLOW + f"[LIMIT DC] {label} Tertahan slowmode! Ulang dalam {format_waktu(total_429)}."
                         else:

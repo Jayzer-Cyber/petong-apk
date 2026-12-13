@@ -161,7 +161,7 @@ try:
                 k_prog = int(_BGS.get("kirim_prog", 0))
                 k_ket = str(_BGS.get("kirim_ket", ""))
                 k_ok = bool(_BGS.get("kirim_ok", True))
-                log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "jeda_sisa": jeda_sisa, "jeda_label": jeda_lbl, "kirim_prog": k_prog, "kirim_ket": k_ket, "kirim_ok": k_ok, "tokens": tk_badges, "items": items_l}
+                log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "jeda_sisa": jeda_sisa, "jeda_label": (_BGS.get("pesan_status") or jeda_lbl), "last_info": _BGS.get("last_info", ""), "kirim_prog": k_prog, "kirim_ket": k_ket, "kirim_ok": k_ok, "tokens": tk_badges, "items": items_l}
             for fn_g in ("gagal.log", "error.log", "autopost.log"):
                 fp_g = os.path.join(rd, fn_g)
                 if os.path.exists(fp_g):

@@ -358,7 +358,7 @@ async function refresh(){
         let kok=(ld.kirim_ok!==false);
         let barCol=kp>=100?(kok?'#10b981':'#ef4444'):'#38bdf8';
         let progHtml=(isSending && (kp>0 || kket))?`<div style="margin:6px 0 4px"><div style="display:flex;justify-content:space-between;font-size:10.5px;margin-bottom:3px"><span style="color:${barCol};font-weight:bold">${escH(kket||'Memproses...')}</span><span style="color:${barCol};font-weight:bold">${kp}%</span></div><div style="width:100%;height:6px;background:#1e293b;border-radius:99px;overflow:hidden"><div style="width:${Math.min(100,Math.max(0,kp))}%;height:100%;background:${barCol};transition:width .25s ease"></div></div></div>`:'';
-        let subKet=isSending?'🚀 Sedang memproses pengiriman...':(sisaNow>0?`⏳ ${window._jedaLbl} (${fmtT(sisaNow)})...`:'⏳ Menunggu jeda antar-channel...');
+        let lastInfoHtml=ld.last_info?`<div style="color:#34d399;margin-bottom:3px">${escH(ld.last_info)}</div>`:'';let subKet=lastInfoHtml+(isSending?'🚀 Sedang memproses pengiriman...':(sisaNow>0?`⏳ ${escH(window._jedaLbl)} (${fmtT(sisaNow)})...`:`⏳ ${escH(window._jedaLbl||'Menunggu jeda antar-channel')}...`));
         lb.innerHTML=`<div id="logScrollArea" style="max-height:195px;overflow-y:auto;padding-bottom:8px;border-bottom:1px solid #1e293b;margin-bottom:8px">${rows}</div><div style="font-family:monospace;font-size:11px;line-height:1.5;color:#cbd5e1">${ld.aktif_msg||''}${progHtml}<span id="logJedaStatus" style="color:#fbbf24">${subKet}</span></div>`;
         let sc=document.getElementById('logScrollArea');
         if(sc){
