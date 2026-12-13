@@ -312,7 +312,7 @@ async function isiDropdownTokenAktif(){
     let r=await api('/api/info_tokens');
     let aktif=(r.items||[]).filter(x=>x.aktif);
     let opts=aktif.map(x=>`<option value="${parseInt(x.no,10)}">[#${x.no}] ${x.ket.replace('AKTIF ','')}</option>`).join('');
-    if(!opts) opts='<option value="1">[#01] Token #1</option>';
+    if(!opts) opts='<option value="0">-- Belum Ada Token Aktif --</option>';
     document.querySelectorAll('.sel-tk-aktif').forEach(el=>{let cur=el.value;el.innerHTML=opts;if(cur)el.value=cur;});
     let sn=document.getElementById('snToken');
     if(sn){let curSn=sn.value;sn.innerHTML='<option value="-">[-] Lepas / Kosongkan Token</option><option value="0">[0] Rotasi Token Bebas</option>'+opts;if(curSn)sn.value=curSn;}
