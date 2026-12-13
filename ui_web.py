@@ -520,12 +520,21 @@ function tanyaPopupModern(judul, pesan, teksOk){
   });
 }
 async function imporChid(){
-  let vEl = document.getElementById('vchChid');
-  if(!vEl.value.trim()){ tampilPopupModern(false, 'Voucher Kosong', 'Silakan tempel link atau kode voucher CHID terlebih dahulu!'); return; }
-  tampilPopupModern(true, 'Memproses Voucher...', 'Sedang mengunduh dan menerapkan seluruh Channel ID, harap tunggu...');
-  let r = await api('/api/impor_chid',{voucher:vEl.value,server_pilihan:"3"});
-  if(r.ok){ vEl.value = ''; }
-  tampilPopupModern(r.ok, r.ok ? 'Impor CHID Berhasil!' : 'Impor CHID Gagal', r.msg);
+  let vEl = document.getElementById("vchChid");
+  if(!vEl.value.trim()){ tampilPopupModern(false, "Voucher Kosong", "Silakan tempel link atau kode voucher CHID terlebih dahulu!"); return; }
+  tampilPopupModern(true, "Memproses Voucher...", "Sedang mengunduh dan menerapkan seluruh Channel ID, harap tunggu...");
+  let pmIco = document.getElementById("pmIcon");
+  let pmOk = document.getElementById("pmOk");
+  let pmMod = document.getElementById("petongModal");
+  if(pmIco) pmIco.innerText = "⏳";
+  if(pmOk) pmOk.style.display = "none";
+  if(pmMod) pmMod.dataset.locked = "1";
+  let r = await api("/api/impor_chid",{voucher:vEl.value,server_pilihan:"3"});
+  if(pmOk) pmOk.style.display = "block";
+  if(pmMod) delete pmMod.dataset.locked;
+  let beneranOk = !!(r.ok && r.msg && !/gagal|⚠️|❌/i.test(r.msg));
+  if(beneranOk){ vEl.value = ""; }
+  tampilPopupModern(beneranOk, beneranOk ? "Impor CHID Berhasil!" : "Impor CHID Gagal", r.msg);
   refresh();
   segarkanPesan();
 }
