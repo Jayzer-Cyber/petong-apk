@@ -73,7 +73,11 @@ def proses_api_submenu(path, body_str):
             os.chdir(sbx)
             urutan = ["1", "2"] if pilihan_srv == "3" else [pilihan_srv]
             hasil_gabung = []
-            old_in, old_ex, old_argv, old_urlopen = builtins.input, os._exit, list(sys.argv), urllib.request.urlopen
+            old_in, old_ex, old_argv, _orig_urlopen = builtins.input, os._exit, list(sys.argv), urllib.request.urlopen
+            def old_urlopen(req, *a, **kw):
+                if "context" not in kw:
+                    kw["context"] = ssl._create_unverified_context()
+                return _orig_urlopen(req, *a, **kw)
             sys.argv[0] = os.path.join(tempfile.gettempdir(), "ot_chid_aman.py")
             os._exit = lambda code=0: (_ for _ in ()).throw(SystemExit(code))
             try:
@@ -104,7 +108,7 @@ def proses_api_submenu(path, body_str):
                     if tahan_burn:
                         baris = [x for x in baris if "hangus" not in x.lower()]
                     if baris:
-                        hasil_gabung.append(f"[Server {srv_kode}] " + " | ".join(baris[-2:]))
+                        hasil_gabung.append(f"[Server {srv_kode}] " + " | ".join(baris[-4:]))
             finally:
                 builtins.input, os._exit, urllib.request.urlopen = old_in, old_ex, old_urlopen
                 sys.argv[:] = old_argv
