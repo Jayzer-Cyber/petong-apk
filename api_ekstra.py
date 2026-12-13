@@ -114,7 +114,7 @@ def proses_api_submenu(path, body_str):
                     finally:
                         sys.__stdout__ = _orig_dunder_stdout
                     teks = re.sub(r'\x1b\[[0-9;]*m', '', out_buf.getvalue()).strip()
-                    baris = [x.strip() for x in teks.splitlines() if x.strip() and not any(c in x for c in "═╔╚║")]
+                    baris = [x.strip() for x in teks.splitlines() if x.strip() and not any(c in x for c in "═╔╚║╠╣─")]
                     if tahan_burn:
                         baris = [x for x in baris if "hangus" not in x.lower()]
                     if baris:
@@ -132,6 +132,25 @@ def proses_api_submenu(path, body_str):
                             sp = os.path.join(base_src, it)
                             if it.startswith(("01_", "02_")) and os.path.isdir(sp):
                                 shutil.copytree(sp, os.path.join(rd_asli, it), dirs_exist_ok=True)
+                _cp_sync = os.path.join(rd_asli, "config.json")
+                _cfg_s = json.load(open(_cp_sync, encoding="utf-8")) if os.path.exists(_cp_sync) else {"channels": {}}
+                _ch_s = _cfg_s.setdefault("channels", {})
+                for _r_s, _, _fs_s in os.walk(rd_asli):
+                    _rel_d = os.path.relpath(_r_s, rd_asli).replace("\\", "/")
+                    if not _rel_d.startswith(("01_", "02_")): continue
+                    for _fn_s in _fs_s:
+                        if not _fn_s.endswith(".txt"): continue
+                        _fp_s = os.path.join(_r_s, _fn_s)
+                        _rel_f = f"{_rel_d}/{_fn_s}"
+                        for _ln_s in open(_fp_s, encoding="utf-8", errors="ignore"):
+                            _st_s = _ln_s.strip()
+                            if _st_s.upper().startswith(("CHANNEL_ID=", "CID=")):
+                                _cid_v = _st_s.split("=", 1)[1].strip()
+                                if _cid_v.isdigit():
+                                    for _ok in [k for k, v in _ch_s.items() if v.get("file") == _rel_f and k != f"{_cid_v}:{_rel_f}"]:
+                                        del _ch_s[_ok]
+                                    _ch_s.setdefault(f"{_cid_v}:{_rel_f}", {"file": _rel_f, "jeda": 0, "token_ke": 1})
+                json.dump(_cfg_s, open(_cp_sync, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
             for it in os.listdir(sbx):
                 sp_it = os.path.join(sbx, it)
                 if os.path.isdir(sp_it):
