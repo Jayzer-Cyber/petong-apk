@@ -442,7 +442,7 @@ def proses_api_ekstra_v2(path, body_str):
             return {"ok": True, "msg": f"🗑️ Token #{idx+1:02d} berhasil dihapus!"}
         return {"ok": False, "msg": "Nomor token tidak valid."}
     elif path == "/api/simpan_token":
-        from main import _ambil_dir_kerja
+        _ambil_dir_kerja = globals().get('_ambil_dir_kerja') or (lambda: os.getcwd())
         from bg_state import BG_STATE
         rd = globals()["_ambil_dir_kerja"](); os.makedirs(rd, exist_ok=True)
         tkns = [x.strip() for x in str(data.get("tokens", "")).splitlines() if x.strip()]
@@ -667,7 +667,7 @@ def proses_api_ekstra_v2(path, body_str):
         return {"ok": True, "aktif": st_baru, "msg": "▶ Auto-Post DIAKTIFKAN!" if st_baru else "⏹ Auto-Post DIHENTIKAN!"}
 
     elif path == "/api/reset_jadwal":
-        from main import _ambil_dir_kerja
+        _ambil_dir_kerja = globals().get('_ambil_dir_kerja') or (lambda: os.getcwd())
         cp = os.path.join(globals()["_ambil_dir_kerja"](), "config.json")
         if os.path.exists(cp):
             c_r = json.load(open(cp, encoding="utf-8"))
@@ -771,7 +771,7 @@ def proses_api_ekstra_v2(path, body_str):
         return {"ok": False, "msg": "Key tidak valid"}
 
     elif path == "/api/vf_riwayat":
-        from main import _ambil_dir_kerja
+        _ambil_dir_kerja = globals().get('_ambil_dir_kerja') or (lambda: os.getcwd())
         rd = globals()["_ambil_dir_kerja"](); cwd = os.getcwd()
         if os.path.exists(rd): os.chdir(rd)
         try:
@@ -784,7 +784,7 @@ def proses_api_ekstra_v2(path, body_str):
         finally: os.chdir(cwd)
 
     elif path == "/api/vf_hapus_riwayat":
-        from main import _ambil_dir_kerja
+        _ambil_dir_kerja = globals().get('_ambil_dir_kerja') or (lambda: os.getcwd())
         rd = globals()["_ambil_dir_kerja"](); kw_del = str(data.get("item", "")).strip()
         cwd = os.getcwd()
         if os.path.exists(rd): os.chdir(rd)
@@ -800,7 +800,7 @@ def proses_api_ekstra_v2(path, body_str):
         finally: os.chdir(cwd)
 
     elif path == "/api/vend_finder_full":
-        from main import _ambil_dir_kerja
+        _ambil_dir_kerja = globals().get('_ambil_dir_kerja') or (lambda: os.getcwd())
         rd = globals()["_ambil_dir_kerja"](); kw = str(data.get("item", "")).strip()
         mode_cari = str(data.get("mode", "SELL")).upper()
         srv_f = str(data.get("server", "")).strip()
