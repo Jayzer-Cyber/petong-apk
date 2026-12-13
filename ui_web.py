@@ -167,6 +167,86 @@ a[href*="download_panduan"] button {
 </style><style>html,body{max-width:100vw!important;overflow-x:hidden!important}#temaVideoWrap,#temaVideoInner{max-width:100%!important;width:100%!important;overflow:hidden!important;box-sizing:border-box!important}#temaVideoInner video,#temaVideoInner img{max-width:100%!important;width:100%!important;height:auto!important;max-height:220px!important;object-fit:cover!important;display:block!important;box-sizing:border-box!important}</style><style>
 html, body { min-height: 100vh !important; height: auto !important; background-attachment: fixed !important; background-size: cover !important; }
 </style>
+
+<style id="patchUiFix">
+/* 1. Background Full Layar Permanen di Semua Tab & Saat Scroll */
+html {
+  min-height: 100% !important;
+  background: #12080c !important;
+}
+body {
+  min-height: 100vh !important;
+  background: transparent !important;
+  position: relative !important;
+}
+body:not(.theme-natal):not(.theme-lebaran) {
+  background: #0d1321 !important;
+}
+body.theme-natal::before {
+  content: "" !important;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background-color: #12080c !important;
+  background-image:
+    radial-gradient(circle at 88% 8%, rgba(220, 38, 38, 0.28), transparent 48%),
+    radial-gradient(circle at 12% 92%, rgba(21, 128, 61, 0.32), transparent 55%) !important;
+}
+body.theme-lebaran::before {
+  content: "" !important;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background-color: #061712 !important;
+}
+.hdr, #layarUtama, #layarLisensi {
+  position: relative !important;
+  z-index: 2 !important;
+}
+
+/* 2. Posisi Video Pas di Tengah antara Tombol Atas & Tombol Download Panduan */
+#layarUtama {
+  min-height: calc(100vh - 54px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+#m0.sub.act {
+  flex: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding-bottom: 156px !important;
+}
+#m0 > .card {
+  flex: 1 !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  grid-auto-rows: max-content !important;
+  gap: 12px !important;
+  margin-bottom: 0 !important;
+}
+#m0 > .card:has(#temaVideoWrap[style*="block"]) {
+  grid-template-rows: auto auto auto 1fr !important;
+}
+#temaVideoWrap {
+  grid-column: 1 / -1 !important;
+  align-self: center !important;
+  margin: 0 !important;
+  position: relative !important;
+  z-index: 20 !important;
+}
+#vidTema {
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+}
+</style>
 </head><body>
 <div class="hdr"><b>⚡ PETONG DC v7.0.49</b><span class="badge" id="sewaBadge">Memuat...</span></div>
 <div id="layarLoading" style="position:fixed;inset:0;background:#080d18;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center">
@@ -272,7 +352,7 @@ function applyVideoTema(v){
     }else if(/\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(v)){
       inner.innerHTML=`<img src="/api/tema_video?v=${encodeURIComponent(v)}" style="width:100%;height:205px;aspect-ratio:16/9;object-fit:cover;border-radius:11px;display:block;background:#000">`;
     }else{
-      inner.innerHTML=`<video id="vidTema" src="/api/tema_video?v=${encodeURIComponent(v)}" autoplay loop muted playsinline onseeking="if(this.currentTime>0.5)this.dataset.targetSeek=this.currentTime;" onplay="if(this.dataset.targetSeek){let t=parseFloat(this.dataset.targetSeek);this.dataset.targetSeek=\"\";if(Math.abs(this.currentTime-t)>1.5)this.currentTime=t;}if(!this.muted&&this.volume>0&&window._pauseBgmForVid)window._pauseBgmForVid();" onvolumechange="if(!this.muted&&this.volume>0){if(window._pauseBgmForVid)window._pauseBgmForVid();}else{if(window._resumeBgmFromVid)window._resumeBgmFromVid();}" onclick="if(this.muted){this.muted=false;this.volume=1;}" style="width:100%;height:205px;aspect-ratio:16/9;object-fit:cover;border-radius:11px;display:block;background:#000"></video>`;
+      inner.innerHTML=`<video id="vidTema" src="/api/tema_video?v=${encodeURIComponent(v)}" controls autoplay loop muted playsinline onseeking="if(this.currentTime>0.5)this.dataset.targetSeek=this.currentTime;" onplay="if(this.dataset.targetSeek){let t=parseFloat(this.dataset.targetSeek);this.dataset.targetSeek=\"\";if(Math.abs(this.currentTime-t)>1.5)this.currentTime=t;}if(!this.muted&&this.volume>0&&window._pauseBgmForVid)window._pauseBgmForVid();" onvolumechange="if(!this.muted&&this.volume>0){if(window._pauseBgmForVid)window._pauseBgmForVid();}else{if(window._resumeBgmFromVid)window._resumeBgmFromVid();}" onclick="if(this.muted){this.muted=false;this.volume=1;}" style="width:100%;height:205px;aspect-ratio:16/9;object-fit:cover;border-radius:11px;display:block;background:#000"></video>`;
     }
   }
   let _showV=(!window._activeTab||window._activeTab==='post');
