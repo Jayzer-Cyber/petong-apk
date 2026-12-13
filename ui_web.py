@@ -289,10 +289,45 @@ function applyTema(t,bg){t=(t||'default').toLowerCase();if(_curTema!==t){_curTem
 async function api(p, d={}){let r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); return await r.json();}
 function bukaSub(id){document.querySelectorAll('.sub').forEach(s=>s.classList.remove('act'));document.getElementById(id).classList.add('act');if(id==='m1'){cekSaklarSrv();}if(id==='m2'){isiDropdownTokenAktif();muatStatusToken();muatPemetaan();if(!_allFiles.length)muatDaftarFile().then(isiKatMassal);else isiKatMassal();}if(id==='m3'){isiDropdownTokenAktif();isiDropdownTokenAktif();muatDaftarFile();setTimeout(segarkanPesan,300);}if(id==='m9'){muatRiwayatVF();}if(id==='m12'){isiDropdownTokenAktif();muatSniper();muatRadarLog();}}
 function setBadge(id, on){let el=document.getElementById(id);if(!el)return;el.innerText=on?'ON':'OFF';el.className='m-st '+(on?'st-on':'st-off');}
+window._ldProg = window._ldProg || 0;
+window._ldTry = window._ldTry || 0;
+function setLdUi(pct, step, hint, showBtn=false){
+  let p = Math.min(100, Math.max(window._ldProg, pct));
+  window._ldProg = p;
+  let elP = document.getElementById('ldPct'), elB = document.getElementById('ldBar'), elS = document.getElementById('ldStep'), elH = document.getElementById('ldHint'), elBtn = document.getElementById('ldRetryBtn');
+  if(elP) elP.innerText = p + '%';
+  if(elB) elB.style.width = p + '%';
+  if(elS && step) elS.innerText = step;
+  if(elH && hint !== undefined) elH.innerText = hint;
+  if(elBtn && showBtn) elBtn.style.display = 'inline-block';
+}
 async function refresh(){
+  let ldScr = document.getElementById('layarLoading');
+  let ldAktif = ldScr && ldScr.style.display !== 'none' && !window._ldForcePass;
+  if(ldAktif){
+    window._ldTry++;
+    if(window._ldTry === 1) setLdUi(25, 'Menghubungkan ke server lokal...', 'Meminta data status & konfigurasi awal...');
+    else if(window._ldTry <= 3) setLdUi(45, 'Memeriksa lisensi & server...', 'Sinkronisasi data promo / lisensi sedang berjalan...');
+    else setLdUi(65, 'Menunggu respons server...', 'Koneksi agak lambat atau data belum siap. Anda bisa menunggu atau ketuk tombol di bawah.', true);
+  }
   try{
-    let s=await api('/api/status'); gagalText=s.gagal||"";
-    if(s.lis_status!=="OK"){document.getElementById('layarLisensi').style.display='block';document.getElementById('layarUtama').style.display='none';document.getElementById('sewaBadge').innerText=s.lis_status;document.getElementById('lisInfo').innerText=s.lis_msg;document.getElementById('devIdBox').value=s.dev_id;document.getElementById('adminInfo').innerText="Admin: "+s.admin;return;}
+    let s=await api('/api/status');
+    if(!s || typeof s !== 'object'){
+      if(ldAktif) setLdUi(50, 'Data status kosong', 'Server merespons tanpa data JSON. Mencoba ulang otomatis...', window._ldTry >= 3);
+      setTimeout(refresh, 500);
+      return;
+    }
+    if(!s.lis_status){
+      if(ldAktif) setLdUi(70, 'Menunggu status lisensi...', 'Data lisensi belum terbaca (' + (s.msg || 'inisialisasi') + '). Mencoba ulang...', window._ldTry >= 3);
+      setTimeout(refresh, 500);
+      return;
+    }
+    if(ldAktif){
+      setLdUi(100, 'Selesai! Membuka aplikasi...', 'Semua data berhasil dimuat.');
+      setTimeout(()=>{ if(ldScr) ldScr.style.display='none'; }, 260);
+    }
+    gagalText=s.gagal||"";
+    if(s.lis_status!=="OK"){document.getElementById('layarLisensi').style.display='block';document.getElementById('layarUtama').style.display='none';document.getElementById('sewaBadge').innerText=s.lis_status||'TERKUNCI';document.getElementById('lisInfo').innerText=s.lis_msg||'Silakan aktivasi lisensi terlebih dahulu.';document.getElementById('devIdBox').value=s.dev_id||'-';document.getElementById('adminInfo').innerText="Admin: "+(s.admin||'@petong');return;}
     document.getElementById('layarLisensi').style.display='none';document.getElementById('layarUtama').style.display='block';
     document.getElementById('sewaBadge').innerText=s.lis_msg.split(' ').slice(0,4).join(' ');
     document.getElementById('statTk').innerText=s.jml_token;document.getElementById('statCh').innerText=s.jml_ch;
