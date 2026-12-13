@@ -160,8 +160,8 @@ def proses_api_submenu(path, body_str):
                                     _ch_s.setdefault(f"{_cid_v}:{_rel_f}", {"file": _rel_f, "jeda": 0, "token_ke": 1})
                 json.dump(_cfg_s, open(_cp_sync, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
                 _jml_sesudah = len(_ch_s)
-                if _jml_sesudah <= _jml_sebelum and not any("berhasil" in h.lower() or "tersimpan" in h.lower() for h in hasil_gabung):
-                    return {"ok": False, "msg": "⚠️ Voucher sudah hangus (404) atau tidak ada Channel ID baru yang berhasil diambil!"}
+                if not hasil_gabung or any("gagal" in h.lower() or "⚠️" in h or "❌" in h for h in hasil_gabung):
+                    return {"ok": False, "msg": "\n".join(hasil_gabung) if hasil_gabung else "⚠️ Voucher sudah hangus (404) atau tidak dapat diakses!"}
             for it in os.listdir(sbx):
                 sp_it = os.path.join(sbx, it)
                 if os.path.isdir(sp_it):
