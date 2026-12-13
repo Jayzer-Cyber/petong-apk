@@ -354,7 +354,7 @@ async function refresh(){
           else if((it.st==='sukses'||it.last_st==='sukses') && it.sisa>0){stHtml=`<span style="color:#34d399">✔ Sukses</span> <span style="color:#fbbf24">• ⏳ ${fmtT(it.sisa)}</span>`;}
           else if(it.sisa>0){stHtml=`<span style="color:#fbbf24">⏳ Jeda ${fmtT(it.sisa)}</span>`;}
           else{stHtml='<span style="color:#38bdf8">✔ Siap</span>';}
-          return `<div class="${isP?'row-sending':''}" style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-family:monospace;font-size:11px;line-height:1.55;padding:1px 2px;${isP?'background:rgba(251,191,36,.12);border-radius:4px;':''}"><div style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="color:#60a5fa">[${it.tk}]</span> <span style="color:#e2e8f0">${escH((it.nama||'').trim())}</span></div><div style="flex-shrink:0;white-space:nowrap">${stHtml}</div></div>`;
+          return `<div class="${isP?'row-sending':''}" style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-family:monospace;font-size:11px;line-height:1.55;padding:1px 2px;${isP?'background:rgba(251,191,36,.12);border-radius:4px;':''}"><div style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="color:#60a5fa">[${it.tk}]</span> <span style="color:${it.srv==='01_'?'#34d399':(it.srv==='02_'?'#c084fc':'#e2e8f0')}">${it.srv==='01_'?'🦖 ':(it.srv==='02_'?'🦉 ':'')}${escH((it.nama||'').trim())}</span></div><div style="flex-shrink:0;white-space:nowrap">${stHtml}</div></div>`;
         }).join('');
         window._jedaEndTs=ld.jeda_sisa>0?(Date.now()+(ld.jeda_sisa*1000)):0;
         window._jedaLbl=ld.jeda_label||'Menunggu jeda antar-channel';
@@ -369,7 +369,7 @@ async function refresh(){
         let _liNow=ld.last_info||window._lastInfoTxt||'';
         let lastInfoHtml=_liNow?`<div id="logLastInfo" style="color:#34d399;margin:3px 0;word-break:break-word">${escH(_liNow)}</div>`:'';
         let subKet=(isSending?'🚀 Sedang memproses pengiriman...':(sisaNow>0?`⏳ ${escH(window._jedaLbl)} (${fmtT(sisaNow)})...`:`⏳ ${escH(window._jedaLbl||'Menunggu jeda antar-channel')}...`));
-        lb.innerHTML=`<div id="logScrollArea" style="max-height:195px;overflow-y:auto;padding-bottom:8px;border-bottom:1px solid #1e293b;margin-bottom:8px">${rows}</div><div style="font-family:monospace;font-size:11px;line-height:1.5;color:#cbd5e1"><div style='white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>${ld.aktif_msg||''}</div>${progHtml}${lastInfoHtml}<div id="logJedaStatus" style="color:#fbbf24">${subKet}</div></div>`;
+        lb.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;padding-bottom:5px;margin-bottom:5px;border-bottom:1px dashed #334155"><span><b style="color:#34d399">● 🦖 Nemo</b> &nbsp; <b style="color:#c084fc">● 🦉 iHemo</b></span><span style="color:#94a3b8">${ld.done||0}/${ld.total||0} Jeda</span></div><div id="logScrollArea" style="max-height:195px;overflow-y:auto;padding-bottom:8px;border-bottom:1px solid #1e293b;margin-bottom:8px">${rows}</div><div style="font-family:monospace;font-size:11px;line-height:1.5;color:#cbd5e1"><div style='white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>${ld.aktif_msg||''}</div>${progHtml}${lastInfoHtml}<div id="logJedaStatus" style="color:#fbbf24">${subKet}</div></div>`;
         let sc=document.getElementById('logScrollArea');
         if(sc){
           if(isSending){
