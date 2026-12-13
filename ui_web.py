@@ -169,15 +169,17 @@ html, body { min-height: 100vh !important; height: auto !important; background-a
 </style>
 
 <style id="patchUiFix">
-/* 1. Background Full Layar Permanen di Semua Tab & Saat Scroll */
+/* 1. Background Full Layar Permanen Tanpa Terpotong */
 html {
-  min-height: 100% !important;
+  height: 100% !important;
   background: #12080c !important;
 }
 body {
-  min-height: 100vh !important;
+  min-height: 100dvh !important;
   background: transparent !important;
   position: relative !important;
+  margin: 0 !important;
+  padding-bottom: 0 !important;
 }
 body:not(.theme-natal):not(.theme-lebaran) {
   background: #0d1321 !important;
@@ -185,10 +187,7 @@ body:not(.theme-natal):not(.theme-lebaran) {
 body.theme-natal::before {
   content: "" !important;
   position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
+  inset: -60px !important;
   z-index: 0 !important;
   pointer-events: none !important;
   background-color: #12080c !important;
@@ -199,10 +198,7 @@ body.theme-natal::before {
 body.theme-lebaran::before {
   content: "" !important;
   position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
+  inset: -60px !important;
   z-index: 0 !important;
   pointer-events: none !important;
   background-color: #061712 !important;
@@ -212,9 +208,25 @@ body.theme-lebaran::before {
   z-index: 2 !important;
 }
 
-/* 2. Posisi Video Pas di Tengah antara Tombol Atas & Tombol Download Panduan */
+/* 2. Tinggi Layar Pas (Tanpa Scroll Berlebih) + Pull-to-Refresh Tetap Jalan */
+html.lock-scroll,
+html.lock-scroll body {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: auto !important;
+}
+html:not(.lock-scroll),
+html:not(.lock-scroll) body {
+  height: auto !important;
+  overflow-y: auto !important;
+  padding-bottom: 96px !important;
+}
+
+/* 3. Posisi Video Pas di Tengah Vertikal pada Tab Auto */
 #layarUtama {
-  min-height: calc(100vh - 54px) !important;
+  min-height: calc(100dvh - 52px) !important;
   display: flex !important;
   flex-direction: column !important;
 }
@@ -222,23 +234,29 @@ body.theme-lebaran::before {
   flex: 1 !important;
   display: flex !important;
   flex-direction: column !important;
-  padding-bottom: 156px !important;
+  padding-bottom: 118px !important;
 }
 #m0 > .card {
   flex: 1 !important;
-  display: grid !important;
-  grid-template-columns: 1fr 1fr !important;
-  grid-auto-rows: max-content !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-content: flex-start !important;
   gap: 12px !important;
   margin-bottom: 0 !important;
 }
-#m0 > .card:has(#temaVideoWrap[style*="block"]) {
-  grid-template-rows: auto auto auto 1fr !important;
+#m0 > .card > #temaBannerBox,
+#m0 > .card > .banner-top {
+  flex: 0 0 100% !important;
+}
+#m0 > .card > button.m-item {
+  flex: 0 0 calc(50% - 6px) !important;
 }
 #temaVideoWrap {
-  grid-column: 1 / -1 !important;
-  align-self: center !important;
-  margin: 0 !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  margin-top: auto !important;
+  margin-bottom: auto !important;
+  transform: translateY(10px) !important;
   position: relative !important;
   z-index: 20 !important;
 }
@@ -1027,5 +1045,21 @@ async function keluarAplikasiOta(){
   document.body.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100vh;color:#94a3b8;font-family:sans-serif;text-align:center;padding:20px">Aplikasi ditutup. Silakan tekan tombol Home atau Back.</div>';
 }
 setTimeout(cekOtaOtomatis, 2500);
+</script>
+
+<script id="patchScrollGuard">
+(function(){
+  function cekScrollGuard(){
+    let inHome = !!(document.querySelector('#m0.sub.act') || document.querySelector('#mDonasi.sub.act'));
+    let actBtn = document.querySelector('.nav-btn.active');
+    let isGuard = actBtn && /guard/i.test(actBtn.innerText || '');
+    let shouldLock = inHome && !isGuard;
+    document.documentElement.classList.toggle('lock-scroll', shouldLock);
+    if(shouldLock && window.scrollY > 0) window.scrollTo(0, 0);
+  }
+  document.addEventListener('click', () => setTimeout(cekScrollGuard, 30));
+  setInterval(cekScrollGuard, 250);
+  cekScrollGuard();
+})();
 </script>
 </body></html>"""
