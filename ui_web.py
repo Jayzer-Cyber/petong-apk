@@ -335,10 +335,14 @@ async function isiDropdownTokenAktif(){
     if(sn){
       let curSn=sn.value;
       let bebasSniper=aktif.filter(x=>!x.dipakai_autopost);
-      let optsSn=bebasSniper.map(x=>`<option value="${parseInt(x.no,10)}">[#${x.no}] ${x.ket.replace('AKTIF ','')}</option>`).join('');
-      sn.innerHTML='<option value="-">[-] Lepas / Kosongkan Token</option><option value="0">[0] Rotasi Token Bebas</option>'+optsSn;
-      if(curSn && Array.from(sn.options).some(o=>o.value===curSn))sn.value=curSn;
-      else if(bebasSniper.length===0 && curSn && curSn!=='-' && curSn!=='0')sn.value='-';
+      if(bebasSniper.length===0){
+        sn.innerHTML='<option value="-">[-] Tidak ada token tersedia (Semua token terpakai)</option>';
+        sn.value='-';
+      }else{
+        let optsSn=bebasSniper.map(x=>`<option value="${parseInt(x.no,10)}">[#${x.no}] ${x.ket.replace('AKTIF ','')}</option>`).join('');
+        sn.innerHTML='<option value="-">[-] Lepas / Kosongkan Token</option><option value="0">[0] Rotasi Token Bebas</option>'+optsSn;
+        if(curSn && Array.from(sn.options).some(o=>o.value===curSn))sn.value=curSn;
+      }
     }
   }catch(e){}
 }
