@@ -41,8 +41,7 @@ jobs:
         run: |
           buildozer -v android debug
           find .buildozer -name "AndroidManifest*.xml" 2>/dev/null | xargs -r grep -L "usesCleartextTraffic" | xargs -r sed -i 's/<application/<application android:usesCleartextTraffic="true"/g'
-          python3 compile_so.py
-          buildozer -v android debug
+
       - name: Upload File APK
         uses: actions/upload-artifact@v4
         with:
