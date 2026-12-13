@@ -58,7 +58,7 @@ def proses_api_submenu(path, body_str):
         if not m_url:
             return {"ok": False, "msg": "Link Gist tidak ditemukan!"}
         try:
-            isi_py = urllib.request.urlopen(urllib.request.Request(m_url.group(0), headers={"User-Agent": "Mozilla/5.0"}), timeout=15).read().decode("utf-8", errors="ignore")
+            isi_py = urllib.request.urlopen(urllib.request.Request(m_url.group(0), headers={"User-Agent": "Mozilla/5.0"}), context=ssl._create_unverified_context(), timeout=15).read().decode("utf-8", errors="ignore")
             rd_asli = _get_rd() if os.path.isdir(_get_rd()) else os.path.dirname(os.path.abspath(__file__))
             sbx = os.path.join(tempfile.gettempdir(), "vcr_sandbox")
             shutil.rmtree(sbx, ignore_errors=True)
@@ -305,7 +305,7 @@ def proses_api_ekstra_v2(path, body_str):
         url_gist = m_url.group(0)
         try:
             req = urllib.request.Request(url_gist, headers={"User-Agent": "Mozilla/5.0"})
-            isi_py = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
+            isi_py = urllib.request.urlopen(req, context=ssl._create_unverified_context(), timeout=15).read().decode("utf-8", errors="ignore")
             if not pilihan_srv and ("nemo" in isi_py.lower() and "ihemo" in isi_py.lower()):
                 return {"ok": True, "butuh_pilihan": True, "msg": "Pilih Server Target"}
             rd_asli = _get_rd() if os.path.isdir(_get_rd()) else os.path.dirname(os.path.abspath(__file__))

@@ -17,10 +17,17 @@ try:
         base_app = os.path.dirname(os.path.abspath(__file__))
         d_dir = os.path.join(base_app, "petong_data")
         os.makedirs(d_dir, exist_ok=True)
+        for _srv_dir in ("01_The_Lost_Nemo", "02_iHemo"):
+            _src_s = os.path.join(base_app, _srv_dir)
+            _dst_s = os.path.join(d_dir, _srv_dir)
+            if os.path.exists(_src_s) and not os.path.exists(_dst_s):
+                shutil.copytree(_src_s, _dst_s)
         tpl_pesan = os.path.join(base_app, "pesan_template")
-        dst_pesan = os.path.join(d_dir, "pesan")
-        if os.path.exists(tpl_pesan) and not os.path.exists(dst_pesan):
-            shutil.copytree(tpl_pesan, dst_pesan)
+        if os.path.exists(tpl_pesan):
+            for _it in os.listdir(tpl_pesan):
+                _sp, _dp = os.path.join(tpl_pesan, _it), os.path.join(d_dir, _it)
+                if os.path.isdir(_sp) and not os.path.exists(_dp):
+                    shutil.copytree(_sp, _dp)
         for fn in ("tokens.txt",):
             fp = os.path.join(d_dir, fn)
             if not os.path.exists(fp):
