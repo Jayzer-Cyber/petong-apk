@@ -425,7 +425,7 @@ def _worker_autopost():
                 _cid_murni = cfg.get("real_cid", str(ch_id).partition(":")[0])
                 _cd_aktif, _sisa_cd = is_token_cooldown(cfg["token"])
                 if _cd_aktif:
-                    cfg["status"] = "limit"
+                    cfg["status"] = "limit"; cfg["last_st"] = "limit"
                     cfg["waktu_limit_dc"] = time.time() + _sisa_cd
                     cfg["waktu_kirim_berikutnya"] = time.time() + _sisa_cd
                     continue
@@ -440,7 +440,7 @@ def _worker_autopost():
                     if r is None:
                         _, _sisa_cd2 = is_token_cooldown(cfg["token"])
                         _jeda_cd2 = max(3, _sisa_cd2 + 1)
-                        cfg["status"] = "limit"
+                        cfg["status"] = "limit"; cfg["last_st"] = "limit"
                         cfg["waktu_limit_dc"] = time.time() + _jeda_cd2
                         cfg["waktu_kirim_berikutnya"] = time.time() + _jeda_cd2
                         tampilkan_progress_kirim(100, f"MENUNGGU COOLDOWN API ({_jeda_cd2}d)", Fore.YELLOW)
@@ -450,7 +450,7 @@ def _worker_autopost():
                         msg_id = r.json().get("id")
                         terkirim_nyata, ket_verif = verifikasi_pesan_terkirim(cfg.get("real_cid", str(ch_id).partition(":")[0]), msg_id, headers)
                         if terkirim_nyata:
-                            cfg["status"] = "sukses"
+                            cfg["status"] = "sukses"; cfg["last_st"] = "sukses"
                             cfg["percobaan_gagal"] = 0
                             cfg["last_message_id"] = msg_id
                             tampilkan_progress_kirim(95, "Mengecek waktu slowmode channel...", Fore.CYAN)
@@ -496,7 +496,7 @@ def _worker_autopost():
                             if _ok_af:
                                 skrg_af = time.time()
                                 j_ul = slowmode_dc if slowmode_dc > 0 else 2
-                                cfg["status"] = "jeda"
+                                cfg["status"] = "jeda"; cfg.setdefault("last_st", "sukses")
                                 cfg["waktu_limit_dc"] = (skrg_af + slowmode_dc) if slowmode_dc > 0 else 0
                                 cfg["waktu_kirim_berikutnya"] = skrg_af + j_ul
                                 simpan_jadwal_config(channel_configs)
@@ -506,7 +506,7 @@ def _worker_autopost():
                                 _catat_log_gagal(ch_id, cfg, f"🩹 AUTO-FIX FORMAT ({ket_verif}) -> Format dipadatkan ({ket_j}).")
                                 hasil_notif = Fore.YELLOW + f"[AUTO-FIX] {label}: Format disesuaikan ({ket_j})."
                             else:
-                                cfg["status"] = "gagal"
+                                cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                                 cfg["percobaan_gagal"] += 1
                                 cfg["token_mati"] = True
                                 cfg["alasan_mati"] = "Terhapus Bot Moderasi (Stop Anti-Ban)"
@@ -527,14 +527,14 @@ def _worker_autopost():
                         cfg["waktu_limit_dc"] = sekarang_429 + sisa + 3
                         cfg["waktu_kirim_berikutnya"] = sekarang_429 + total_429
                         if sisa > 10:
-                            cfg["status"] = "limit"
+                            cfg["status"] = "limit"; cfg["last_st"] = "limit"
                             cfg["percobaan_gagal"] = 0
                             simpan_jadwal_config(channel_configs)
                             BG_STATE["last_info"] = f"⚠️ Terakhir: {label} Kena Slowmode DC ({format_waktu(int(sisa) + 3)})"; BG_STATE["jeda_label"] = f"Slowmode Discord ({format_waktu(int(sisa) + 3)})"; tampilkan_progress_kirim(100, f"LIMIT DC (Tunggu Slowmode {format_waktu(int(sisa) + 3)})", Fore.YELLOW)
                             print("")
                             hasil_notif = Fore.YELLOW + f"[LIMIT DC] {label} Tertahan slowmode! Ulang dalam {format_waktu(total_429)}."
                         else:
-                            cfg["status"] = "gagal"
+                            cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                             cfg["percobaan_gagal"] += 1
                             simpan_jadwal_config(channel_configs)
                             tampilkan_progress_kirim(100, f"GAGAL LIMIT 429 (Slowmode {int(sisa)}d)", Fore.RED)
@@ -545,7 +545,7 @@ def _worker_autopost():
                         _st_tk = BG_STATE.setdefault("stats_token", {}).setdefault(cfg["nomor_token"], {"ok": 0, "limit": 0, "invalid": False})
                         _st_tk["invalid"] = True
                         cfg["token_mati"] = True
-                        cfg["status"] = "gagal"
+                        cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                         cfg["percobaan_gagal"] += 1
                         cfg["waktu_kirim_berikutnya"] = time.time() + 300
                         tampilkan_progress_kirim(100, f"TOKEN #{cfg['nomor_token']} MATI / EXPIRED (HTTP 401)", Fore.RED)
@@ -553,7 +553,7 @@ def _worker_autopost():
                         _catat_log_gagal(ch_id, cfg, "TOKEN MATI / EXPIRED (HTTP 401 Unauthorized)")
                         hasil_notif = Fore.RED + f"[TOKEN #{cfg['nomor_token']} MATI] {label}: HTTP 401 Unauthorized. Jeda 5m."
                     elif r.status_code == 403:
-                        cfg["status"] = "gagal"
+                        cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                         cfg["percobaan_gagal"] += 1
                         sisa_rt, jenis_rt = cek_waktu_mute_realtime(_cid_murni, headers)
                         if sisa_rt > 0:
@@ -589,7 +589,7 @@ def _worker_autopost():
                                 _catat_log_gagal(ch_id, cfg, "MUTED PERMANEN / NO ACCESS (HTTP 403)")
                                 hasil_notif = Fore.RED + f"[MUTED/403] {label}: Mute permanen / tanpa akses di DC. Dilewati."
                     else:
-                        cfg["status"] = "gagal"
+                        cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                         cfg["percobaan_gagal"] += 1
                         jeda_ulang = 20 if cfg["percobaan_gagal"] <= 3 else 180
                         cfg["waktu_kirim_berikutnya"] = time.time() + jeda_ulang
@@ -598,7 +598,7 @@ def _worker_autopost():
                         _catat_log_gagal(ch_id, cfg, f"GAGAL HTTP {r.status_code}")
                         hasil_notif = Fore.RED + f"[GAGAL HTTP {r.status_code}] {label}. Ulang {jeda_ulang}d."
                 except Exception as e:
-                    cfg["status"] = "gagal"
+                    cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                     cfg["percobaan_gagal"] += 1
                     jeda_ulang = 15 if cfg["percobaan_gagal"] <= 3 else 120
                     cfg["waktu_kirim_berikutnya"] = time.time() + jeda_ulang

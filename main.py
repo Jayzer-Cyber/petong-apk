@@ -142,7 +142,7 @@ try:
                 for idx_2, (_c2, _i2) in enumerate(urut_2, 1):
                     nm2 = _i2.get("nama_file", "").replace(".txt", "")
                     tk2 = int(_i2.get("nomor_token", 1))
-                    st2 = _i2.get("status", "siap")
+                    st2 = _i2.get("status", "siap"); lst2 = _i2.get("last_st", "")
                     err2 = _i2.get("pesan_error") or _i2.get("error") or _i2.get("ket_gagal") or ""
                     sisa2 = max(0, int(max(_i2.get("waktu_kirim_berikutnya", 0), _i2.get("waktu_limit_dc", 0)) - now_2))
                     if sisa2 > 0: done_cnt += 1
@@ -150,7 +150,7 @@ try:
                         gagal_list.append(f"❌ [T#{tk2:02d}] {nm2} ({_c2}) — {err2 or 'Gagal kirim / tidak ada akses'}")
                     if st2 == "proses":
                         aktif_msg = f"🎯 ({idx_2}/{len(urut_2)}) {nm2} [T#{tk2:02d}] • Sedang mengirim..."
-                    items_l.append({"tk": f"T#{tk2:02d}", "nama": nm2, "st": st2, "sisa": sisa2, "err": err2})
+                    items_l.append({"tk": f"T#{tk2:02d}", "nama": nm2, "st": st2, "last_st": lst2, "sisa": sisa2, "err": err2})
                 if not aktif_msg:
                     siap_2 = [x[1] for x in urut_2 if x[1].get("status") != "gagal" and max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)) <= now_2]
                     aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else f"⏳ ({done_cnt}/{len(urut_2)}) Semua channel menunggu jeda..."
@@ -243,7 +243,7 @@ try:
                 for idx_2, (_c2, _i2) in enumerate(urut_2, 1):
                     nm2 = _i2.get("nama_file", "").replace(".txt", "")
                     tk2 = int(_i2.get("nomor_token", 1))
-                    st2 = _i2.get("status", "siap")
+                    st2 = _i2.get("status", "siap"); lst2 = _i2.get("last_st", "")
                     err2 = _i2.get("pesan_error") or _i2.get("error") or _i2.get("ket_gagal") or ""
                     sisa2 = max(0, int(max(_i2.get("waktu_kirim_berikutnya", 0), _i2.get("waktu_limit_dc", 0)) - now_2))
                     if sisa2 > 0: done_cnt += 1
@@ -251,7 +251,7 @@ try:
                         gagal_list.append(f"❌ [T#{tk2:02d}] {nm2} ({_c2}) — {err2 or 'Gagal kirim / tidak ada akses'}")
                     if st2 == "proses":
                         aktif_msg = f"🎯 ({idx_2}/{len(urut_2)}) {nm2} [T#{tk2:02d}] • Sedang mengirim..."
-                    items_l.append({"tk": f"T#{tk2:02d}", "nama": nm2, "st": st2, "sisa": sisa2, "err": err2})
+                    items_l.append({"tk": f"T#{tk2:02d}", "nama": nm2, "st": st2, "last_st": lst2, "sisa": sisa2, "err": err2})
                 if not aktif_msg:
                     siap_2 = [x[1] for x in urut_2 if x[1].get("status") != "gagal" and max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)) <= now_2]
                     aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else f"⏳ ({done_cnt}/{len(urut_2)}) Semua channel menunggu jeda..."

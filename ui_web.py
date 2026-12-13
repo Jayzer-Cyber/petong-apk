@@ -349,9 +349,9 @@ async function refresh(){
           let isP=it.st==='proses';
           let stHtml='';
           if(isP){stHtml='<span style="color:#fbbf24;font-weight:bold">🚀 Mengirim...</span>';}
-          else if(it.st==='gagal'){stHtml=`<span style="color:#f87171">✖ Gagal${it.sisa>0?' • ⏳ '+fmtT(it.sisa):''}</span>`;}
-          else if(it.st==='limit'){stHtml=`<span style="color:#fb923c">⚠️ Limit${it.sisa>0?' • ⏳ '+fmtT(it.sisa):''}</span>`;}
-          else if(it.st==='sukses' && it.sisa>0){stHtml=`<span style="color:#34d399">✔ Sukses</span> <span style="color:#fbbf24">• ⏳ ${fmtT(it.sisa)}</span>`;}
+          else if((it.st==='gagal'||it.last_st==='gagal') && it.sisa>0){stHtml=`<span style="color:#f87171">✖ Gagal</span> <span style="color:#fbbf24">• ⏳ ${fmtT(it.sisa)}</span>`;}else if(it.st==='gagal'){stHtml=`<span style="color:#f87171">✖ Gagal${it.sisa>0?' • ⏳ '+fmtT(it.sisa):''}</span>`;}
+          else if(it.st==='limit'||(it.last_st==='limit' && it.sisa>0)){stHtml=`<span style="color:#fb923c">⚠️ Limit${it.sisa>0?' • ⏳ '+fmtT(it.sisa):''}</span>`;}
+          else if((it.st==='sukses'||it.last_st==='sukses') && it.sisa>0){stHtml=`<span style="color:#34d399">✔ Sukses</span> <span style="color:#fbbf24">• ⏳ ${fmtT(it.sisa)}</span>`;}
           else if(it.sisa>0){stHtml=`<span style="color:#fbbf24">⏳ Jeda ${fmtT(it.sisa)}</span>`;}
           else{stHtml='<span style="color:#38bdf8">✔ Siap</span>';}
           return `<div class="${isP?'row-sending':''}" style="white-space:pre;font-family:monospace;font-size:11.5px;line-height:1.55;${isP?'background:rgba(251,191,36,.12);border-radius:4px;':''}"><span style="color:#60a5fa">[${it.tk}]</span> <span style="color:#e2e8f0">${nm}</span> <span style="color:#475569">|</span> ${stHtml}</div>`;
