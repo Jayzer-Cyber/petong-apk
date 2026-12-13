@@ -1,6 +1,6 @@
 {
   "version": "7.0.50",
-  "changelog": "• Perbaikan full background tema musiman di semua tab\n• Tambahan kontrol pemutar video (play/pause, seekbar, volume)\n• Dukungan sistem Auto-Update OTA langsung dari dalam APK",
+  "changelog": "• Perbaikan warna indikator progres pengiriman (Hijau = Sukses, Kuning = Jeda/Proses, Merah = Gagal/Limit)\n• Perbaikan full background & kontrol pemutar video",
   "files": [
     "ui_web.py",
     "engine_autopost.py",
