@@ -267,9 +267,9 @@ function applyVideoTema(v){
     if(yt){
       inner.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0" style="width:100%;height:205px;border:none;border-radius:11px;display:block" allow="autoplay;encrypted-media" allowfullscreen></iframe>`;
     }else if(/\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(v)){
-      inner.innerHTML=`<img src="/api/tema_video?v=${encodeURIComponent(v)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:11px;display:block">`;
+      inner.innerHTML=`<img src="/api/tema_video?v=${encodeURIComponent(v)}" style="width:100%;height:205px;aspect-ratio:16/9;object-fit:cover;border-radius:11px;display:block;background:#000">`;
     }else{
-      inner.innerHTML=`<video id="vidTema" src="/api/tema_video?v=${encodeURIComponent(v)}" autoplay loop muted playsinline controls controlsList="nodownload" onseeking="if(this.currentTime>0.5)this.dataset.targetSeek=this.currentTime;" onplay="if(this.dataset.targetSeek){let t=parseFloat(this.dataset.targetSeek);this.dataset.targetSeek=\"\";if(Math.abs(this.currentTime-t)>1.5)this.currentTime=t;}if(!this.muted&&this.volume>0&&window._pauseBgmForVid)window._pauseBgmForVid();" onvolumechange="if(!this.muted&&this.volume>0){if(window._pauseBgmForVid)window._pauseBgmForVid();}else{if(window._resumeBgmFromVid)window._resumeBgmFromVid();}" onclick="if(this.muted){this.muted=false;this.volume=1;}" style="width:100%;max-height:220px;object-fit:cover;border-radius:11px;display:block"></video>`;
+      inner.innerHTML=`<video id="vidTema" src="/api/tema_video?v=${encodeURIComponent(v)}" autoplay loop muted playsinline onseeking="if(this.currentTime>0.5)this.dataset.targetSeek=this.currentTime;" onplay="if(this.dataset.targetSeek){let t=parseFloat(this.dataset.targetSeek);this.dataset.targetSeek=\"\";if(Math.abs(this.currentTime-t)>1.5)this.currentTime=t;}if(!this.muted&&this.volume>0&&window._pauseBgmForVid)window._pauseBgmForVid();" onvolumechange="if(!this.muted&&this.volume>0){if(window._pauseBgmForVid)window._pauseBgmForVid();}else{if(window._resumeBgmFromVid)window._resumeBgmFromVid();}" onclick="if(this.muted){this.muted=false;this.volume=1;}" style="width:100%;height:205px;aspect-ratio:16/9;object-fit:cover;border-radius:11px;display:block;background:#000"></video>`;
     }
   }
   let _showV=(!window._activeTab||window._activeTab==='post');

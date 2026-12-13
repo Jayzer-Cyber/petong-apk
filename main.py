@@ -63,6 +63,21 @@ try:
         else:
             try:
                 st = lisensi.cek_status_lisensi_ui()
+            _p_cache_lis = os.path.join(rd, "lisensi_promo_cache.json")
+            if isinstance(st, dict) and st.get("lis_status") == "OK":
+                try:
+                    import time as _tc_lis
+                    json.dump({"ts": _tc_lis.time(), "data": st}, open(_p_cache_lis, "w", encoding="utf-8"))
+                except Exception:
+                    pass
+            elif os.path.exists(_p_cache_lis):
+                try:
+                    import time as _tc_lis
+                    _c_lis = json.load(open(_p_cache_lis, encoding="utf-8"))
+                    if (_tc_lis.time() - float(_c_lis.get("ts", 0))) < 21600 and isinstance(_c_lis.get("data"), dict):
+                        st = _c_lis["data"]
+                except Exception:
+                    pass
             except Exception:
                 st = None
             if isinstance(st, dict) and st.get("lis_status") in ("OK", "UNLICENSED", "EXPIRED", "MAINT"):
