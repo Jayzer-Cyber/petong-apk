@@ -108,7 +108,7 @@ def proses_api_submenu(path, body_str):
                     if tahan_burn:
                         baris = [x for x in baris if "hangus" not in x.lower()]
                     if baris:
-                        hasil_gabung.append(f"[Server {srv_kode}] " + " | ".join(baris[-4:]))
+                        hasil_gabung.append(f"[Server {srv_kode}] " + " | ".join(baris[-6:]))
             finally:
                 builtins.input, os._exit, urllib.request.urlopen = old_in, old_ex, old_urlopen
                 sys.argv[:] = old_argv
