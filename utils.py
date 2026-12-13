@@ -553,7 +553,15 @@ def tampilkan_progress_kirim(persen, keterangan, warna=Fore.CYAN):
     panjang_bar = 14
     terisi = int(panjang_bar * persen // 100)
     bar = "█" * terisi + "░" * (panjang_bar - terisi)
-    ket_bersih = re.sub(r'\033\[[0-9;]*[mGK]', '', keterangan).strip()
+    ket_asli = re.sub(r'\033\[[0-9;]*[mGK]', '', keterangan).strip()
+    try:
+        from bg_state import BG_STATE
+        BG_STATE["kirim_prog"] = int(persen)
+        BG_STATE["kirim_ket"] = ket_asli
+        BG_STATE["kirim_ok"] = ("GAGAL" not in ket_asli.upper() and "ERROR" not in ket_asli.upper())
+    except Exception:
+        pass
+    ket_bersih = ket_asli
     if "SUKSES TERKIRIM" in ket_bersih.upper():
         ket_bersih = "SUKSES TERKIRIM!"
     elif "GAGAL" in ket_bersih.upper():

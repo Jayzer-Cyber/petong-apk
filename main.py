@@ -158,7 +158,10 @@ try:
                 tk_badges = [{"tk": f"T#{k:02d}", "ok": v.get("ok", 0), "lmt": v.get("limit", 0), "mati": bool(v.get("invalid"))} for k, v in sorted(st_tk2.items())]
                 jeda_sisa = max(0, int(_BGS.get("jeda_selesai", 0) - now_2))
                 jeda_lbl = _BGS.get("jeda_label", "Menunggu jeda antar-channel") if jeda_sisa > 0 else ""
-                log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "jeda_sisa": jeda_sisa, "jeda_label": jeda_lbl, "tokens": tk_badges, "items": items_l}
+                k_prog = int(_BGS.get("kirim_prog", 0))
+                k_ket = str(_BGS.get("kirim_ket", ""))
+                k_ok = bool(_BGS.get("kirim_ok", True))
+                log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "jeda_sisa": jeda_sisa, "jeda_label": jeda_lbl, "kirim_prog": k_prog, "kirim_ket": k_ket, "kirim_ok": k_ok, "tokens": tk_badges, "items": items_l}
             for fn_g in ("gagal.log", "error.log", "autopost.log"):
                 fp_g = os.path.join(rd, fn_g)
                 if os.path.exists(fp_g):
@@ -652,6 +655,26 @@ try:
                             except Exception:
                                 pass
                             wv.setWebViewClient(WebViewClient())
+                            try:
+                                class _WvKeyListener(PythonJavaClass):
+                                    __javainterfaces__ = ["android/view/View$OnKeyListener"]
+                                    __javacontext__ = "app"
+                                    def __init__(self, app_ref):
+                                        super().__init__()
+                                        self.app_ref = app_ref
+                                    @java_method("(Landroid/view/View;ILandroid/view/KeyEvent;)Z")
+                                    def onKey(self, v, keyCode, event):
+                                        if keyCode == 4:
+                                            if event.getAction() == 1:
+                                                self.app_ref._handle_back(None, 27)
+                                            return True
+                                        return False
+                                wv.setFocusableInTouchMode(True)
+                                wv.requestFocus()
+                                self._wv_key_listener = _WvKeyListener(self)
+                                wv.setOnKeyListener(self._wv_key_listener)
+                            except Exception:
+                                pass
                             wv.loadUrl(f"http://127.0.0.1:{PORT_LOKAL}")
                             activity.addContentView(wv, LayoutParams(-1, -1))
                             self.wv = wv
