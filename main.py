@@ -156,7 +156,9 @@ try:
                     aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else f"⏳ ({done_cnt}/{len(urut_2)}) Semua channel menunggu jeda..."
                 st_tk2 = _BGS.get("stats_token", {})
                 tk_badges = [{"tk": f"T#{k:02d}", "ok": v.get("ok", 0), "lmt": v.get("limit", 0), "mati": bool(v.get("invalid"))} for k, v in sorted(st_tk2.items())]
-                log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "tokens": tk_badges, "items": items_l}
+                jeda_sisa = max(0, int(_BGS.get("jeda_selesai", 0) - now_2))
+                jeda_lbl = _BGS.get("jeda_label", "Menunggu jeda antar-channel") if jeda_sisa > 0 else ""
+                log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "jeda_sisa": jeda_sisa, "jeda_label": jeda_lbl, "tokens": tk_badges, "items": items_l}
             for fn_g in ("gagal.log", "error.log", "autopost.log"):
                 fp_g = os.path.join(rd, fn_g)
                 if os.path.exists(fp_g):

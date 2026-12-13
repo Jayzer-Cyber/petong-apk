@@ -608,7 +608,11 @@ def _worker_autopost():
                     break
                 time.sleep(1.0)
                 if idx < len(siap_kirim) - 1 and waktu_jeda > 0 and cfg["status"] == "sukses":
-                    jeda_antar_channel_animasi(waktu_jeda + hitung_jitter_proporsional(waktu_jeda, antar_pesan=True), channel_configs, hasil_notif)
+                    _jd_tot = waktu_jeda + hitung_jitter_proporsional(waktu_jeda, antar_pesan=True)
+                    BG_STATE["jeda_selesai"] = time.time() + _jd_tot
+                    BG_STATE["jeda_label"] = "Menunggu jeda antar-channel"
+                    jeda_antar_channel_animasi(_jd_tot, channel_configs, hasil_notif)
+                    BG_STATE["jeda_selesai"] = 0
                 else:
                     bersihkan_layar()
                     tampilkan_banner()
@@ -632,11 +636,17 @@ def _worker_autopost():
                 if _tot_ok_now >= _nxt_brk and siap_kirim:
                     BG_STATE["_next_human_break"] = _tot_ok_now + random.randint(_b_min_p, _b_max_p)
                     _jeda_istirahat = random.randint(_b_min_d, _b_max_d)
+                    BG_STATE["jeda_selesai"] = time.time() + _jeda_istirahat
+                    BG_STATE["jeda_label"] = "Human Break (Istirahat Alami)"
                     jeda_antar_channel_animasi(_jeda_istirahat, channel_configs, Fore.YELLOW + f"[HUMAN BREAK] Istirahat alami {_jeda_istirahat}d agar aman dari deteksi bot...")
+                    BG_STATE["jeda_selesai"] = 0
             _aktif_j = [c["waktu_kirim_berikutnya"] for c in channel_configs.values() if not c.get("token_mati")]
             jadwal_terdekat = min(_aktif_j) if _aktif_j else (time.time() + 15)
             if jadwal_terdekat > time.time():
+                BG_STATE["jeda_selesai"] = jadwal_terdekat
+                BG_STATE["jeda_label"] = "Menunggu jadwal channel berikutnya"
                 tampilkan_antrean_dan_tunggu(channel_configs, jadwal_terdekat)
+                BG_STATE["jeda_selesai"] = 0
     finally:
         BG_STATE["aktif"] = False
         BG_STATE["token_dipakai_autopost"] = []
