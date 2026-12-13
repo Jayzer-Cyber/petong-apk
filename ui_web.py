@@ -497,7 +497,7 @@ function ubahKatPesan(){
 }
 async function muatIsiPesan(){let f=document.getElementById('pilihFile').value;if(!f)return;let r=await api('/api/baca_pesan',{file:f});document.getElementById('isiPesan').value=r.isi||"";document.getElementById('cidInput').value=r.cid||"";document.getElementById('jedaInput').value=r.jeda||0;document.getElementById('tkKeInput').value=r.token_ke||"1";}
 async function simpanPesan(){let r=await api('/api/simpan_pesan',{file:document.getElementById('pilihFile').value,isi:document.getElementById('isiPesan').value,cid:document.getElementById('cidInput').value,jeda:document.getElementById('jedaInput').value,token_ke:document.getElementById('tkKeInput').value});alert(r.msg);refresh();segarkanPesan();}
-async function hapusCidFile(){let r=await api('/api/hapus_cid_file',{file:document.getElementById('pilihFile').value});alert(r.msg);muatIsiPesan();segarkanPesan();}
+async function hapusCidFile(){let fn=document.getElementById('pilihFile').value;let ok=await tanyaPopupModern('Hapus Channel ID', 'Hapus Channel ID pada file ' + fn + '?', '🗑️ Hapus ChID');if(!ok)return;let r=await api('/api/hapus_cid_file',{file:fn});tampilPopupModern(r.ok, 'Hapus Channel ID', r.msg);muatIsiPesan();segarkanPesan();}
 let _pmResolve = null;
 function tutupPopupModern(val){
   let m = document.getElementById('petongModal');
@@ -563,7 +563,7 @@ async function imporChid(){
   refresh();
   segarkanPesan();
 }
-async function salinSrv(arah){let timpa=document.getElementById('modeSalinSrv').value==="1";let r=await api('/api/salin_antar_server',{arah:arah,timpa:timpa});alert(r.msg);segarkanPesan();}
+async function salinSrv(arah){let timpa=document.getElementById('modeSalinSrv').value==="1";let label=arah===1?'Nemo ➔ iHemo':'iHemo ➔ Nemo';let modeTxt=timpa?'TIMPA SEMUA isi pesan tujuan':'isi channel yang masih kosong saja';let ok=await tanyaPopupModern('Salin Isi Pesan ('+label+')', 'Salin teks iklan '+label+' dengan mode '+modeTxt+'?', '🔄 Lanjutkan Salin');if(!ok)return;let r=await api('/api/salin_antar_server',{arah:arah,timpa:timpa});tampilPopupModern(r.ok, 'Salin Antar-Server', r.msg);segarkanPesan();}
 async function bersihDuplikat(){let ok=await tanyaPopupModern('Hapus Duplikat File', 'Hapus seluruh file kloningan token duplikat (_tk2, _tk3, dst.)?', '🧹 Hapus File');if(!ok)return;let r=await api('/api/bersih_duplikat');tampilPopupModern(r.ok, 'Pembersihan File Duplikat', r.msg);muatDaftarFile();}
 async function hapusChidDuplikat(){let ok=await tanyaPopupModern('Hapus ChID Duplikat', 'Pindai seluruh channel dan hapus nomor Channel ID yang terpasang ganda?', '🧹 Bersihkan ChID');if(!ok)return;let r=await api('/api/hapus_chid_duplikat');tampilPopupModern(r.ok, 'Pembersihan ChID Duplikat', r.msg);refresh();segarkanPesan();}
 async function simpanDelaySaja(){let r=await api('/api/simpan_guard',{waktu_jeda:document.getElementById('jedaGlobal').value});alert(r.msg);refresh();}
