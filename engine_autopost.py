@@ -478,7 +478,7 @@ def _worker_autopost():
                             BG_STATE["last_info"] = f"✅ Terakhir: {label} Sukses ({rincian})"
                             BG_STATE["jeda_label"] = f"Jeda Channel ({rincian})"
                             tampilkan_progress_kirim(100, f"SUKSES! Total Jeda {format_waktu(total_jeda)} ({rincian})", Fore.GREEN)
-                            time.sleep(0.6)
+                            time.sleep(1.4)
                             _esc = chr(27)
                             sys.stdout.write(f"\r{_esc}[4A{_esc}[3G{Fore.CYAN}Menunggu jeda antar-channel...{_esc}[52G{Fore.CYAN}║{_esc}[4B{_esc}[34G")
                             sys.stdout.flush()
