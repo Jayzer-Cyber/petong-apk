@@ -210,7 +210,7 @@ try:
                     tk_n = int(_inf.get("nomor_token", 1))
                     st_c = _inf.get("status", "siap")
                     sisa = max(0, int(max(_inf.get("waktu_kirim_berikutnya", 0), _inf.get("waktu_limit_dc", 0)) - now_t))
-                    if sisa > 0:
+                    if sisa > 0 and st_c != "gagal":
                         terkirim_cnt += 1
                     if st_c == "proses":
                         ket = "▶ KIRIM..."
@@ -253,7 +253,7 @@ try:
                     st2 = _i2.get("status", "siap"); lst2 = _i2.get("last_st", "")
                     err2 = _i2.get("pesan_error") or _i2.get("error") or _i2.get("ket_gagal") or ""
                     sisa2 = max(0, int(max(_i2.get("waktu_kirim_berikutnya", 0), _i2.get("waktu_limit_dc", 0)) - now_2))
-                    if sisa2 > 0: done_cnt += 1
+                    if sisa2 > 0 and st2 != "gagal": done_cnt += 1
                     if st2 == "gagal" or err2:
                         gagal_list.append(f"❌ [T#{tk2:02d}] {nm2} ({_c2}) — {err2 or 'Gagal kirim / tidak ada akses'}")
                     if st2 == "proses":
@@ -270,7 +270,7 @@ try:
                 k_ket = str(_BGS.get("kirim_ket", ""))
                 k_ok = bool(_BGS.get("kirim_ok", True))
                 log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "jeda_sisa": jeda_sisa, "jeda_label": (_BGS.get("pesan_status") or jeda_lbl), "last_info": _BGS.get("last_info", ""), "kirim_prog": k_prog, "kirim_ket": k_ket, "kirim_ok": k_ok, "last_info": _BGS.get("last_info", ""), "tokens": tk_badges, "items": items_l}
-            for fn_g in ("gagal.log", "error.log", "autopost.log"):
+            for fn_g in ("log_gagal.txt", "gagal.log", "error.log", "autopost.log"):
                 fp_g = os.path.join(rd, fn_g)
                 if os.path.exists(fp_g):
                     for ln_g in open(fp_g, encoding="utf-8", errors="ignore").read().splitlines()[-60:]:
@@ -354,7 +354,7 @@ try:
                     st2 = _i2.get("status", "siap"); lst2 = _i2.get("last_st", "")
                     err2 = _i2.get("pesan_error") or _i2.get("error") or _i2.get("ket_gagal") or ""
                     sisa2 = max(0, int(max(_i2.get("waktu_kirim_berikutnya", 0), _i2.get("waktu_limit_dc", 0)) - now_2))
-                    if sisa2 > 0: done_cnt += 1
+                    if sisa2 > 0 and st2 != "gagal": done_cnt += 1
                     if st2 == "gagal" or err2:
                         gagal_list.append(f"❌ [T#{tk2:02d}] {nm2} ({_c2}) — {err2 or 'Gagal kirim / tidak ada akses'}")
                     if st2 == "proses":
@@ -366,7 +366,7 @@ try:
                 st_tk2 = _BGS.get("stats_token", {})
                 tk_badges = [{"tk": f"T#{k:02d}", "ok": v.get("ok", 0), "lmt": v.get("limit", 0), "mati": bool(v.get("invalid"))} for k, v in sorted(st_tk2.items())]
                 log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "last_info": _BGS.get("last_info", ""), "tokens": tk_badges, "items": items_l}
-            for fn_g in ("gagal.log", "error.log", "autopost.log"):
+            for fn_g in ("log_gagal.txt", "gagal.log", "error.log", "autopost.log"):
                 fp_g = os.path.join(rd, fn_g)
                 if os.path.exists(fp_g):
                     for ln_g in open(fp_g, encoding="utf-8", errors="ignore").read().splitlines()[-60:]:
