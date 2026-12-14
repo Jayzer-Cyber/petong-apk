@@ -74,12 +74,28 @@ def buat_headers_aman(token, referer="https://discord.com"):
     hdrs["Referer"] = referer
     return hdrs
 
+def _load_cd_disk():
+    try:
+        if os.path.exists("token_cooldown.json"):
+            return json.load(open("token_cooldown.json", encoding="utf-8"))
+    except Exception:
+        pass
+    return {}
+
+def _save_cd_disk(data):
+    try:
+        json.dump(data, open("token_cooldown.json", "w", encoding="utf-8"))
+    except Exception:
+        pass
+
 def is_token_cooldown(token):
     terkunci, alasan = is_token_terkunci(token)
     if terkunci:
         return True, 86400
-    until = _COOLDOWN_UNTIL.get(token, 0)
+    tk_k = token[-16:] if len(token) >= 16 else token
+    until = max(_COOLDOWN_UNTIL.get(token, 0), float(_load_cd_disk().get(tk_k, 0)))
     if time.time() < until:
+        _COOLDOWN_UNTIL[token] = until
         return True, int(until - time.time())
     return False, 0
 
@@ -111,7 +127,11 @@ def catat_respons_api(token, status_code, resp=None):
     if status_code == 429:
         _WARN_COUNT[token] = _WARN_COUNT.get(token, 0) + 1
         if _WARN_COUNT[token] >= 3:
-            _COOLDOWN_UNTIL[token] = time.time() + 900
+            _t_end = time.time() + 900
+            _COOLDOWN_UNTIL[token] = _t_end
+            _d_cd = _load_cd_disk()
+            _d_cd[token[-16:] if len(token) >= 16 else token] = _t_end
+            _save_cd_disk(_d_cd)
             _WARN_COUNT[token] = 0
 
 def request_aman(method, url, token, referer="https://discord.com", **kwargs):
