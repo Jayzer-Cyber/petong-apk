@@ -20,7 +20,10 @@ try:
         if os.path.exists(t_dir) and os.path.exists(os.path.join(t_dir, "config.json")):
             return t_dir
         base_app = os.path.dirname(os.path.abspath(__file__))
-        d_dir = os.path.join(base_app, "petong_data")
+        writable_root = os.path.dirname(base_app) if os.path.basename(base_app) == "app" else base_app
+        if not os.access(writable_root, os.W_OK):
+            writable_root = "/sdcard/PetongDC"
+        d_dir = os.path.join(writable_root, "petong_data")
         os.makedirs(d_dir, exist_ok=True)
         for _srv_dir in ("01_The_Lost_Nemo", "02_iHemo"):
             _src_s = os.path.join(base_app, _srv_dir)
