@@ -1,6 +1,6 @@
 import os, sys, traceback, faulthandler
 try:
-    faulthandler.enable(open("/sdcard/Download/petong_native_crash.txt", "w"))
+    faulthandler.enable(open((os.makedirs("/sdcard/Download/PetongDC_Logs", exist_ok=True) or "/sdcard/Download/PetongDC_Logs/petong_native_crash.txt"), "w"))
 except Exception:
     pass
 try:
@@ -807,21 +807,21 @@ try:
                             self.wv = wv
                         except Exception as e:
                             try:
-                                open("/sdcard/Download/petong_crash.txt", "w").write(traceback.format_exc())
+                                open((os.makedirs("/sdcard/Download/PetongDC_Logs", exist_ok=True) or "/sdcard/Download/PetongDC_Logs/petong_crash.txt"), "w").write(traceback.format_exc())
                             except Exception:
                                 pass
 
                 PetongApp().run()
             except Exception:
                 try:
-                    open("/sdcard/Download/petong_crash.txt", "w").write(traceback.format_exc())
+                    open((os.makedirs("/sdcard/Download/PetongDC_Logs", exist_ok=True) or "/sdcard/Download/PetongDC_Logs/petong_crash.txt"), "w").write(traceback.format_exc())
                 except Exception:
                     pass
         else:
             _mulai_server_lokal()
 except Exception:
     err_msg = traceback.format_exc()
-    for p_err in ("/sdcard/Download/petong_crash.txt", os.path.join(os.path.dirname(os.path.abspath(__file__)), "petong_crash.txt")):
+    for p_err in ((os.makedirs("/sdcard/Download/PetongDC_Logs", exist_ok=True) or "/sdcard/Download/PetongDC_Logs/petong_crash.txt"), os.path.join(os.path.dirname(os.path.abspath(__file__)), "petong_crash.txt")):
         try:
             open(p_err, "w", encoding="utf-8").write(err_msg)
         except Exception:
