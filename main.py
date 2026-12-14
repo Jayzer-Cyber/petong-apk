@@ -1,3 +1,4 @@
+import re
 import os, sys, traceback, faulthandler
 try:
     faulthandler.enable(open((os.makedirs("/sdcard/Download/PetongDC_Logs", exist_ok=True) or "/sdcard/Download/PetongDC_Logs/petong_native_crash.txt"), "w"))
@@ -68,7 +69,7 @@ try:
     # === SISTEM OTA HOT-RELOAD PETONG DC ===
     import importlib, urllib.request
     OTA_REPO_RAW = "https://raw.githubusercontent.com/Jayzer-Cyber/Petong-dc-releases/main"
-    OTA_VER_BAWAAN = "7.0.49"
+    OTA_VER_BAWAAN = "7.0.50"
 
     def _get_ota_dir():
         d = os.path.join(_get_rd(), "ota_updates")
@@ -666,6 +667,7 @@ try:
                         return
                 self.send_response(404); self.end_headers(); self.wfile.write(b"File panduan tidak ditemukan"); return
             html = ambil_html_ui() if callable(ambil_html_ui) else str(ambil_html_ui)
+            html = re.sub(r"PETONG DC v[0-9]+\.[0-9]+\.[0-9]+", f"PETONG DC v{_get_ota_local_ver()}", html)
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers()
             self.wfile.write(html.encode("utf-8"))
         def do_POST(self):
