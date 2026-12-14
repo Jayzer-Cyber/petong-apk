@@ -15,6 +15,22 @@ try:
         s = _re_kat.sub(r"°[^\x00-\x7F]+テヲ", "• ", str(s))
         return _re_kat.sub(r"[^\x20-\x7E•『』【】⚡🔥💎⭐🎯📌❌✅]+", "", s).strip()
 
+    def _safe_copy_tree(src, dst):
+        os.makedirs(dst, exist_ok=True)
+        for item in os.listdir(src):
+            s_item = os.path.join(src, item)
+            clean_name = _clean_kat(item) or item.encode("ascii", "ignore").decode("ascii").strip()
+            if not clean_name:
+                continue
+            d_item = os.path.join(dst, clean_name)
+            try:
+                if os.path.isdir(s_item):
+                    _safe_copy_tree(s_item, d_item)
+                elif not os.path.exists(d_item):
+                    shutil.copyfile(s_item, d_item)
+            except Exception:
+                pass
+
     def _get_rd():
         t_dir = os.path.join(os.path.expanduser("~"), "post-dc")
         if os.path.exists(t_dir) and os.path.exists(os.path.join(t_dir, "config.json")):
@@ -29,13 +45,15 @@ try:
             _src_s = os.path.join(base_app, _srv_dir)
             _dst_s = os.path.join(d_dir, _srv_dir)
             if os.path.exists(_src_s) and not os.path.exists(_dst_s):
-                shutil.copytree(_src_s, _dst_s)
+                _safe_copy_tree(_src_s, _dst_s)
         tpl_pesan = os.path.join(base_app, "pesan_template")
         if os.path.exists(tpl_pesan):
             for _it in os.listdir(tpl_pesan):
-                _sp, _dp = os.path.join(tpl_pesan, _it), os.path.join(d_dir, _it)
+                _sp = os.path.join(tpl_pesan, _it)
+                _clean_it = _clean_kat(_it) or _it
+                _dp = os.path.join(d_dir, _clean_it)
                 if os.path.isdir(_sp) and not os.path.exists(_dp):
-                    shutil.copytree(_sp, _dp)
+                    _safe_copy_tree(_sp, _dp)
         for fn in ("tokens.txt",):
             fp = os.path.join(d_dir, fn)
             if not os.path.exists(fp):
@@ -44,12 +62,6 @@ try:
         if not os.path.exists(cfg_p):
             with open(cfg_p, "w", encoding="utf-8") as fc:
                 json.dump({"waktu_jeda": 15, "hapus_pesan_lama": False, "server_aktif_nemo": True, "server_aktif_ihemo": True, "auto_fix_format": True, "autofix_simpan_file": True, "channels": {}}, fc, indent=2)
-        for _r, _dirs, _ in os.walk(d_dir, topdown=False):
-            for _d in _dirs:
-                _nb = _clean_kat(_d)
-                if _nb and _nb != _d and not os.path.exists(os.path.join(_r, _nb)):
-                    try: os.rename(os.path.join(_r, _d), os.path.join(_r, _nb))
-                    except Exception: pass
         return d_dir
 
     
