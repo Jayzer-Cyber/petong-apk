@@ -492,7 +492,7 @@ try:
                         try:
                             ctx = ssl._create_unverified_context()
                             req = urllib.request.Request(qr_url, headers={"User-Agent": "Mozilla/5.0"})
-                            with urllib.request.urlopen(req, context=ctx, timeout=25) as resp:
+                            with urllib.request.urlopen(req, context=ctx, timeout=60) as resp:
                                 data_dl = resp.read()
                             if data_dl and len(data_dl) > 500:
                                 with open(target_fp + ".tmp", "wb") as fa: fa.write(data_dl)
@@ -625,7 +625,7 @@ try:
                     try:
                         ctx = ssl._create_unverified_context()
                         req = urllib.request.Request(vid_url, headers={"User-Agent": "Mozilla/5.0"})
-                        with urllib.request.urlopen(req, context=ctx, timeout=25) as resp:
+                        with urllib.request.urlopen(req, context=ctx, timeout=60) as resp:
                             data_v = resp.read()
                         if data_v and len(data_v) > 1024:
                             with open(cache_mp4 + ".tmp", "wb") as fv: fv.write(data_v)
@@ -633,12 +633,6 @@ try:
                             with open(cache_meta, "w", encoding="utf-8") as fm: fm.write(vid_url)
                     except Exception:
                         pass
-                if not os.path.exists(cache_mp4) or os.path.getsize(cache_mp4) <= 1024:
-                    self.send_response(302)
-                    self.send_header("Location", vid_url)
-                    self.send_header("Cache-Control", "no-cache")
-                    self.end_headers()
-                    return
                 if os.path.exists(cache_mp4) and os.path.getsize(cache_mp4) > 1024:
                     data_out = open(cache_mp4, "rb").read()
                     total_len = len(data_out)
