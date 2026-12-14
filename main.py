@@ -173,11 +173,26 @@ try:
                 st = lisensi.cek_status_lisensi_ui()
             except Exception:
                 st = None
-            if isinstance(st, dict) and st.get("lis_status") in ("OK", "UNLICENSED", "EXPIRED", "MAINT"):
+            _p_promo = os.path.join(rd, "lisensi_promo_cache.json")
+            if isinstance(st, dict) and st.get("lis_status") == "OK":
                 _CACHE_LIS["data"] = dict(st)
                 _CACHE_LIS["ts"] = now_l
-            elif _CACHE_LIS["data"]:
+                try: json.dump({"ts": now_l, "data": st}, open(_p_promo, "w", encoding="utf-8"))
+                except Exception: pass
+            elif isinstance(st, dict) and st.get("lis_status") == "MAINT":
+                _CACHE_LIS["data"] = dict(st)
+                _CACHE_LIS["ts"] = now_l
+            elif _CACHE_LIS["data"] and _CACHE_LIS["data"].get("lis_status") == "OK":
                 st = dict(_CACHE_LIS["data"])
+            elif os.path.exists(_p_promo):
+                try:
+                    _cp = json.load(open(_p_promo, encoding="utf-8"))
+                    if (now_l - float(_cp.get("ts", 0))) < 86400 and isinstance(_cp.get("data"), dict):
+                        st = dict(_cp["data"])
+                except Exception: pass
+            elif isinstance(st, dict) and st.get("lis_status") in ("UNLICENSED", "EXPIRED"):
+                _CACHE_LIS["data"] = dict(st)
+                _CACHE_LIS["ts"] = now_l
             else:
                 st = {"lis_status": "OK", "lis_msg": "Mode Promo Aktif (Gratis)", "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
         st.setdefault("lis_status", "OK")
@@ -618,6 +633,12 @@ try:
                             with open(cache_meta, "w", encoding="utf-8") as fm: fm.write(vid_url)
                     except Exception:
                         pass
+                if not os.path.exists(cache_mp4) or os.path.getsize(cache_mp4) <= 1024:
+                    self.send_response(302)
+                    self.send_header("Location", vid_url)
+                    self.send_header("Cache-Control", "no-cache")
+                    self.end_headers()
+                    return
                 if os.path.exists(cache_mp4) and os.path.getsize(cache_mp4) > 1024:
                     data_out = open(cache_mp4, "rb").read()
                     total_len = len(data_out)
