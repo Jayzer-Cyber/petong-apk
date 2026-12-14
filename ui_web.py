@@ -440,7 +440,7 @@ async function refresh(){
     if(lb && !_modeGagal){
       if(s.log_data && s.log_data.items && s.log_data.items.length){
         let ld=s.log_data;
-        let fmtT=(d)=>{let h=Math.floor(d/3600),m=Math.floor((d%3600)/60),sc=d%60;return [h,m,sc].map(v=>String(v).padStart(2,'0')).join(':');};
+        let fmtT=(d)=>`<span class="cd-item" data-end="${Date.now()+d*1000}">${[Math.floor(d/3600),Math.floor((d%3600)/60),d%60].map(v=>String(v).padStart(2,'0')).join(':')}</span>`;
         let isSending=!!(ld.aktif_msg && ld.aktif_msg.includes('Sedang mengirim'));
         let rows=ld.items.map(it=>{
           let nm=(it.nama||'').slice(0,17).padEnd(17,' ');
@@ -879,7 +879,22 @@ async function segarkanPesan(){
   if(!bar){bar=document.createElement("div");bar.id="barPesan";bar.style.cssText="font-size:12px;padding:7px;margin:6px 0;background:#0f172a;border:1px solid #334155;border-radius:6px;text-align:center;";srvEl.parentNode.insertBefore(bar,srvEl.previousElementSibling||srvEl);}
   bar.innerHTML=`<div style="margin-bottom:3px"><span style="color:#4ade80;font-weight:bold">🟢 Siap: ${d.hijau}</span> • <span style="color:#facc15;font-weight:bold">🟡 Pesan Kosong: ${d.kuning}</span> • <span style="color:#f87171;font-weight:bold">🔴 No ChID: ${d.merah}</span></div><div style="font-size:11px;color:#94a3b8">🟢 = Siap Kirim | 🟡 = ChID Terisi, Pesan Kosong | 🔴 = ChID Kosong</div>`;let sf=document.getElementById("pilihFile");if(sf){Array.from(sf.options).forEach(o=>{let st=(_stP[o.value]||{}).status||"merah";let ico=st==="hijau"?" 🟢":(st==="kuning"?" 🟡":" 🔴");o.text=labelFileCh(o.value)+ico;});}let sk=document.getElementById("pilihKat"),srv=document.getElementById("pilihSrv");if(sk&&srv&&sk.options.length&&sk.options[0].value==="__UMUM__"){let jH=_allFiles.filter(f=>f.startsWith(srv.value)&&(_stP[f]||{}).status==="hijau").length;sk.options[0].text=`📌 Umum / Utama (${jH} Siap)`;if(sk.value==="__UMUM__")ubahKatPesan();}
 }
-window._cekTemaNow=true;setInterval(()=>{window._cekTemaNow=true;},300000);setInterval(refresh, 3000); setInterval(()=>{let el=document.getElementById('logJedaStatus');if(el&&window._jedaEndTs){let s=Math.max(0,Math.ceil((window._jedaEndTs-Date.now())/1000));let h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60;let t=[h,m,sc].map(v=>String(v).padStart(2,'0')).join(':');el.innerText=s>0?`⏳ ${window._jedaLbl} (${t})...`:'⏳ Mempersiapkan pengiriman berikutnya...';}}, 1000); refresh(); cekSaklarSrv();
+window._cekTemaNow=true;setInterval(()=>{window._cekTemaNow=true;},300000);setInterval(refresh, 3000); setInterval(()=>{
+  let now=Date.now();
+  let el=document.getElementById('logJedaStatus');
+  if(el&&window._jedaEndTs){
+    let s=Math.max(0,Math.ceil((window._jedaEndTs-now)/1000));
+    let t=[Math.floor(s/3600),Math.floor((s%3600)/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');
+    el.innerText=s>0?`⏳ ${window._jedaLbl} (${t})...`:'⏳ Mempersiapkan pengiriman berikutnya...';
+  }
+  document.querySelectorAll('.cd-item').forEach(cd=>{
+    let end=parseInt(cd.getAttribute('data-end')||'0',10);
+    if(end>0){
+      let s=Math.max(0,Math.ceil((end-now)/1000));
+      cd.innerText=[Math.floor(s/3600),Math.floor((s%3600)/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');
+    }
+  });
+}, 1000); refresh(); cekSaklarSrv();
 </script><div class="nav-bar"><button class="nav-btn active" onclick="ft('post',this)"><span>🚀</span><span>Auto</span></button><button class="nav-btn" onclick="ft('pesan',this)"><span>📝</span><span>Pesan</span></button><button class="nav-btn" onclick="ft('guard',this)"><span>🛡️</span><span>Guard</span></button><button class="nav-btn" onclick="ft('sniper',this)"><span>🎯</span><span>Sniper</span></button><button class="nav-btn" onclick="ft('alat',this)"><span>⚙️</span><span>Alat</span></button><button class="nav-btn" onclick="bukaDonasi(this)"><span>💝</span><span>Donasi</span></button></div><div style="padding:0 12px"><a href="/api/download_panduan" download style="text-decoration:none"><button class="btn btn-sec" style="color:#38bdf8">📥 Download Panduan (.txt)</button></a></div><script>const tm={post:["[1]","[4]"],pesan:["[2]","[3]"],guard:["[5]","[6]","[7]","[8]","[13]","[14]","[15]","[16]"],sniper:["[9]","[12]"],alat:["[10]","[11]"]};function bukaDonasi(e){history.replaceState(null,"","/");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));if(e)e.classList.add("active");bukaSub("mDonasi");}function ft(t,e){history.replaceState(null,"","/");bukaSub("m0");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));if(e)e.classList.add("active");document.querySelectorAll("#m0 .m-item").forEach(b=>{let n=b.querySelector(".m-no")?.innerText?.trim();b.style.display=(tm[t]||[]).includes(n)?"flex":"none";});window._activeTab=t;let vw=document.getElementById("temaVideoWrap"),vt=document.getElementById("vidTema");if(vw)vw.style.display=(t==="post"&&_curVid)?"block":"none";if(vt){if(t!=="post"){if(!vt.paused)vt.pause();if(window._resumeBgmFromVid)window._resumeBgmFromVid();}else if(_curVid){if(!vt.muted&&vt.volume>0&&window._pauseBgmForVid)window._pauseBgmForVid();if(vt.paused)vt.play().catch(function(){});}}}window.onload=()=>ft("post",document.querySelector(".nav-btn"));</script><script>window.petongHandleBack=function(){var pm=document.getElementById("petongModal");if(pm&&pm.style.display==="flex"){tutupPopupModern(false);return true;}var s=document.querySelector(".sub.act");if(s&&s.id!=="m0"){bukaSub("m0");return true;}if(window._activeTab&&window._activeTab!=="post"){ft("post",document.querySelector(".nav-btn"));return true;}return false;};</script>
 <style>#temaFxLayer, #temaFxLayer *, .snowflake{pointer-events:none!important}</style>
 <script>
