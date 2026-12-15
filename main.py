@@ -1,3 +1,17 @@
+import sys, types
+if "colorama" not in sys.modules:
+    _c = types.ModuleType("colorama")
+    class _DummyColor:
+        def __getattr__(self, name): return ""
+    _c.Fore = _DummyColor()
+    _c.Back = _DummyColor()
+    _c.Style = _DummyColor()
+    _c.init = lambda *a, **k: None
+    sys.modules["colorama"] = _c
+import builtins
+if not hasattr(builtins, "Fore"):
+    builtins.Fore = sys.modules["colorama"].Fore
+
 import re
 import os, sys, traceback, faulthandler
 try:
