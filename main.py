@@ -32,26 +32,25 @@ try:
             except Exception:
                 pass
 
-    
-def _sinkron_vault(d_dir):
-    try:
-        v_dir = "/sdcard/Download/.petong_vault"
-        os.makedirs(v_dir, exist_ok=True)
-        v_tok, v_cfg = os.path.join(v_dir, "tokens.txt"), os.path.join(v_dir, "config.json")
-        d_tok, d_cfg = os.path.join(d_dir, "tokens.txt"), os.path.join(d_dir, "config.json")
-        if os.path.exists(d_tok) and os.path.getsize(d_tok) == 0 and os.path.exists(v_tok) and os.path.getsize(v_tok) > 5:
-            shutil.copy2(v_tok, d_tok)
-            if os.path.exists(v_cfg) and os.path.getsize(v_cfg) > 10:
-                shutil.copy2(v_cfg, d_cfg)
-        elif os.path.exists(d_tok) and os.path.getsize(d_tok) > 5:
-            if not os.path.exists(v_tok) or os.path.getmtime(d_tok) > os.path.getmtime(v_tok):
-                shutil.copy2(d_tok, v_tok)
-            if os.path.exists(d_cfg) and (not os.path.exists(v_cfg) or os.path.getmtime(d_cfg) > os.path.getmtime(v_cfg)):
-                shutil.copy2(d_cfg, v_cfg)
-    except Exception:
-        pass
+    def _sinkron_vault(d_dir):
+        try:
+            v_dir = "/sdcard/Download/.petong_vault"
+            os.makedirs(v_dir, exist_ok=True)
+            v_tok, v_cfg = os.path.join(v_dir, "tokens.txt"), os.path.join(v_dir, "config.json")
+            d_tok, d_cfg = os.path.join(d_dir, "tokens.txt"), os.path.join(d_dir, "config.json")
+            if os.path.exists(d_tok) and os.path.getsize(d_tok) == 0 and os.path.exists(v_tok) and os.path.getsize(v_tok) > 5:
+                shutil.copy2(v_tok, d_tok)
+                if os.path.exists(v_cfg) and os.path.getsize(v_cfg) > 10:
+                    shutil.copy2(v_cfg, d_cfg)
+            elif os.path.exists(d_tok) and os.path.getsize(d_tok) > 5:
+                if not os.path.exists(v_tok) or os.path.getmtime(d_tok) > os.path.getmtime(v_tok):
+                    shutil.copy2(d_tok, v_tok)
+                if os.path.exists(d_cfg) and (not os.path.exists(v_cfg) or os.path.getmtime(d_cfg) > os.path.getmtime(v_cfg)):
+                    shutil.copy2(d_cfg, v_cfg)
+        except Exception:
+            pass
 
-def _get_rd():
+    def _get_rd():
         t_dir = os.path.join(os.path.expanduser("~"), "post-dc")
         if os.path.exists(t_dir) and os.path.exists(os.path.join(t_dir, "config.json")):
             return t_dir
