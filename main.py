@@ -1,6 +1,6 @@
 import sys, types
 if "colorama" not in sys.modules:
-    _c = types.ModuleType("colorama")
+    _c = types.ModuleType("colorama"); _c.__spec__ = __import__("importlib.machinery").machinery.ModuleSpec("colorama", None)
     class _DummyColor:
         def __getattr__(self, name): return ""
     _c.Fore = _DummyColor()
