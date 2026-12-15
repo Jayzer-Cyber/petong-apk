@@ -203,35 +203,18 @@ try:
         import time as _t_lis
         rd = _get_rd()
         now_l = _t_lis.time()
-        if _CACHE_LIS["data"] and (now_l - _CACHE_LIS["ts"] < 120):
+        if _CACHE_LIS["data"] and (now_l - _CACHE_LIS["ts"] < 10):
             st = dict(_CACHE_LIS["data"])
         else:
             try:
                 st = lisensi.cek_status_lisensi_ui()
-            except Exception:
-                st = None
-            _p_promo = os.path.join(rd, "lisensi_promo_cache.json")
-            if isinstance(st, dict) and st.get("lis_status") == "OK":
+            except Exception as e_lis:
+                st = {"lis_status": "UNLICENSED", "lis_msg": f"Gagal verifikasi lisensi: {e_lis}", "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
+            if isinstance(st, dict) and st.get("lis_status") in ("OK", "MAINT", "UNLICENSED", "EXPIRED"):
                 _CACHE_LIS["data"] = dict(st)
                 _CACHE_LIS["ts"] = now_l
-                try: json.dump({"ts": now_l, "data": st}, open(_p_promo, "w", encoding="utf-8"))
-                except Exception: pass
-            elif isinstance(st, dict) and st.get("lis_status") == "MAINT":
-                _CACHE_LIS["data"] = dict(st)
-                _CACHE_LIS["ts"] = now_l
-            elif _CACHE_LIS["data"] and _CACHE_LIS["data"].get("lis_status") == "OK":
-                st = dict(_CACHE_LIS["data"])
-            elif os.path.exists(_p_promo):
-                try:
-                    _cp = json.load(open(_p_promo, encoding="utf-8"))
-                    if (now_l - float(_cp.get("ts", 0))) < 86400 and isinstance(_cp.get("data"), dict):
-                        st = dict(_cp["data"])
-                except Exception: pass
-            elif isinstance(st, dict) and st.get("lis_status") in ("UNLICENSED", "EXPIRED"):
-                _CACHE_LIS["data"] = dict(st)
-                _CACHE_LIS["ts"] = now_l
-            else:
-                st = {"lis_status": "OK", "lis_msg": "Mode Promo Aktif (Gratis)", "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
+            elif not isinstance(st, dict):
+                st = {"lis_status": "UNLICENSED", "lis_msg": "Masukkan kode lisensi / voucher.", "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
         st.setdefault("lis_status", "OK")
         st.setdefault("lis_msg", "Mode Promo Aktif")
         st.setdefault("dev_id", lisensi.dapatkan_device_id())
