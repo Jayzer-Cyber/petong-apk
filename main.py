@@ -203,7 +203,7 @@ try:
         import time as _t_lis
         rd = _get_rd()
         now_l = _t_lis.time()
-        if _CACHE_LIS["data"] and (now_l - _CACHE_LIS["ts"] < 10):
+        if _CACHE_LIS["data"] and (now_l - _CACHE_LIS["ts"] < 300):
             st = dict(_CACHE_LIS["data"])
         else:
             try:
