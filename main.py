@@ -311,13 +311,17 @@ try:
                     tk2 = int(_i2.get("nomor_token", 1))
                     st2 = _i2.get("status", "siap"); lst2 = _i2.get("last_st", "")
                     err2 = _i2.get("pesan_error") or _i2.get("error") or _i2.get("ket_gagal") or ""
-                    sisa2 = max(0, int(max(_i2.get("waktu_kirim_berikutnya", 0), _i2.get("waktu_limit_dc", 0)) - now_2))
+                    w_file2 = float(_i2.get("waktu_kirim_berikutnya", 0))
+                    w_dc2 = float(_i2.get("waktu_limit_dc", 0))
+                    sisa2 = max(0, int(max(w_file2, w_dc2) - now_2))
+                    j_tipe2 = "dc" if (w_dc2 > now_2 and w_dc2 >= w_file2) else "file"
                     if sisa2 > 0 and st2 != "gagal": done_cnt += 1
                     if st2 == "gagal" or err2:
                         gagal_list.append(f"❌ [T#{tk2:02d}] {nm2} ({_c2}) — {err2 or 'Gagal kirim / tidak ada akses'}")
                     if st2 == "proses":
                         aktif_msg = f"🎯 ({idx_2}/{len(urut_2)}) {nm2} [T#{tk2:02d}] • Sedang mengirim..."
-                    srv2 = "01_" if ("01_" in str(_c2) or "01_" in str(_i2.get("file", "")) or "nemo" in str(_i2.get("server", "")).lower()) else ("02_" if ("02_" in str(_c2) or "02_" in str(_i2.get("file", "")) or "ihemo" in str(_i2.get("server", "")).lower()) else ""); items_l.append({"tk": f"T#{tk2:02d}", "srv": srv2, "nama": nm2, "st": ("mati" if _i2.get("token_mati") else st2), "last_st": lst2, "sisa": sisa2, "err": _i2.get("alasan_mati", err2)})
+                    srv2 = "01_" if ("01_" in str(_c2) or "01_" in str(_i2.get("file", "")) or "nemo" in str(_i2.get("server", "")).lower()) else ("02_" if ("02_" in str(_c2) or "02_" in str(_i2.get("file", "")) or "ihemo" in str(_i2.get("server", "")).lower()) else "")
+                    items_l.append({"no": f"{idx_2:02d}", "tk": f"T#{tk2:02d}", "srv": srv2, "nama": nm2, "st": ("mati" if _i2.get("token_mati") else st2), "last_st": lst2, "sisa": sisa2, "j_tipe": j_tipe2, "is_next": (idx_2 == 1), "err": _i2.get("alasan_mati", err2)})
                 if not aktif_msg:
                     siap_2 = [c for _, c in ch_l.items() if not c.get("token_mati") and max(c.get("waktu_kirim_berikutnya", 0), c.get("waktu_limit_dc", 0)) <= now_2]
                     siap_2.sort(key=lambda c: (0 if c.get("last_st") in ("limit", "gagal") else 1, c.get("last_ok_ts", 0)))
@@ -939,3 +943,8 @@ except Exception:
         CrashScreenApp().run()
     except Exception:
         pass
+
+try:
+    from engine_autopost import *
+except Exception:
+    pass
