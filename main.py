@@ -486,6 +486,56 @@ try:
                 json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
                 return {"ok": True, "aktif": st_s["ihemo_aktif"], "nemo_aktif": st_s.get("nemo_aktif", True), "ihemo_aktif": st_s["ihemo_aktif"], "msg": f"Saklar iHemo: {'ON' if st_s['ihemo_aktif'] else 'OFF'}"}
             return {"ok": False, "msg": f"Server tidak dikenali: {body_str}"}
+        if path == "/api/pilih_zip_android":
+            try:
+                from jnius import autoclass
+                from android import activity as _act_saf
+                import tempfile
+                PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                Intent = autoclass("android.content.Intent")
+                act = PythonActivity.mActivity
+                ev_pick = threading.Event()
+                res_pick = {"path": "", "nama": "", "err": ""}
+                def _cb_saf(req_c, res_c, intent_d):
+                    if req_c != 9192: return
+                    try:
+                        _act_saf.unbind(on_activity_result=_cb_saf)
+                    except Exception: pass
+                    try:
+                        if res_c == -1 and intent_d is not None and intent_d.getData() is not None:
+                            uri = intent_d.getData()
+                            cr = act.getContentResolver()
+                            inp_s = cr.openInputStream(uri)
+                            tmp_z = os.path.join(tempfile.gettempdir(), "saf_restore.zip")
+                            buf = bytearray(8192)
+                            with open(tmp_z, "wb") as fw:
+                                while True:
+                                    n_b = inp_s.read(buf)
+                                    if n_b <= 0: break
+                                    fw.write(bytes(buf[:n_b]))
+                            inp_s.close()
+                            res_pick["path"] = tmp_z
+                            res_pick["nama"] = str(uri.getLastPathSegment() or "backup.zip").split("/")[-1]
+                        else:
+                            res_pick["err"] = "Batal memilih file."
+                    except Exception as ex_s:
+                        res_pick["err"] = str(ex_s)
+                    ev_pick.set()
+                _act_saf.bind(on_activity_result=_cb_saf)
+                it = Intent(Intent.ACTION_GET_CONTENT)
+                it.addCategory(Intent.CATEGORY_OPENABLE)
+                it.setType("*/*")
+                act.startActivityForResult(Intent.createChooser(it, "Pilih File Backup .ZIP"), 9192)
+                if not ev_pick.wait(timeout=90):
+                    return {"ok": False, "msg": "Waktu pemilihan file habis."}
+                if not res_pick["path"]:
+                    return {"ok": False, "msg": res_pick["err"] or "Tidak ada file dipilih."}
+                r_rst = proses_api_ekstra_v2("/api/backup_restore", json.dumps({"path": res_pick["path"]}))
+                if isinstance(r_rst, dict) and r_rst.get("ok"):
+                    r_rst["msg"] = f"♻️ Berhasil memulihkan data dari:\n{res_pick['nama']}"
+                return r_rst or {"ok": False, "msg": "Gagal memproses file ZIP."}
+            except Exception as e_saf:
+                return {"ok": False, "msg": f"Picker Android hanya berjalan di APK: {e_saf}"}
         if path in ("/api/aktivasi", "/api/aktivasi_lisensi", "/api/perpanjang_lisensi"):
             d = json.loads(body_str) if body_str else {}
             tkn = (d.get("token") or d.get("kode") or d.get("voucher") or "").strip()
