@@ -340,7 +340,7 @@ def cek_status_lisensi_ui():
             tok = open(FILE_LISENSI, "r", encoding="utf-8").read().strip()
             ok, msg, exp_ts = verifikasi_token_lisensi(tok, dev_id, waktu_now)
             if ok:
-                return {"lis_status": "OK", "lis_msg": format_sisa_sewa(exp_ts, waktu_now), "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
+                return {"lis_status": "OK", "exp_ts": int(exp_ts), "lis_msg": format_sisa_sewa(exp_ts, waktu_now), "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
             return {"lis_status": "EXPIRED", "lis_msg": msg, "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
         except Exception as e:
             return {"lis_status": "ERR", "lis_msg": str(e), "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
