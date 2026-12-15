@@ -74,8 +74,8 @@ def proses_api_submenu(path, body_str):
             for it in os.listdir(rd_asli):
                 sp = os.path.join(rd_asli, it)
                 if it.startswith(("01_", "02_")) and os.path.isdir(sp):
-                    shutil.copytree(sp, os.path.join(sbx_pd, it), dirs_exist_ok=True)
-                    shutil.copytree(sp, os.path.join(sbx_psn, it), dirs_exist_ok=True)
+                    shutil.copytree(sp, os.path.join(sbx_pd, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
+                    shutil.copytree(sp, os.path.join(sbx_psn, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
                 elif it in ("tokens.txt", "token.txt", "config.json") and os.path.isfile(sp):
                     shutil.copyfile(sp, os.path.join(sbx_pd, it))
             for _tf in ("tokens.txt", "token.txt"):
@@ -220,7 +220,7 @@ def proses_api_submenu(path, body_str):
             for it in os.listdir(sbx):
                 sp_it = os.path.join(sbx, it)
                 if os.path.isdir(sp_it):
-                    shutil.copytree(sp_it, os.path.join(rd_asli, it), dirs_exist_ok=True)
+                    shutil.copytree(sp_it, os.path.join(rd_asli, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
             cfg_sbx = os.path.join(sbx, "config.json")
             cfg_asli = os.path.join(rd_asli, "config.json")
             if os.path.exists(cfg_sbx):
