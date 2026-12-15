@@ -206,10 +206,14 @@ try:
         if _CACHE_LIS["data"] and (now_l - _CACHE_LIS["ts"] < 300):
             st = dict(_CACHE_LIS["data"])
         else:
+            _cwd_l = os.getcwd()
+            if os.path.exists(rd): os.chdir(rd)
             try:
                 st = lisensi.cek_status_lisensi_ui()
             except Exception as e_lis:
                 st = {"lis_status": "UNLICENSED", "lis_msg": f"Gagal verifikasi lisensi: {e_lis}", "dev_id": lisensi.dapatkan_device_id(), "admin": "@petong"}
+            finally:
+                os.chdir(_cwd_l)
             if isinstance(st, dict) and st.get("lis_status") in ("OK", "MAINT", "UNLICENSED", "EXPIRED"):
                 _CACHE_LIS["data"] = dict(st)
                 _CACHE_LIS["ts"] = now_l
