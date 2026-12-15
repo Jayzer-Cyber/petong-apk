@@ -273,11 +273,11 @@ try:
                         gagal_list.append(f"❌ [T#{tk2:02d}] {nm2} ({_c2}) — {err2 or 'Gagal kirim / tidak ada akses'}")
                     if st2 == "proses":
                         aktif_msg = f"🎯 ({idx_2}/{len(urut_2)}) {nm2} [T#{tk2:02d}] • Sedang mengirim..."
-                    srv2 = "01_" if ("01_" in str(_c2) or "01_" in str(_i2.get("file", "")) or "nemo" in str(_i2.get("server", "")).lower()) else ("02_" if ("02_" in str(_c2) or "02_" in str(_i2.get("file", "")) or "ihemo" in str(_i2.get("server", "")).lower()) else ""); items_l.append({"tk": f"T#{tk2:02d}", "srv": srv2, "nama": nm2, "st": st2, "last_st": lst2, "sisa": sisa2, "err": err2})
+                    srv2 = "01_" if ("01_" in str(_c2) or "01_" in str(_i2.get("file", "")) or "nemo" in str(_i2.get("server", "")).lower()) else ("02_" if ("02_" in str(_c2) or "02_" in str(_i2.get("file", "")) or "ihemo" in str(_i2.get("server", "")).lower()) else ""); items_l.append({"tk": f"T#{tk2:02d}", "srv": srv2, "nama": nm2, "st": ("mati" if _i2.get("token_mati") else st2), "last_st": lst2, "sisa": sisa2, "err": _i2.get("alasan_mati", err2)})
                 if not aktif_msg:
                     siap_2 = [c for _, c in ch_l.items() if not c.get("token_mati") and max(c.get("waktu_kirim_berikutnya", 0), c.get("waktu_limit_dc", 0)) <= now_2]
                     siap_2.sort(key=lambda c: (0 if c.get("last_st") in ("limit", "gagal") else 1, c.get("last_ok_ts", 0)))
-                    aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else f"⏳ ({done_cnt}/{len(urut_2)}) Semua channel menunggu jeda..."
+                    aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else ("⛔ Semua token aktif mati / ter-skip!" if all(x[1].get("token_mati") for x in urut_2) else f"⏳ ({done_cnt}/{len(urut_2)}) Semua channel menunggu jeda...")
                 st_tk2 = _BGS.get("stats_token", {})
                 tk_badges = [{"tk": f"T#{k:02d}", "ok": v.get("ok", 0), "lmt": v.get("limit", 0), "mati": bool(v.get("invalid"))} for k, v in sorted(st_tk2.items())]
                 jeda_sisa = max(0, int(_BGS.get("jeda_selesai", 0) - now_2))
@@ -379,7 +379,7 @@ try:
                 if not aktif_msg:
                     siap_2 = [c for _, c in ch_l.items() if not c.get("token_mati") and max(c.get("waktu_kirim_berikutnya", 0), c.get("waktu_limit_dc", 0)) <= now_2]
                     siap_2.sort(key=lambda c: (0 if c.get("last_st") in ("limit", "gagal") else 1, c.get("last_ok_ts", 0)))
-                    aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else f"⏳ ({done_cnt}/{len(urut_2)}) Semua channel menunggu jeda..."
+                    aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else ("⛔ Semua token aktif mati / ter-skip!" if all(x[1].get("token_mati") for x in urut_2) else f"⏳ ({done_cnt}/{len(urut_2)}) Semua channel menunggu jeda...")
                 st_tk2 = _BGS.get("stats_token", {})
                 tk_badges = [{"tk": f"T#{k:02d}", "ok": v.get("ok", 0), "lmt": v.get("limit", 0), "mati": bool(v.get("invalid"))} for k, v in sorted(st_tk2.items())]
                 log_data = {"total": len(urut_2), "done": done_cnt, "aktif_msg": aktif_msg, "last_info": _BGS.get("last_info", ""), "tokens": tk_badges, "items": items_l}
