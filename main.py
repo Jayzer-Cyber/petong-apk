@@ -1,5 +1,9 @@
 import sys, types
-if "colorama" not in sys.modules:
+try:
+    import colorama as _real_colorama
+except Exception:
+    _real_colorama = None
+if _real_colorama is None and "colorama" not in sys.modules:
     _c = types.ModuleType("colorama"); _c.__spec__ = __import__("importlib.machinery").machinery.ModuleSpec("colorama", None)
     class _DummyColor:
         def __getattr__(self, name): return ""
@@ -10,7 +14,7 @@ if "colorama" not in sys.modules:
     sys.modules["colorama"] = _c
 import builtins
 if not hasattr(builtins, "Fore"):
-    builtins.Fore = sys.modules["colorama"].Fore
+    builtins.Fore = (_real_colorama.Fore if _real_colorama else sys.modules["colorama"].Fore)
 
 import re
 import os, sys, traceback, faulthandler
