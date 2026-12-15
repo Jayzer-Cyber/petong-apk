@@ -829,7 +829,36 @@ try:
                             PythonActivity = autoclass("org.kivy.android.PythonActivity")
                             WebView = autoclass("android.webkit.WebView")
                             WebViewClient = autoclass("android.webkit.WebViewClient")
-                            WebChromeClient = autoclass("android.webkit.WebChromeClient")
+                            from android import activity as android_act
+                            Intent = autoclass("android.content.Intent")
+                            Uri = autoclass("android.net.Uri")
+                            self._fc_cb = None
+                            def _on_act_res(req_c, res_c, intent_d):
+                                if req_c == 9091 and self._fc_cb is not None:
+                                    cb = self._fc_cb; self._fc_cb = None
+                                    try:
+                                        if res_c == -1 and intent_d is not None and intent_d.getData() is not None:
+                                            cb.onReceiveValue([intent_d.getData()])
+                                        else:
+                                            cb.onReceiveValue(None)
+                                    except Exception:
+                                        pass
+                            android_act.bind(on_activity_result=_on_act_res)
+
+                            class _PetongWebChrome(PythonJavaClass):
+                                __javainterfaces__ = ["android/webkit/WebChromeClient"]
+                                __javacontext__ = "app"
+                                def __init__(self, app_ref):
+                                    super().__init__()
+                                    self.app_ref = app_ref
+                                @java_method("(Landroid/webkit/WebView;Landroid/webkit/ValueCallback;Landroid/webkit/WebChromeClient$FileChooserParams;)Z")
+                                def onShowFileChooser(self, wv_obj, file_cb, params):
+                                    self.app_ref._fc_cb = file_cb
+                                    it = Intent(Intent.ACTION_GET_CONTENT)
+                                    it.addCategory(Intent.CATEGORY_OPENABLE)
+                                    it.setType("*/*")
+                                    activity.startActivityForResult(Intent.createChooser(it, "Pilih File Backup .ZIP"), 9091)
+                                    return True
                             LayoutParams = autoclass("android.view.ViewGroup$LayoutParams")
                             activity = PythonActivity.mActivity
                             wv = WebView(activity)
@@ -842,7 +871,8 @@ try:
                             except Exception:
                                 pass
                             wv.setWebViewClient(WebViewClient())
-                            wv.setWebChromeClient(WebChromeClient())
+                            self._wcc = _PetongWebChrome(self)
+                            wv.setWebChromeClient(self._wcc)
                             try:
                                 class _WvKeyListener(PythonJavaClass):
                                     __javainterfaces__ = ["android/view/View$OnKeyListener"]
