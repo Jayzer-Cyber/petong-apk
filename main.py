@@ -830,10 +830,19 @@ try:
                             WebView = autoclass("android.webkit.WebView")
                             WebViewClient = autoclass("android.webkit.WebViewClient")
                             WebChromeClient = autoclass("android.webkit.WebChromeClient")
+                            LayoutParams = autoclass("android.view.ViewGroup$LayoutParams")
+                            activity = PythonActivity.mActivity
+                            wv = WebView(activity)
+                            ws = wv.getSettings()
+                            ws.setJavaScriptEnabled(True)
+                            ws.setDomStorageEnabled(True)
+                            ws.setAllowFileAccess(True)
                             try:
-                                wv.setWebChromeClient(WebChromeClient())
+                                ws.setMixedContentMode(0)
                             except Exception:
                                 pass
+                            wv.setWebViewClient(WebViewClient())
+                            wv.setWebChromeClient(WebChromeClient())
                             try:
                                 class _WvKeyListener(PythonJavaClass):
                                     __javainterfaces__ = ["android/view/View$OnKeyListener"]
