@@ -489,6 +489,7 @@ try:
             if os.path.exists(rd): os.chdir(rd)
             try: ok, msg = lisensi.aktivasi_token_ui(tkn)
             finally: os.chdir(cwd_asli)
+            if ok: _CACHE_LIS["ts"] = 0.0; _CACHE_LIS["data"] = None
             return {"ok": bool(ok), "msg": str(msg)}
         res_sub = proses_api_submenu(path, body_str)
         if res_sub is not None: return res_sub
