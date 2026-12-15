@@ -236,7 +236,18 @@ try:
         cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
         tkn_p = os.path.join(rd, "tokens.txt") if os.path.exists(os.path.join(rd, "tokens.txt")) else os.path.join(rd, "token.txt")
         tkns = [x.strip() for x in open(tkn_p, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tkn_p) else []
-        ch_siap = sum(1 for k, v in cfg.get("channels", {}).items() if isinstance(v, dict) and int(v.get("token_ke", 0) if not isinstance(v.get("token_ke"), list) else (v.get("token_ke")[0] if v.get("token_ke") else 0)) > 0)
+        def _ada_isi_pesan(rel_f):
+            if not rel_f: return False
+            fp_m = os.path.join(rd, rel_f.replace("/", os.sep))
+            if not os.path.isfile(fp_m): return False
+            try:
+                for _ln in open(fp_m, encoding="utf-8", errors="ignore"):
+                    _st = _ln.strip()
+                    if _st and not _st.upper().startswith(("CHANNEL_ID=", "CID=", "JEDA=", "TOKEN=")):
+                        return True
+            except Exception: pass
+            return False
+        ch_siap = sum(1 for k, v in cfg.get("channels", {}).items() if isinstance(v, dict) and int(v.get("token_ke", 0) if not isinstance(v.get("token_ke"), list) else (v.get("token_ke")[0] if v.get("token_ke") else 0)) > 0 and _ada_isi_pesan(v.get("file", "")))
         try:
             import time as _tm
             from bg_state import BG_STATE
