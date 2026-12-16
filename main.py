@@ -542,10 +542,24 @@ try:
 
                 _kivy_act.unbind(on_activity_result=_on_pick_zip_res)
                 _kivy_act.bind(on_activity_result=_on_pick_zip_res)
-                it = Intent(Intent.ACTION_GET_CONTENT)
-                it.addCategory(Intent.CATEGORY_OPENABLE)
-                it.setType("*/*")
-                act.startActivityForResult(Intent.createChooser(it, "Pilih File Backup .ZIP"), 9192)
+                from android.runnable import run_on_ui_thread as _ui_run
+                @_ui_run
+                def _launch_picker_ui():
+                    try:
+                        it = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        it.addCategory(Intent.CATEGORY_OPENABLE)
+                        it.setType("*/*")
+                        act.startActivityForResult(it, 9192)
+                    except Exception:
+                        try:
+                            it2 = Intent(Intent.ACTION_GET_CONTENT)
+                            it2.addCategory(Intent.CATEGORY_OPENABLE)
+                            it2.setType("*/*")
+                            act.startActivityForResult(Intent.createChooser(it2, "Pilih File Backup .ZIP"), 9192)
+                        except Exception as ex_ui:
+                            res_pick["err"] = f"UI Intent Error: {ex_ui}"
+                            ev_pick.set()
+                _launch_picker_ui()
                 if not ev_pick.wait(timeout=120):
                     try:
                         _kivy_act.unbind(on_activity_result=_on_pick_zip_res)
