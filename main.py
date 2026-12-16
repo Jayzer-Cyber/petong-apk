@@ -486,83 +486,6 @@ try:
                 json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
                 return {"ok": True, "aktif": st_s["ihemo_aktif"], "nemo_aktif": st_s.get("nemo_aktif", True), "ihemo_aktif": st_s["ihemo_aktif"], "msg": f"Saklar iHemo: {'ON' if st_s['ihemo_aktif'] else 'OFF'}"}
             return {"ok": False, "msg": f"Server tidak dikenali: {body_str}"}
-        if path == "/api/pilih_zip_android":
-            try:
-                from jnius import autoclass, PythonJavaClass, java_method
-                import tempfile
-                PythonActivity = autoclass("org.kivy.android.PythonActivity")
-                Intent = autoclass("android.content.Intent")
-                act = PythonActivity.mActivity
-                ev_pick = threading.Event()
-                res_pick = {"path": "", "nama": "", "err": ""}
-
-                _iface_arl = None
-                try:
-                    cls_obj = act.getClass()
-                    for dec_c in cls_obj.getDeclaredClasses():
-                        if "ActivityResult" in str(dec_c.getName()):
-                            _iface_arl = str(dec_c.getName()).replace(".", "/")
-                            break
-                    if not _iface_arl:
-                        sup_c = cls_obj.getSuperclass()
-                        if sup_c:
-                            for dec_c in sup_c.getDeclaredClasses():
-                                if "ActivityResult" in str(dec_c.getName()):
-                                    _iface_arl = str(dec_c.getName()).replace(".", "/")
-                                    break
-                except Exception:
-                    pass
-
-                if not _iface_arl:
-                    return {"ok": False, "msg": "Perangkat ini memakai Android 11+ Scoped Storage.\n\nSilakan salin/pindahkan file backup .zip Anda ke folder:\n📂 Download/PetongDC_Backup/\n\nLalu ketuk tombol Restore kembali agar langsung muncul di daftar!"}
-
-                class _SafResultListener(PythonJavaClass):
-                    __javainterfaces__ = [_iface_arl]
-                    __javacontext__ = "app"
-                    @java_method("(IILandroid/content/Intent;)V")
-                    def onActivityResult(self, req_c, res_c, intent_d):
-                        if req_c != 9192: return
-                        try: act.unregisterActivityResultListener(self)
-                        except Exception: pass
-                        try:
-                            if res_c == -1 and intent_d is not None and intent_d.getData() is not None:
-                                uri = intent_d.getData()
-                                cr = act.getContentResolver()
-                                inp_s = cr.openInputStream(uri)
-                                tmp_z = os.path.join(tempfile.gettempdir(), "saf_restore.zip")
-                                buf = bytearray(8192)
-                                with open(tmp_z, "wb") as fw:
-                                    while True:
-                                        n_b = inp_s.read(buf)
-                                        if n_b <= 0: break
-                                        fw.write(bytes(buf[:n_b]))
-                                inp_s.close()
-                                res_pick["path"] = tmp_z
-                                res_pick["nama"] = str(uri.getLastPathSegment() or "backup.zip").split("/")[-1]
-                            else:
-                                res_pick["err"] = "Batal memilih file."
-                        except Exception as ex_s:
-                            res_pick["err"] = str(ex_s)
-                        ev_pick.set()
-
-                _arl_obj = _SafResultListener()
-                act.registerActivityResultListener(_arl_obj)
-                it = Intent(Intent.ACTION_GET_CONTENT)
-                it.addCategory(Intent.CATEGORY_OPENABLE)
-                it.setType("*/*")
-                act.startActivityForResult(Intent.createChooser(it, "Pilih File Backup .ZIP"), 9192)
-                if not ev_pick.wait(timeout=90):
-                    try: act.unregisterActivityResultListener(_arl_obj)
-                    except Exception: pass
-                    return {"ok": False, "msg": "Waktu pemilihan file habis."}
-                if not res_pick["path"]:
-                    return {"ok": False, "msg": res_pick["err"] or "Tidak ada file dipilih."}
-                r_rst = proses_api_ekstra_v2("/api/backup_restore", json.dumps({"path": res_pick["path"]}))
-                if isinstance(r_rst, dict) and r_rst.get("ok"):
-                    r_rst["msg"] = f"♻️ Berhasil memulihkan data dari:\n{res_pick['nama']}"
-                return r_rst or {"ok": False, "msg": "Gagal memproses file ZIP."}
-            except Exception as e_saf:
-                return {"ok": False, "msg": f"Gagal buka File Manager: {e_saf}"}
         if path in ("/api/aktivasi", "/api/aktivasi_lisensi", "/api/perpanjang_lisensi"):
             d = json.loads(body_str) if body_str else {}
             tkn = (d.get("token") or d.get("kode") or d.get("voucher") or "").strip()
@@ -919,7 +842,54 @@ try:
                             except Exception:
                                 pass
                             wv.setWebViewClient(WebViewClient())
-                            wv.setWebChromeClient(WebChromeClient())
+                            try:
+                                from android import activity as _kivy_act
+                                Uri = autoclass("android.net.Uri")
+                                Intent = autoclass("android.content.Intent")
+                                _fc_cb = {"cb": None}
+                                def _on_wv_file_res(req_c, res_c, data_it):
+                                    if req_c != 9195:
+                                        return
+                                    cb = _fc_cb.get("cb")
+                                    _fc_cb["cb"] = None
+                                    if cb is None:
+                                        return
+                                    try:
+                                        if res_c == -1 and data_it is not None:
+                                            u = data_it.getData()
+                                            if u is not None:
+                                                cb.onReceiveValue([u])
+                                                return
+                                    except Exception:
+                                        pass
+                                    try:
+                                        cb.onReceiveValue(None)
+                                    except Exception:
+                                        pass
+                                _kivy_act.unbind(on_activity_result=_on_wv_file_res)
+                                _kivy_act.bind(on_activity_result=_on_wv_file_res)
+                                class _PetongWebChrome(PythonJavaClass):
+                                    __javainterfaces__ = ["android/webkit/WebChromeClient"]
+                                    __javacontext__ = "app"
+                                    @java_method("(Landroid/webkit/WebView;Landroid/webkit/ValueCallback;Landroid/webkit/WebChromeClient$FileChooserParams;)Z")
+                                    def onShowFileChooser(self, webView, filePathCallback, fileChooserParams):
+                                        try:
+                                            if _fc_cb.get("cb") is not None:
+                                                try: _fc_cb["cb"].onReceiveValue(None)
+                                                except Exception: pass
+                                            _fc_cb["cb"] = filePathCallback
+                                            it = Intent(Intent.ACTION_GET_CONTENT)
+                                            it.addCategory(Intent.CATEGORY_OPENABLE)
+                                            it.setType("*/*")
+                                            activity.startActivityForResult(Intent.createChooser(it, "Pilih File Backup"), 9195)
+                                            return True
+                                        except Exception:
+                                            _fc_cb["cb"] = None
+                                            return False
+                                self._wv_chrome = _PetongWebChrome()
+                                wv.setWebChromeClient(self._wv_chrome)
+                            except Exception:
+                                wv.setWebChromeClient(WebChromeClient())
                             try:
                                 class _WvKeyListener(PythonJavaClass):
                                     __javainterfaces__ = ["android/view/View$OnKeyListener"]
