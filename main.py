@@ -706,9 +706,10 @@ try:
                 cfg_p = os.path.join(rd, "config.json")
                 cfg_d = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
                 map_cfg = {v_c["file"].replace(chr(92), "/"): k_c.partition(":")[0] for k_c, v_c in cfg_d.get("channels", {}).items() if isinstance(v_c, dict) and v_c.get("file")}
+                scan_dir = os.path.join(rd, "pesan") if os.path.isdir(os.path.join(rd, "pesan")) else rd
                 res, h, k, mr = {}, 0, 0, 0
-                for fp in glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True):
-                    rel = os.path.relpath(fp, rd).replace(chr(92), "/")
+                for fp in glob.glob(os.path.join(scan_dir, "**", "*.txt"), recursive=True):
+                    rel = os.path.relpath(fp, scan_dir).replace(chr(92), "/")
                     if not (rel.startswith("01_") or rel.startswith("02_")) or "/backup/" in f"/{rel}" or ".vcr_sandbox" in rel or "/pesan/" in f"/{rel}": continue
                     raw = open(fp, encoding="utf-8", errors="ignore").read()
                     cid, msg = map_cfg.get(rel, ""), []
