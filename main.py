@@ -229,7 +229,10 @@ try:
         tkns = [x.strip() for x in open(tkn_p, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tkn_p) else []
         def _ada_isi_pesan(rel_f):
             if not rel_f: return False
-            fp_m = os.path.join(rd, rel_f.replace("/", os.sep))
+            rel_norm = rel_f.replace("/", os.sep)
+            fp_m = os.path.join(rd, "pesan", rel_norm)
+            if not os.path.isfile(fp_m):
+                fp_m = os.path.join(rd, rel_norm)
             if not os.path.isfile(fp_m): return False
             try:
                 for _ln in open(fp_m, encoding="utf-8", errors="ignore"):
