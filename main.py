@@ -238,7 +238,7 @@ try:
                         return True
             except Exception: pass
             return False
-        ch_siap = sum(1 for k, v in cfg.get("channels", {}).items() if isinstance(v, dict) and int(v.get("token_ke", 0) if not isinstance(v.get("token_ke"), list) else (v.get("token_ke")[0] if v.get("token_ke") else 0)) > 0 and _ada_isi_pesan(v.get("file", "")))
+        ch_siap = sum(1 for k, v in cfg.get("channels", {}).items() if isinstance(v, dict) and str(k).split(":")[0].isdigit() and _ada_isi_pesan(v.get("file", "")))
         try:
             import time as _tm
             from bg_state import BG_STATE
@@ -285,9 +285,9 @@ try:
                 baris.append(aktif_line)
                 logs = "\n".join(baris)
             else:
-                logs = "[READY] Sistem Petong DC v7.0.49 siap digunakan."
+                logs = f"[READY] Sistem Petong DC v{_get_ota_local_ver()} siap digunakan."
         except Exception:
-            logs = "[READY] Sistem Petong DC v7.0.49 siap digunakan."
+            logs = f"[READY] Sistem Petong DC v{_get_ota_local_ver()} siap digunakan."
         gagal_list, log_data = [], None
         try:
             import time as _tm2
