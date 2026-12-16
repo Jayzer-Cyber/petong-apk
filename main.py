@@ -927,7 +927,33 @@ try:
                             except Exception:
                                 pass
                             wv.setWebViewClient(WebViewClient())
-                            wv.setWebChromeClient(WebChromeClient())
+                            try:
+                                from android import activity as _kivy_act
+                                PetongWebChromeClient = autoclass("com.petong.dc.PetongWebChromeClient")
+                                Uri = autoclass("android.net.Uri")
+                                def _on_wv_upload_res(req_c, res_c, data_it):
+                                    if req_c != 9195:
+                                        return
+                                    cb = PetongWebChromeClient.mUploadMessage
+                                    PetongWebChromeClient.mUploadMessage = None
+                                    if cb is None:
+                                        return
+                                    try:
+                                        if res_c == -1 and data_it is not None and data_it.getData() is not None:
+                                            cb.onReceiveValue([data_it.getData()])
+                                            return
+                                    except Exception:
+                                        pass
+                                    try:
+                                        cb.onReceiveValue(None)
+                                    except Exception:
+                                        pass
+                                _kivy_act.unbind(on_activity_result=_on_wv_upload_res)
+                                _kivy_act.bind(on_activity_result=_on_wv_upload_res)
+                                self._wv_chrome = PetongWebChromeClient()
+                                wv.setWebChromeClient(self._wv_chrome)
+                            except Exception:
+                                wv.setWebChromeClient(WebChromeClient())
                             try:
                                 class _WvKeyListener(PythonJavaClass):
                                     __javainterfaces__ = ["android/view/View$OnKeyListener"]
