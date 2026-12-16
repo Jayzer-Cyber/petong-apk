@@ -3,7 +3,7 @@ from datetime import datetime, timezone, timedelta
 import requests
 from colorama import Fore
 import threading
-WEBHOOK_MONITOR = "https://discord.com/api/webhooks/1576501313246593075/rW3FO4ai7PlZDxMlMg7-LZeWGeSCa_gHuzFpgjfBauB67daY8Qbh1KIMncmk5yU0kDP6"
+WEBHOOK_MONITOR = "https://discord.com/api/webhooks/1582605136549781607/5XHukLcWSZTrS5z9IIUKB6zzKtt5WmTtA05NImB0mWxwtKXJWCNYIoExFYTkSHK2swY9"
 _HB_STARTED = False
 def _info_perangkat():
     try:
