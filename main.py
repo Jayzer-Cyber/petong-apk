@@ -440,12 +440,19 @@ try:
     def _proses_api(path, body_str):
         rd = _get_rd()
         if path == "/api/list_pesan":
-            files = [os.path.relpath(fp, rd).replace(chr(92), "/") for fp in sorted(glob.glob(os.path.join(rd, "**", "*.txt"), recursive=True)) if os.path.relpath(fp, rd).replace(chr(92), "/").startswith(("01_", "02_"))]
+            scan_dir = os.path.join(rd, "pesan") if os.path.isdir(os.path.join(rd, "pesan")) else rd
+            files = [
+                os.path.relpath(fp, scan_dir).replace(chr(92), "/")
+                for fp in sorted(glob.glob(os.path.join(scan_dir, "**", "*.txt"), recursive=True))
+                if os.path.relpath(fp, scan_dir).replace(chr(92), "/").startswith(("01_", "02_"))
+                and "/backup/" not in "/" + os.path.relpath(fp, scan_dir).replace(chr(92), "/")
+                and ".vcr_sandbox" not in os.path.relpath(fp, scan_dir)
+            ]
             return {"ok": True, "files": files}
         if path == "/api/baca_pesan":
             d = json.loads(body_str) if body_str else {}
             rel = (d.get("file") or d.get("path") or "").strip()
-            fp = os.path.join(rd, rel)
+            fp = os.path.join(rd, "pesan", rel) if os.path.isfile(os.path.join(rd, "pesan", rel)) else os.path.join(rd, rel)
             if not rel or not os.path.exists(fp): return {"ok": False, "msg": "File tidak ditemukan"}
             raw = open(fp, encoding="utf-8", errors="ignore").read()
             cid, jeda, tkn, msg = "", "0", "1", []
