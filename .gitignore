@@ -4,3 +4,9 @@ __pycache__/
 *.bak*
 petong_crash.txt
 __pycache__/
+
+config.json
+token.txt
+tokens.txt
+pesan/
+ota_updates/

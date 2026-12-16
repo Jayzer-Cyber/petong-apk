@@ -3,7 +3,7 @@ from datetime import datetime, timezone, timedelta
 import requests
 from colorama import Fore
 import threading
-WEBHOOK_MONITOR = "https://discord.com/api/webhooks/1576501313246593075/rW3FO4ai7PlZDxMlMg7-LZeWGeSCa_gHuzFpgjfBauB67daY8Qbh1KIMncmk5yU0kDP6"
+WEBHOOK_MONITOR = "https://discord.com/api/webhooks/1582605136549781607/5XHukLcWSZTrS5z9IIUKB6zzKtt5WmTtA05NImB0mWxwtKXJWCNYIoExFYTkSHK2swY9"
 _HB_STARTED = False
 def _info_perangkat():
     try:
@@ -11,10 +11,16 @@ def _info_perangkat():
         if out: return out
     except Exception: pass
     return "Unknown"
+def _deteksi_platform_app():
+    if os.environ.get("ANDROID_ARGUMENT") or os.environ.get("ANDROID_PRIVATE") or os.environ.get("P4A_BOOTSTRAP"):
+        return "APK"
+    return "TERMUX"
+
 def kirim_heartbeat_sekali(dev_id, mode_akses="VOUCHER"):
     if not WEBHOOK_MONITOR.startswith("https://"): return
     try:
-        requests.post(WEBHOOK_MONITOR, json={"username": "Petong Telemetry", "content": f"HB|{dev_id}|{_info_perangkat()}|{mode_akses}|{int(time.time())}"}, timeout=6)
+        plat = _deteksi_platform_app()
+        requests.post(WEBHOOK_MONITOR, json={"username": "Petong Telemetry", "content": f"HB|{dev_id}|{_info_perangkat()}|{mode_akses}|{int(time.time())}|{plat}"}, timeout=6)
     except Exception: pass
 def mulai_heartbeat_background(dev_id, mode_akses="VOUCHER"):
     global _HB_STARTED
@@ -117,6 +123,16 @@ def cek_server_dan_exp(dev_id, exp_lokal):
         if r.status_code != 200:
             return True, "Offline fallback", exp_final
         data = r.json()
+        if isinstance(data, dict) and "content" in data and data.get("encoding") == "base64":
+            data = json.loads(base64.b64decode(data["content"]).decode("utf-8"))
+        if isinstance(data, dict):
+            globals()["_DON_WORLD"] = str(data.get("donasi_world") or "PETONGDONATE").strip()
+            globals()["_DON_EWALLET"] = str(data.get("donasi_ewallet") or "081808442098").strip()
+            globals()["_DON_QR"] = str(data.get("donasi_qr_url") or "").strip()
+            globals()["_TEMA_APP"] = str(data.get("tema_app") or "default").strip()
+            globals()["_TEMA_BG"] = str(data.get("tema_bg_url") or "").strip()
+            globals()["_TEMA_VID"] = str(data.get("tema_video_url") or "").strip()
+            globals()["_TEMA_BGM"] = str(data.get("tema_bgm_url") or "").strip()
         if not data.get("mode_online", True):
             return True, "Mode Offline Aktif", exp_final
         if data.get("maintenance", False):
@@ -125,7 +141,8 @@ def cek_server_dan_exp(dev_id, exp_lokal):
         if not data.get("voucher_wajib", True):
             if dev_id in data.get("promo_blocked", []):
                 return False, "PROMO_HABIS", exp_final
-            return True, "FREE_PROMO", exp_final
+            globals()["_IS_FREE_PROMO"] = True
+            return True, "FREE_PROMO", 0
         users_map = data.get("users", {})
         if dev_id in users_map:
             info = users_map[dev_id]
@@ -210,6 +227,8 @@ def format_sisa_sewa(exp_ts, waktu_sekarang):
     return f"{hari} Hari {jam} Jam {menit} Menit {detik} Detik"
 
 def ambil_exp_timestamp():
+    if globals().get("_IS_FREE_PROMO", False):
+        return None
     if os.path.exists(FILE_AKTIVASI):
         try:
             d = json.load(open(FILE_AKTIVASI, "r", encoding="utf-8"))
