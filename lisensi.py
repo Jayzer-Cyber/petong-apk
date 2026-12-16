@@ -11,10 +11,16 @@ def _info_perangkat():
         if out: return out
     except Exception: pass
     return "Unknown"
+def _deteksi_platform_app():
+    if os.environ.get("ANDROID_ARGUMENT") or os.environ.get("ANDROID_PRIVATE") or os.environ.get("P4A_BOOTSTRAP"):
+        return "APK"
+    return "TERMUX"
+
 def kirim_heartbeat_sekali(dev_id, mode_akses="VOUCHER"):
     if not WEBHOOK_MONITOR.startswith("https://"): return
     try:
-        requests.post(WEBHOOK_MONITOR, json={"username": "Petong Telemetry", "content": f"HB|{dev_id}|{_info_perangkat()}|{mode_akses}|{int(time.time())}"}, timeout=6)
+        plat = _deteksi_platform_app()
+        requests.post(WEBHOOK_MONITOR, json={"username": "Petong Telemetry", "content": f"HB|{dev_id}|{_info_perangkat()}|{mode_akses}|{int(time.time())}|{plat}"}, timeout=6)
     except Exception: pass
 def mulai_heartbeat_background(dev_id, mode_akses="VOUCHER"):
     global _HB_STARTED
