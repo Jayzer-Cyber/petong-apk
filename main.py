@@ -486,6 +486,77 @@ try:
                 json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
                 return {"ok": True, "aktif": st_s["ihemo_aktif"], "nemo_aktif": st_s.get("nemo_aktif", True), "ihemo_aktif": st_s["ihemo_aktif"], "msg": f"Saklar iHemo: {'ON' if st_s['ihemo_aktif'] else 'OFF'}"}
             return {"ok": False, "msg": f"Server tidak dikenali: {body_str}"}
+        if path == "/api/pilih_zip_android":
+            try:
+                from android import activity as _kivy_act
+                from jnius import autoclass
+                import tempfile
+                PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                Intent = autoclass("android.content.Intent")
+                act = PythonActivity.mActivity
+                ev_pick = threading.Event()
+                res_pick = {"path": "", "nama": "", "size_kb": 0, "err": ""}
+
+                def _on_pick_zip_res(req_c, res_c, intent_d):
+                    if req_c != 9192:
+                        return
+                    try:
+                        _kivy_act.unbind(on_activity_result=_on_pick_zip_res)
+                    except Exception:
+                        pass
+                    try:
+                        if res_c == -1 and intent_d is not None and intent_d.getData() is not None:
+                            uri = intent_d.getData()
+                            cr = act.getContentResolver()
+                            inp_s = cr.openInputStream(uri)
+                            tmp_z = os.path.join(tempfile.gettempdir(), "saf_restore_pending.zip")
+                            buf = bytearray(8192)
+                            total_b = 0
+                            with open(tmp_z, "wb") as fw:
+                                while True:
+                                    n_b = inp_s.read(buf)
+                                    if n_b <= 0:
+                                        break
+                                    fw.write(bytes(buf[:n_b]))
+                                    total_b += n_b
+                            inp_s.close()
+                            nama_f = "backup.zip"
+                            try:
+                                cur = cr.query(uri, None, None, None, None)
+                                if cur is not None:
+                                    if cur.moveToFirst():
+                                        idx = cur.getColumnIndex("_display_name")
+                                        if idx >= 0:
+                                            nama_f = str(cur.getString(idx))
+                                    cur.close()
+                            except Exception:
+                                nama_f = str(uri.getLastPathSegment() or "backup.zip").split("/")[-1]
+                            res_pick["path"] = tmp_z
+                            res_pick["nama"] = nama_f
+                            res_pick["size_kb"] = max(1, round(total_b / 1024))
+                        else:
+                            res_pick["err"] = "Batal memilih file."
+                    except Exception as ex_s:
+                        res_pick["err"] = str(ex_s)
+                    ev_pick.set()
+
+                _kivy_act.unbind(on_activity_result=_on_pick_zip_res)
+                _kivy_act.bind(on_activity_result=_on_pick_zip_res)
+                it = Intent(Intent.ACTION_GET_CONTENT)
+                it.addCategory(Intent.CATEGORY_OPENABLE)
+                it.setType("*/*")
+                act.startActivityForResult(Intent.createChooser(it, "Pilih File Backup .ZIP"), 9192)
+                if not ev_pick.wait(timeout=120):
+                    try:
+                        _kivy_act.unbind(on_activity_result=_on_pick_zip_res)
+                    except Exception:
+                        pass
+                    return {"ok": False, "msg": "Waktu pemilihan file habis."}
+                if not res_pick["path"]:
+                    return {"ok": False, "msg": res_pick["err"] or "Tidak ada file dipilih."}
+                return {"ok": True, "path": res_pick["path"], "nama": res_pick["nama"], "size_kb": res_pick["size_kb"]}
+            except Exception as e_saf:
+                return {"ok": False, "no_android": True, "msg": str(e_saf)}
         if path in ("/api/aktivasi", "/api/aktivasi_lisensi", "/api/perpanjang_lisensi"):
             d = json.loads(body_str) if body_str else {}
             tkn = (d.get("token") or d.get("kode") or d.get("voucher") or "").strip()
@@ -842,54 +913,7 @@ try:
                             except Exception:
                                 pass
                             wv.setWebViewClient(WebViewClient())
-                            try:
-                                from android import activity as _kivy_act
-                                Uri = autoclass("android.net.Uri")
-                                Intent = autoclass("android.content.Intent")
-                                _fc_cb = {"cb": None}
-                                def _on_wv_file_res(req_c, res_c, data_it):
-                                    if req_c != 9195:
-                                        return
-                                    cb = _fc_cb.get("cb")
-                                    _fc_cb["cb"] = None
-                                    if cb is None:
-                                        return
-                                    try:
-                                        if res_c == -1 and data_it is not None:
-                                            u = data_it.getData()
-                                            if u is not None:
-                                                cb.onReceiveValue([u])
-                                                return
-                                    except Exception:
-                                        pass
-                                    try:
-                                        cb.onReceiveValue(None)
-                                    except Exception:
-                                        pass
-                                _kivy_act.unbind(on_activity_result=_on_wv_file_res)
-                                _kivy_act.bind(on_activity_result=_on_wv_file_res)
-                                class _PetongWebChrome(PythonJavaClass):
-                                    __javainterfaces__ = ["android/webkit/WebChromeClient"]
-                                    __javacontext__ = "app"
-                                    @java_method("(Landroid/webkit/WebView;Landroid/webkit/ValueCallback;Landroid/webkit/WebChromeClient$FileChooserParams;)Z")
-                                    def onShowFileChooser(self, webView, filePathCallback, fileChooserParams):
-                                        try:
-                                            if _fc_cb.get("cb") is not None:
-                                                try: _fc_cb["cb"].onReceiveValue(None)
-                                                except Exception: pass
-                                            _fc_cb["cb"] = filePathCallback
-                                            it = Intent(Intent.ACTION_GET_CONTENT)
-                                            it.addCategory(Intent.CATEGORY_OPENABLE)
-                                            it.setType("*/*")
-                                            activity.startActivityForResult(Intent.createChooser(it, "Pilih File Backup"), 9195)
-                                            return True
-                                        except Exception:
-                                            _fc_cb["cb"] = None
-                                            return False
-                                self._wv_chrome = _PetongWebChrome()
-                                wv.setWebChromeClient(self._wv_chrome)
-                            except Exception:
-                                wv.setWebChromeClient(WebChromeClient())
+                            wv.setWebChromeClient(WebChromeClient())
                             try:
                                 class _WvKeyListener(PythonJavaClass):
                                     __javainterfaces__ = ["android/view/View$OnKeyListener"]
