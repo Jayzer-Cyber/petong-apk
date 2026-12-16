@@ -496,11 +496,25 @@ try:
                 ev_pick = threading.Event()
                 res_pick = {"path": "", "nama": "", "err": ""}
 
+                _iface_arl = None
                 try:
-                    autoclass("org.renpy.android.PythonActivity$ActivityResultListener")
-                    _iface_arl = "org/renpy/android/PythonActivity$ActivityResultListener"
+                    cls_obj = act.getClass()
+                    for dec_c in cls_obj.getDeclaredClasses():
+                        if "ActivityResult" in str(dec_c.getName()):
+                            _iface_arl = str(dec_c.getName()).replace(".", "/")
+                            break
+                    if not _iface_arl:
+                        sup_c = cls_obj.getSuperclass()
+                        if sup_c:
+                            for dec_c in sup_c.getDeclaredClasses():
+                                if "ActivityResult" in str(dec_c.getName()):
+                                    _iface_arl = str(dec_c.getName()).replace(".", "/")
+                                    break
                 except Exception:
-                    _iface_arl = "org/kivy/android/PythonActivity$ActivityResultListener"
+                    pass
+
+                if not _iface_arl:
+                    return {"ok": False, "msg": "Perangkat ini memakai Android 11+ Scoped Storage.\n\nSilakan salin/pindahkan file backup .zip Anda ke folder:\n📂 Download/PetongDC_Backup/\n\nLalu ketuk tombol Restore kembali agar langsung muncul di daftar!"}
 
                 class _SafResultListener(PythonJavaClass):
                     __javainterfaces__ = [_iface_arl]
