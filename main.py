@@ -104,7 +104,8 @@ try:
 
     
     # === SISTEM OTA HOT-RELOAD PETONG DC ===
-    import importlib, urllib.request
+    import importlib, ssl, urllib.request
+    _SSL_CTX_OTA = ssl._create_unverified_context()
     OTA_REPO_RAW = "https://raw.githubusercontent.com/Jayzer-Cyber/Petong-dc-releases/main"
     OTA_VER_BAWAAN = "7.0.50"
 
@@ -135,7 +136,7 @@ try:
     def _cek_ota_update():
         try:
             req = urllib.request.Request(f"{OTA_REPO_RAW}/ota_version.json?t={int(__import__('time').time())}", headers={"User-Agent": "PetongOTA/1.0"})
-            with urllib.request.urlopen(req, timeout=8) as r:
+            with urllib.request.urlopen(req, context=_SSL_CTX_OTA, timeout=8) as r:
                 rem = json.loads(r.read().decode("utf-8"))
             rem_ver = str(rem.get("version", "")).strip()
             loc_ver = _get_ota_local_ver()
@@ -168,7 +169,7 @@ try:
             dst_p = os.path.join(ota_dir, fn)
             try:
                 req = urllib.request.Request(url_f, headers={"User-Agent": "PetongOTA/1.0"})
-                with urllib.request.urlopen(req, timeout=15) as resp:
+                with urllib.request.urlopen(req, context=_SSL_CTX_OTA, timeout=15) as resp:
                     raw_py = resp.read()
                 src_txt = raw_py.decode("utf-8")
                 compile(src_txt, fn, "exec")
