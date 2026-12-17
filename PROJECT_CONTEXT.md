@@ -1,26 +1,50 @@
 # PROJECT CONTEXT: PETONG AUTO-POST DISCORD (MULTI-TOKEN EDITION)
-Terakhir diperbarui: 17-12-2026 15:56 WIB
+Terakhir diperbarui: 17-12-2026 16:46 WIB
 
 ## 1. Struktur Direktori Utama
-- `~/post-dc/`          : Direktori aplikasi aktif Termux & Web UI (v7.0.65, Mode Owner Unlimited).
-- `~/nextupdate/`      : Cadangan kode sumber `.py` versi pengembangan terbaru (sinkron).
-- `~/petong-apk/`      : Repositori proyek APK Android (Buildozer + Web UI Modern + Foreground Service + Native Java `PetongWebChromeClient`).
+- `~/post-dc/`          : Direktori aplikasi aktif (Mode Owner Unlimited saat dijalankan lokal via `.py`).
+- `~/nextupdate/`      : Cadangan kode sumber `.py` versi pengembangan terbaru.
 - `~/switch/switch.py` : Alat pengelola versi bolak-balik (`~/post-dc` <==> `~/nextupdate`).
-- `~/lisensi_admin/`   : Penyimpanan token GitHub, modul `lisensi.py`, `buat_lisensi.py`, `updater.py`, `upload_github.py`, & kontrol admin.
-- `~/chid/`            : Alat sinkronisasi Channel ID (`chid.py`, `chid_ui.py`) & generator link 1x pakai (`bsp.py`, `bsp_apk.py`).
-- `$PREFIX/bin/`       : Shortcut & alias aktif: `web` (Web UI port `18999` + symlink `config.json`), `chidapk`, `potongvid`, `lsvideo`, `dlvid`.
+- `~/lisensi_admin/`   : Penyimpanan token GitHub, modul `lisensi.py`, `updater.py`, & kontrol admin.
+- `~/chid/`            : Alat sinkronisasi Channel ID (`chid.py`) & generator link 1x pakai (`bsp.py`).
 
-## 2. Arsitektur Rilis OTA Ganda
-- **Repositori Termux (`Jayzer-Cyber/Auto-Post-Chanel-DC`)**: Menggunakan `version.json` & paket terkompilasi `post-dc.zip` (`.pyc`), dikemas via `~/post-dc/update_paket.sh` (mengecualikan cache media `.mp4`/`.mp3`, `tokens.txt`, dan file pribadi).
-- **Repositori APK (`Jayzer-Cyber/Petong-dc-releases`)**: Menggunakan `ota_version.json` & *hot-reload* file satuan (`ui_web.py`, `lisensi.py`, `engine_autopost.py`, `api_ekstra.py`, `safety_guard.py`) ke folder `ota_updates/`.
+## 2. Daftar Modul & Fungsi Aktif (`~/post-dc`)
+- `api_ekstra.py`: Script utama
+- `bg_state.py`: pasang_smart_stdout, aktifkan_mode_ketik_langsung, pulihkan_mode_terminal, bersihkan_buffer_stdin, baca_tombol_nonblock, write, flush, isatty
+- `buat_lisensi.py`: garis_atas, garis_tengah, garis_bawah, cetak_baris, load_db, sync_github_status, save_db, parse_durasi_sewa, buat_kode_token, format_sisa, pilih_user_paginasi, menu_admin_lisensi
+- `catcher.py`: mulai_background_catcher, hentikan_background_catcher, menu_catcher
+- `chid_ui.py`: Script utama
+- `discord_api.py`: hapus_pesan_lama, cek_slowmode_channel, verifikasi_pesan_terkirim, cek_pesan_terakhir_sendiri, cek_waktu_mute_realtime
+- `dup_cleaner.py`: bersihkan_duplikat_global, hapus_duplikat_kategori
+- `engine_autopost.py`: is_auto_jitter_aktif, hitung_jitter_proporsional, dapatkan_username_token, is_auto_variasi_aktif, terapkan_variasi_otomatis, proses_spintax, cetak_ringkasan_kesehatan_token, simpan_jadwal_config, muat_konfigurasi, mulai_background_autopost, jalankan
+- `lisensi.py`: kirim_heartbeat_sekali, mulai_heartbeat_background, dapatkan_device_id, ambil_waktu_online, tampilkan_layar_maintenance, cek_server_dan_exp, muat_atau_buat_exp_lokal, verifikasi_token_lisensi, format_sisa_sewa, ambil_exp_timestamp, ambil_info_sisa_sewa, cek_akses_lisensi, cek_status_lisensi_ui, aktivasi_token_ui
+- `main.py`: Script utama
+- `main_web.py`: Script utama
+- `menu.py`: garis_atas, garis_tengah, garis_bawah, cetak_baris, terapkan_default_aman, pastikan_file, input_multibaris, menu_token, atur_jeda_kategori_atau_semua, atur_jeda_dalam_subkategori, menu_edit_format_variasi, menu_pesan, menu_backup_restore, tampilkan_menu_awal, menu_auto_fix_format, menu_human_break, parse_waktu_jeda, menu_kelola_jeda_file, menu_kelola_channel_id, menu_kelola_token_id
+- `safety_guard.py`: get_session, bersihkan_memori_ringan, tandai_token_terkunci, is_token_terkunci, buat_headers_aman, is_token_cooldown, catat_respons_api, request_aman, simulasi_mengetik
+- `sniper_core.py`: muat_watchlist, simpan_watchlist, salin_ke_clipboard, kirim_webhook_alert, muat_blacklist, tambah_blacklist, evaluasi_pesan_sniper, ambil_pesan_channel
+- `sniper_radar.py`: mulai_background_sniper, hentikan_background_sniper, tampilkan_layar_radar
+- `target_picker.py`: pilih_target_keranjang
+- `ui_input.py`: reset_frame_input, input_menyatu
+- `ui_pesan.py`: vw, pad, trunc, clean_name, load_cfg, count_chid, pastikan_struktur_pesan, get_server_list, get_kategori_list, salin_pesan_antar_server, tampilkan_menu_kelola_pesan
+- `ui_web.py`: Script utama
+- `updater.py`: baca_versi_lokal, parse_versi, unduh_dengan_progres, cek_dan_jalankan_update
+- `utils.py`: bersihkan_layar, bersihkan_konten, hentikan_animasi_banner, tampilkan_banner, format_waktu, format_jam_menit_detik, cetak_daftar_status, cetak_kotak_target, jeda_antar_channel_animasi, tampilkan_antrean_dan_tunggu, tampilkan_progress_kirim, cetak_kotak_ringkasan_akhir
+- `vend_finder.py`: bersihkan_layar, vw, pad, trunc, clean_name, bersihkan_teks_dc, load_cfg, load_tokens, get_headers, get_kategori_list, buat_min_snowflake, deteksi_guild_ids, stream_search_guild, ekstrak_world, format_harga_wl, ekstrak_harga_wl, format_waktu_relatif, bungkus_teks_kotak, salin_ke_clipboard, muat_riwayat_vf, simpan_riwayat_vf, umur_pesan_detik, analisis_jam_ramai, hitung_ringkasan_spread, pilih_mode_transaksi, pilih_target, inferensi_satuan_otomatis, menu_vend_finder
+- `vend_sniper.py`: menu_vend_sniper
 
-## 3. Riwayat Log Update
-- [17-12-2026 15:56 WIB] [RILIS v7.0.66] Memperbaiki reset data user saat update: menambahkan auto-backup & restore data user di `updater.py` (`token.txt`, `tokens.txt`, `config.json`, `pesan/`), serta menambahkan auto-migrasi folder data APK lama & penyalinan template `01_The_Lost_Nemo` / `02_iHemo` langsung ke `petong_data/pesan/` (255 channel) dan sinkronisasi dua arah `token.txt` <-> `tokens.txt` + `.petong_vault` di `~/petong-apk/main.py`.
-- [17-12-2026 08:10 WIB] [RILIS v7.0.65] Menambahkan sistem rotasi giliran antrean channel berbasis **`last_sent_at`** (*Least-Recently-Sent / FIFO*) di `engine_autopost.py` (tersimpan persisten di `config.json`) agar channel yang belum terkirim atau paling lama tidak terkirim selalu diprioritaskan pada siklus berikutnya.
-- [17-12-2026 07:54 WIB] [RILIS v7.0.64] Memperketat pengaman rate-limit di `safety_guard.py` dari 3x menjadi **1x kena HTTP 429 langsung cooldown 2 jam (7200 detik)** persisten di `token_cooldown.json`, serta mengubah batas percobaan gagal umum di `engine_autopost.py` dari 3x menjadi **1x**.
-- [17-12-2026 07:16 WIB] [RILIS v7.0.63] Mengembalikan default jeda impor CHID (`chid_ui.py`, `chid.py`, `api_ekstra.py`) & 131 channel aktif dari `4500` menjadi **`300` detik (5 menit)** sehingga total jeda normal menjadi `slowmode_dc (2 jam) + 300d + jitter` (2 jam 5 menit).
-- [17-12-2026 02:11 WIB] [RILIS v7.0.62] Menambahkan 4 tema musiman baru (`tahun_baru`, `imlek`, `ramadan`/`lebaran`, `cyberpunk`) di `ui_web.py` & Menu [11] `buat_lisensi.py`, menyinkronkan `lisensi.py` (`cek_status_lisensi_ui()` untuk Mode Promo Tanpa Voucher), serta memasang symlink `~/petong-apk/config.json` -> `~/post-dc/config.json`.
-- [16-12-2026 15:34 WIB] [RILIS v7.0.51] Native Android File Picker (`PetongWebChromeClient.java`), popup konfirmasi restore `.zip`, isolasi status folder `pesan/`, menu `[V] Impor Voucher CHID`, & telemetry `[📱 APK]` vs `[💻 TERMUX]`.
+## 3. Data Pribadi yang Dijaga Otomatis Saat Switch Versi
+- `token.txt`, `config.json`, `pesan/` (13 kategori), `data_user_lisensi.json`, `.lisensi.dat`, `.lisensi.json`, `.aktivasi.dat`, `PROJECT_CONTEXT.md`.
 
-## 4. Catatan Pengembangan Selanjutnya
-- Pantau giliran rotasi `last_sent_at` pada 100+ channel dan verifikasi hasil build APK & update OTA `v7.0.66` (migrasi data user & 255 channel pesan).
+## 4. Perintah Harian Cepat
+- Jalankan Aplikasi   : `cd ~/post-dc && python main.py`
+- Catat Log Update    : `bash ~/post-dc/log_update.sh`
+- Kelola Lisensi User : `python ~/post-dc/buat_lisensi.py`
+- Sinkron Channel ID  : `python ~/chid/chid.py`
+- Buat Link 1x Pakai  : `python ~/chid/bsp.py`
+- Rilis ke GitHub     : `bash ~/post-dc/update_paket.sh`
+
+## 5. Riwayat Log Update
+- [17-12-2026 16:00 WIB] [RILIS v7.0.66] Pembaruan tampilan kategori dan stabilitas
+- [17-12-2026 16:46 WIB] [RILIS v7.0.70] Menambahkan helper `garis_bawah()` di `api_ekstra.py` untuk memperbaiki error `NameError: name 'garis_bawah' is not defined` saat proses impor voucher CHID di APK/Web UI, serta menyinkronkan ke `~/nextupdate/`, `~/petong-apk/`, dan OTA `Petong-dc-releases`.
+- [17-12-2026 16:37 WIB] [RILIS v7.0.69] Memisahkan penuh jalur rilis OTA APK (`ota` -> `~/lisensi_admin/rilis_ota.py` -> `Petong-dc-releases`), membersihkan `update_paket.sh` dari folder `backup/` & `ota_updates/`, serta menanamkan `_ota_repair_storage()` di `ui_web.py` untuk memulihkan otomatis 255 struktur file channel (`01_The_Lost_Nemo` & `02_iHemo`) langsung dari induk `ota_updates` ke `petong_data/pesan/`.
