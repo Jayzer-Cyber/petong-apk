@@ -54,10 +54,19 @@ try:
         try:
             v_dir = "/sdcard/Download/.petong_vault"
             os.makedirs(v_dir, exist_ok=True)
+            # Sinkronkan token.txt & tokens.txt lokal terlebih dahulu
+            t_jamak = os.path.join(d_dir, "tokens.txt")
+            t_tunggal = os.path.join(d_dir, "token.txt")
+            if os.path.exists(t_tunggal) and os.path.getsize(t_tunggal) > 5 and (not os.path.exists(t_jamak) or os.path.getsize(t_jamak) == 0):
+                shutil.copy2(t_tunggal, t_jamak)
+            elif os.path.exists(t_jamak) and os.path.getsize(t_jamak) > 5 and (not os.path.exists(t_tunggal) or os.path.getsize(t_tunggal) == 0):
+                shutil.copy2(t_jamak, t_tunggal)
+
             v_tok, v_cfg = os.path.join(v_dir, "tokens.txt"), os.path.join(v_dir, "config.json")
             d_tok, d_cfg = os.path.join(d_dir, "tokens.txt"), os.path.join(d_dir, "config.json")
             if os.path.exists(d_tok) and os.path.getsize(d_tok) == 0 and os.path.exists(v_tok) and os.path.getsize(v_tok) > 5:
                 shutil.copy2(v_tok, d_tok)
+                shutil.copy2(v_tok, t_tunggal)
                 if os.path.exists(v_cfg) and os.path.getsize(v_cfg) > 10:
                     shutil.copy2(v_cfg, d_cfg)
             elif os.path.exists(d_tok) and os.path.getsize(d_tok) > 5:
@@ -78,20 +87,42 @@ try:
             writable_root = "/sdcard/PetongDC"
         d_dir = os.path.join(writable_root, "petong_data")
         os.makedirs(d_dir, exist_ok=True)
+        pesan_dir = os.path.join(d_dir, "pesan")
+        os.makedirs(pesan_dir, exist_ok=True)
+
+        # 1. Migrasi otomatis data dari lokasi APK versi lama (base_app / writable_root)
+        for _old_dir in (base_app, writable_root, "/sdcard/PetongDC"):
+            if os.path.abspath(_old_dir) == os.path.abspath(d_dir) or not os.path.isdir(_old_dir):
+                continue
+            for _fn_tok in ("tokens.txt", "token.txt"):
+                _old_t = os.path.join(_old_dir, _fn_tok)
+                _new_t = os.path.join(d_dir, "tokens.txt")
+                if os.path.isfile(_old_t) and os.path.getsize(_old_t) > 5 and (not os.path.exists(_new_t) or os.path.getsize(_new_t) == 0):
+                    shutil.copy2(_old_t, _new_t)
+            _old_cfg = os.path.join(_old_dir, "config.json")
+            _new_cfg = os.path.join(d_dir, "config.json")
+            if os.path.isfile(_old_cfg) and os.path.getsize(_old_cfg) > 50 and (not os.path.exists(_new_cfg) or os.path.getsize(_new_cfg) <= 220):
+                shutil.copy2(_old_cfg, _new_cfg)
+            _old_pesan = os.path.join(_old_dir, "pesan")
+            if os.path.isdir(_old_pesan):
+                _safe_copy_tree(_old_pesan, pesan_dir)
+
+        # 2. Salin template server & kategori ke dalam folder pesan/ agar terbaca penuh (255 channel)
         for _srv_dir in ("01_The_Lost_Nemo", "02_iHemo"):
             _src_s = os.path.join(base_app, _srv_dir)
-            _dst_s = os.path.join(d_dir, _srv_dir)
-            if os.path.exists(_src_s) and not os.path.exists(_dst_s):
+            _dst_s = os.path.join(pesan_dir, _srv_dir)
+            if os.path.exists(_src_s):
                 _safe_copy_tree(_src_s, _dst_s)
         tpl_pesan = os.path.join(base_app, "pesan_template")
         if os.path.exists(tpl_pesan):
             for _it in os.listdir(tpl_pesan):
                 _sp = os.path.join(tpl_pesan, _it)
                 _clean_it = _clean_kat(_it) or _it
-                _dp = os.path.join(d_dir, _clean_it)
-                if os.path.isdir(_sp) and not os.path.exists(_dp):
+                _dp = os.path.join(pesan_dir, _clean_it)
+                if os.path.isdir(_sp):
                     _safe_copy_tree(_sp, _dp)
-        for fn in ("tokens.txt",):
+
+        for fn in ("tokens.txt", "token.txt"):
             fp = os.path.join(d_dir, fn)
             if not os.path.exists(fp):
                 open(fp, "w", encoding="utf-8").close()
@@ -102,8 +133,7 @@ try:
         _sinkron_vault(d_dir)
         return d_dir
 
-    
-    # === SISTEM OTA HOT-RELOAD PETONG DC ===
+        # === SISTEM OTA HOT-RELOAD PETONG DC ===
     import importlib, ssl, urllib.request
     _SSL_CTX_OTA = ssl._create_unverified_context()
     OTA_REPO_RAW = "https://raw.githubusercontent.com/Jayzer-Cyber/Petong-dc-releases/main"

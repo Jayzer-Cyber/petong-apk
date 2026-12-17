@@ -1,28 +1,26 @@
 # PROJECT CONTEXT: PETONG AUTO-POST DISCORD (MULTI-TOKEN EDITION)
-Terakhir diperbarui: 14-12-2026 22:15 WIB
+Terakhir diperbarui: 17-12-2026 15:56 WIB
 
 ## 1. Struktur Direktori Utama
-- `~/post-dc/`          : Direktori aplikasi aktif Termux (v7.0.51, Mode Owner Unlimited).
-- `~/nextupdate/`      : Cadangan kode sumber `.py` versi pengembangan terbaru.
-- `~/petong-apk/`      : Repositori proyek APK Android (Buildozer + Web UI Modern + Foreground Service, repo `Jayzer-Cyber/petong-apk`).
+- `~/post-dc/`          : Direktori aplikasi aktif Termux & Web UI (v7.0.65, Mode Owner Unlimited).
+- `~/nextupdate/`      : Cadangan kode sumber `.py` versi pengembangan terbaru (sinkron).
+- `~/petong-apk/`      : Repositori proyek APK Android (Buildozer + Web UI Modern + Foreground Service + Native Java `PetongWebChromeClient`).
 - `~/switch/switch.py` : Alat pengelola versi bolak-balik (`~/post-dc` <==> `~/nextupdate`).
-- `~/lisensi_admin/`   : Penyimpanan token GitHub, modul `lisensi.py`, `buat_lisensi.py`, `updater.py`, & kontrol admin.
-- `~/chid/`            : Alat sinkronisasi Channel ID (`chid.py`) & generator link 1x pakai (`bsp.py`).
-- `$PREFIX/bin/web`    : Shortcut perintah Termux (`web`) untuk menjalankan Web UI lokal port `18999`, membuka Chrome otomatis, dan memulihkan `stty sane` saat keluar.
+- `~/lisensi_admin/`   : Penyimpanan token GitHub, modul `lisensi.py`, `buat_lisensi.py`, `updater.py`, `upload_github.py`, & kontrol admin.
+- `~/chid/`            : Alat sinkronisasi Channel ID (`chid.py`, `chid_ui.py`) & generator link 1x pakai (`bsp.py`, `bsp_apk.py`).
+- `$PREFIX/bin/`       : Shortcut & alias aktif: `web` (Web UI port `18999` + symlink `config.json`), `chidapk`, `potongvid`, `lsvideo`, `dlvid`.
 
-## 2. Ringkasan Perbaikan Terbaru (14-12-2026)
-- **Fix Impor Voucher CHID Anti-Errno 13 (`~/petong-apk/api_ekstra.py`)**:
-  - Memindahkan sandbox impor voucher dari `tempfile.gettempdir()` (`cache/`) ke direktori kerja internal aplikasi (`petong_data/.vcr_sandbox_<timestamp>`) dengan nama folder unik setiap eksekusi.
-  - Mengganti `shutil.copy2` menjadi `shutil.copyfile` dan izin `0o777` agar tidak menyalin atribut *read-only* dari aset APK Android (commit `8c6c91e`).
-- **Perbaikan Tombol & Popup Modern WebView (`~/petong-apk/ui_web.py`)**:
-  - Mengganti seluruh `window.confirm()` dan `window.alert()` bawaan browser (yang terblokir diam-diam di WebView Android) menjadi `tanyaPopupModern()` dan `tampilPopupModern()` di seluruh menu (termasuk tombol Hapus Token, Terapkan Pemetaan, Set Massal, Simpan Pesan, Sniper, Guard, Backup, & Lisensi).
-  - Menambahkan pemanggilan otomatis `isiDropdownTokenAktif()` setiap kali token ditambah, dihapus, atau dicek 401 agar pilihan `[#01] (@username)` langsung terbarui tanpa pindah menu.
-- **Upgrade Live Log, Progress Shimmer & Countdown Real-Time (`~/petong-apk/ui_web.py` & `main.py`)**:
-  - Menambahkan animasi progress bar *shimmer* 0%–100% pada panel `#logBox`, mempercepat polling sinkronisasi dari `3000ms` ke `800ms`, serta mengaktifkan hitung mundur per 1 detik untuk setiap channel.
-  - Menyinkronkan pengurutan target `Berikutnya:` di `main.py` dengan urutan eksekusi asli `engine_autopost.py`.
-- **Pengamanan Anti-Spam HTTP 429 & Rotasi Adil Round-Robin (`~/petong-apk/engine_autopost.py` & `main.py`)**:
-  - Menerapkan logika 1x kena limit jangka panjang (`HTTP 429` dengan `retry_after > 300` detik) langsung menjeda seluruh sisa channel pada server dan token yang sama tanpa mengirim ulang ke channel lain (commit `98c7c04`).
-  - Menambahkan penyimpanan status terakhir (`last_st`) & waktu sukses terakhir (`last_ok_ts`) ke `config.json`, serta mengubah prioritas antrean agar channel yang tertahan `limit`/`gagal` dan paling lama belum teriklan selalu mendapat giliran pertama pada siklus berikutnya secara Round-Robin adil (commit `b004b1f`).
+## 2. Arsitektur Rilis OTA Ganda
+- **Repositori Termux (`Jayzer-Cyber/Auto-Post-Chanel-DC`)**: Menggunakan `version.json` & paket terkompilasi `post-dc.zip` (`.pyc`), dikemas via `~/post-dc/update_paket.sh` (mengecualikan cache media `.mp4`/`.mp3`, `tokens.txt`, dan file pribadi).
+- **Repositori APK (`Jayzer-Cyber/Petong-dc-releases`)**: Menggunakan `ota_version.json` & *hot-reload* file satuan (`ui_web.py`, `lisensi.py`, `engine_autopost.py`, `api_ekstra.py`, `safety_guard.py`) ke folder `ota_updates/`.
 
-## 3. Catatan Pengembangan Selanjutnya
-- Mengunduh & menginstal APK hasil build terbaru (`b004b1f`) dari GitHub Actions untuk menguji seluruh pembaruan di perangkat Android, serta menyinkronkan kode `~/petong-apk/` ke `~/post-dc/` dan `~/nextupdate/` jika diperlukan.
+## 3. Riwayat Log Update
+- [17-12-2026 15:56 WIB] [RILIS v7.0.66] Memperbaiki reset data user saat update: menambahkan auto-backup & restore data user di `updater.py` (`token.txt`, `tokens.txt`, `config.json`, `pesan/`), serta menambahkan auto-migrasi folder data APK lama & penyalinan template `01_The_Lost_Nemo` / `02_iHemo` langsung ke `petong_data/pesan/` (255 channel) dan sinkronisasi dua arah `token.txt` <-> `tokens.txt` + `.petong_vault` di `~/petong-apk/main.py`.
+- [17-12-2026 08:10 WIB] [RILIS v7.0.65] Menambahkan sistem rotasi giliran antrean channel berbasis **`last_sent_at`** (*Least-Recently-Sent / FIFO*) di `engine_autopost.py` (tersimpan persisten di `config.json`) agar channel yang belum terkirim atau paling lama tidak terkirim selalu diprioritaskan pada siklus berikutnya.
+- [17-12-2026 07:54 WIB] [RILIS v7.0.64] Memperketat pengaman rate-limit di `safety_guard.py` dari 3x menjadi **1x kena HTTP 429 langsung cooldown 2 jam (7200 detik)** persisten di `token_cooldown.json`, serta mengubah batas percobaan gagal umum di `engine_autopost.py` dari 3x menjadi **1x**.
+- [17-12-2026 07:16 WIB] [RILIS v7.0.63] Mengembalikan default jeda impor CHID (`chid_ui.py`, `chid.py`, `api_ekstra.py`) & 131 channel aktif dari `4500` menjadi **`300` detik (5 menit)** sehingga total jeda normal menjadi `slowmode_dc (2 jam) + 300d + jitter` (2 jam 5 menit).
+- [17-12-2026 02:11 WIB] [RILIS v7.0.62] Menambahkan 4 tema musiman baru (`tahun_baru`, `imlek`, `ramadan`/`lebaran`, `cyberpunk`) di `ui_web.py` & Menu [11] `buat_lisensi.py`, menyinkronkan `lisensi.py` (`cek_status_lisensi_ui()` untuk Mode Promo Tanpa Voucher), serta memasang symlink `~/petong-apk/config.json` -> `~/post-dc/config.json`.
+- [16-12-2026 15:34 WIB] [RILIS v7.0.51] Native Android File Picker (`PetongWebChromeClient.java`), popup konfirmasi restore `.zip`, isolasi status folder `pesan/`, menu `[V] Impor Voucher CHID`, & telemetry `[📱 APK]` vs `[💻 TERMUX]`.
+
+## 4. Catatan Pengembangan Selanjutnya
+- Pantau giliran rotasi `last_sent_at` pada 100+ channel dan verifikasi hasil build APK & update OTA `v7.0.66` (migrasi data user & 255 channel pesan).
