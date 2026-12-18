@@ -1,5 +1,5 @@
 # PROJECT CONTEXT: PETONG AUTO-POST DISCORD (MULTI-TOKEN EDITION)
-Terakhir diperbarui: 18-12-2026 11:22 WIB
+Terakhir diperbarui: 18-12-2026 11:17 WIB
 
 ## 1. Struktur Direktori Utama
 - `~/post-dc/`          : Direktori aplikasi aktif (Mode Owner Unlimited saat dijalankan lokal via `.py`).
@@ -45,8 +45,6 @@ Terakhir diperbarui: 18-12-2026 11:22 WIB
 - Rilis ke GitHub     : `bash ~/post-dc/update_paket.sh`
 
 ## 5. Riwayat Log Update
-- [18-12-2026 11:22 WIB] [OTA & APK v7.1.29] Bersihkan hook sementara ui_web.py, lepas bundling pesan/ & pesan_template/ dari aset APK, dan build APK v7.1.29
-- [18-12-2026 11:22 WIB] [OTA v7.1.29] • Sinkronisasi OTA & APK bersih v7.1.29
 - [18-12-2026 11:17 WIB] [OTA v7.1.28] Deduplikasi berbasis nomor urut (01/01/01) & blokir regenerasi folder lama tanpa emoji saat APK restart
 - [18-12-2026 11:17 WIB] [OTA v7.1.28] • Deduplikasi berbasis nomor urut (01/01/01) & blokir pembuatan ulang folder lama saat APK restart
 - [18-12-2026 11:11 WIB] [OTA v7.1.27] Perbaikan sintaks JS segarkanPesan() & kunci tampilan 255 channel permanen
@@ -65,3 +63,5 @@ Terakhir diperbarui: 18-12-2026 11:22 WIB
 - [18-12-2026 10:08 WIB] [OTA v7.1.22] • Deduplikasi akurat berbasis ASCII murni agar seluruh duplikat emoji/garis bawah (511 -> 255) langsung bersih
 - [18-12-2026 10:02 WIB] [OTA v7.1.21] Basmi permanen duplikat folder lama tanpa emoji (531 -> 255) di _sync_chid_ke_txt_pesan & tombol Hapus Duplikat File
 - [18-12-2026 10:02 WIB] [OTA v7.1.21] • Basmi permanen duplikat folder lama tanpa emoji (531 -> 255) saat startup & tombol Hapus Duplikat File
+- [18-12-2026 09:53 WIB] [OTA v7.1.20] Bersihkan otomatis folder pesan_template & duplikat channel (531 -> 255) di ui_web.py & api_ekstra.py
+- [18-12-2026 09:53 WIB] [OTA v7.1.20] • Bersihkan otomatis folder pesan_template & duplikat channel (531 -> 255) serta perkuat tombol Hapus Duplikat File
