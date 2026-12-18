@@ -1,0 +1,79 @@
+name: Build APK Petong DC
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Bebaskan Ruang Disk Server
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install Buildozer & Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libltdl-dev build-essential git zip unzip openjdk-17-jdk python3-pip autoconf automake libtool pkg-config zlib1g-dev libncurses-dev libtinfo-dev cmake libffi-dev libssl-dev ccache
+          pip3 install --upgrade pip "setuptools<70" wheel packaging buildozer "cython>=3.0.10" virtualenv
+          python3 - << 'PY'
+          import buildozer.targets.android as a, pathlib
+          p = pathlib.Path(a.__file__)
+          t = p.read_text()
+          t = t.replace("re.findall(r'build-tools;([\\d\\.]+)'", "re.findall(r'build-tools;([\\d\\.]+)(?!rc|a|b)'")
+          t = t.replace('re.findall(r"build-tools;([\\d\\.]+)"', 're.findall(r"build-tools;([\\d\\.]+)(?!rc|a|b)"')
+          t = t.replace("build-tools;{}'.format(build_tools_version)", "build-tools;34.0.0'")
+          t = t.replace('f"build-tools;{build_tools_version}"', '"build-tools;34.0.0"')
+          p.write_text(t)
+          print("Patch build-tools selesai!")
+          PY
+      - name: Hard-patch Buildozer build-tools to 34.0.0
+        run: python3 patch_buildozer.py
+
+      - name: Build Android APK (Protected Cython .so)
+        run: |
+          buildozer -v android debug
+          find .buildozer -name "AndroidManifest*.xml" 2>/dev/null | xargs -r grep -L "usesCleartextTraffic" | xargs -r sed -i 's/<application/<application android:usesCleartextTraffic="true"/g'
+          buildozer -v android debug
+
+      - name: Upload File APK (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: PetongDC-v7.1.18-APK
+          path: bin/*.apk
+
+      - name: Sinkronisasi File OTA ke Petong-dc-releases
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          if [ -z "$GH_PAT" ]; then
+            echo "GH_PAT kosong, melewati sinkronisasi OTA."
+            exit 0
+          fi
+          git clone "https://x-access-token:${GH_PAT}@https://github.com" rel_repo
+          cp -f ota_version.json ui_web.py lisensi.py engine_autopost.py api_ekstra.py utils.py catcher.py vend_finder.py vend_sniper.py sniper_radar.py rel_repo/ 2>/dev/null || true
+          cd rel_repo
+          git config user.name "Jayzer-Cyber"
+          git config user.email "jayzer@https://github.com"
+          git add .
+          git commit -m "Update OTA files v7.1.18" || echo "Tidak ada perubahan OTA"
+          git push
+
+      - name: Publish APK ke Releases (Petong-dc-releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: Jayzer-Cyber/Petong-dc-releases
+          tag_name: v7.1.18-${{ github.run_number }}
+          name: Petong DC v7.1.18 (Build #${{ github.run_number }})
+          body: |
+            🚀 **Petong Auto-Post Discord (Multi-Token Edition) v7.1.18**
+            - Sistem Auto-Update OTA langsung dari dalam aplikasi
+            - Sinkronisasi penuh Mode Promo Gratis & stabilitas APK v7.1.18
+          files: bin/*.apk
+          token: ${{ secrets.GH_PAT }}
