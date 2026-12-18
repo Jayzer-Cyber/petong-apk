@@ -1,3 +1,18 @@
+import os, shutil as _sh_init
+def _android_safe_copytree(src, dst, symlinks=False, ignore=None, copy_function=None, ignore_dangling_symlinks=False, dirs_exist_ok=False):
+    os.makedirs(dst, exist_ok=True)
+    for _it in os.listdir(src):
+        if _it == "ota_updates" or _it.startswith("vcr_sandbox"): continue
+        _sp, _dp = os.path.join(src, _it), os.path.join(dst, _it)
+        if os.path.isdir(_sp): _android_safe_copytree(_sp, _dp, dirs_exist_ok=True)
+        else:
+            try: _sh_init.copyfile(_sp, _dp)
+            except Exception: pass
+    return dst
+_sh_init.copytree = _android_safe_copytree
+_sh_init.copystat = lambda *a, **k: None
+_sh_init.copymode = lambda *a, **k: None
+
 import ssl, urllib.request
 import tempfile
 import shutil
@@ -263,10 +278,33 @@ def proses_api_submenu(path, body_str):
                         for k_c, v_c in d_sbx.items():
                             if k_c != "channels" and k_c not in d_asli:
                                 d_asli[k_c] = v_c
+                        for _r_s, _dirs_s, _ in os.walk(sbx):
+                            for _dn_s in _dirs_s:
+                                if _dn_s.startswith(("01_", "02_")):
+                                    _salin_dir_tanpa_stat(os.path.join(_r_s, _dn_s), os.path.join(rd_asli, "pesan", _dn_s))
+                        for _k_c, _v_c in list(d_asli.get("channels", {}).items()):
+                            if isinstance(_v_c, dict) and str(_v_c.get("file", "")).startswith("pesan/"):
+                                _v_c["file"] = str(_v_c["file"])[6:]
                         json.dump(d_asli, open(cfg_asli, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+                        os.makedirs(os.path.join(rd_asli, "pesan"), exist_ok=True)
+                        json.dump(d_asli, open(os.path.join(rd_asli, "pesan", "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
                 except Exception:
                     shutil.copy2(cfg_sbx, cfg_asli)
             shutil.rmtree(sbx, ignore_errors=True)
+            _d_norm = json.load(open(cfg_asli, "r", encoding="utf-8")) if os.path.exists(cfg_asli) else {}
+            _ch_norm = {}
+            for _kn, _vn in _d_norm.get("channels", {}).items():
+                if isinstance(_vn, dict) and _vn.get("file"):
+                    _fn_clean = str(_vn["file"]).replace(chr(92), "/").lstrip("/")
+                    for _pref in ("post-dc/pesan/", "pesan/", "post-dc/"):
+                        if _fn_clean.startswith(_pref): _fn_clean = _fn_clean[len(_pref):]
+                    _cid_clean = _kn.partition(":")[0].strip()
+                    _vn["file"] = _fn_clean
+                    _ch_norm[f"{_cid_clean}:{_fn_clean}"] = _vn
+            if _ch_norm:
+                _d_norm["channels"] = _ch_norm
+                json.dump(_d_norm, open(cfg_asli, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+            _ch_s = _d_norm.get("channels", {})
             _tot_n = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("01_"))
             _tot_i = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("02_"))
             _tambah_cnt = max(0, len(_ch_s) - _jml_sebelum)

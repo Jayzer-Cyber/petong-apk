@@ -1,8 +1,9 @@
 {
-  "version": "7.0.59",
-  "changelog": "• Pembersihan UI menu Restore & stabilisasi sistem",
+  "version": "7.1.17",
+  "changelog": "• Perbaikan hot-reload lisensi Mode Promo Gratis & stabilitas sistem APK v7.1.17",
   "files": [
     "ui_web.py",
+    "lisensi.py",
     "engine_autopost.py",
     "api_ekstra.py",
     "utils.py",

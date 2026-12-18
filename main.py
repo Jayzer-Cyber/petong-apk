@@ -137,7 +137,7 @@ try:
     import importlib, ssl, urllib.request
     _SSL_CTX_OTA = ssl._create_unverified_context()
     OTA_REPO_RAW = "https://raw.githubusercontent.com/Jayzer-Cyber/Petong-dc-releases/main"
-    OTA_VER_BAWAAN = "7.0.60"
+    OTA_VER_BAWAAN = "7.1.17"
 
     def _get_ota_dir():
         d = os.path.join(_get_rd(), "ota_updates")
@@ -869,8 +869,8 @@ try:
 
     class _ServerReuse(socketserver.ThreadingTCPServer): allow_reuse_address = True
     def _mulai_server_lokal():
-        srv = _ServerReuse(("127.0.0.1", PORT_LOKAL), _HandlerAPK)
-        print(f"🌐 Uji Aplikasi Penuh di Chrome: http://127.0.0.1:{PORT_LOKAL} (CTRL+C tutup)")
+        srv = _ServerReuse(("127.1.17.1", PORT_LOKAL), _HandlerAPK)
+        print(f"🌐 Uji Aplikasi Penuh di Chrome: http://127.1.17.1:{PORT_LOKAL} (CTRL+C tutup)")
         srv.serve_forever()
 
     if __name__ == "__main__":
@@ -1016,7 +1016,7 @@ try:
                                 wv.setOnKeyListener(self._wv_key_listener)
                             except Exception:
                                 pass
-                            wv.loadUrl(f"http://127.0.0.1:{PORT_LOKAL}")
+                            wv.loadUrl(f"http://127.1.17.1:{PORT_LOKAL}")
                             activity.addContentView(wv, LayoutParams(-1, -1))
                             self.wv = wv
                         except Exception as e:

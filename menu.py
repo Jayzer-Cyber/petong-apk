@@ -44,16 +44,16 @@ def cetak_baris(teks, panjang_asli=0):
 
 def terapkan_default_aman(cfg):
     defaults = {
-        "waktu_jeda": 45,
+        "waktu_jeda": 30,
         "auto_jitter": True,
         "auto_variasi_pesan": True,
         "hapus_pesan_lama": False,
         "smart_clean": True,
         "human_break_aktif": True,
-        "human_break_min_pesan": 8,
-        "human_break_max_pesan": 12,
-        "human_break_min_detik": 180,
-        "human_break_max_detik": 300,
+        "human_break_min_pesan": 10,
+        "human_break_max_pesan": 15,
+        "human_break_min_detik": 120,
+        "human_break_max_detik": 240,
         "autoreply_dm_aktif": False,
         "auto_fix_format": True,
         "autofix_max_baris": 9,
@@ -138,7 +138,7 @@ def _cek_validitas_token_discord(tok_str, paksa=False):
     res = None
     for _ in range(2):
         try:
-            r = get_session(tok_str).get("https://discord.com" + "/api/v9/users/@me", headers=hdr, timeout=12)
+            r = get_session(tok_str).get("https://discord.com" + "/api/v9/users/@me", headers=hdr, timeout=2.5)
             if r.status_code == 200:
                 data = r.json()
                 uname = data.get("username", "OK")[:12]

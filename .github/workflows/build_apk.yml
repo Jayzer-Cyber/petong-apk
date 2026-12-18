@@ -47,7 +47,7 @@ jobs:
       - name: Upload File APK (Artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: PetongDC-v7.0.50-APK
+          name: PetongDC-v7.1.17-APK
           path: bin/*.apk
 
       - name: Sinkronisasi File OTA ke Petong-dc-releases
@@ -59,22 +59,22 @@ jobs:
             exit 0
           fi
           git clone "https://x-access-token:${GH_PAT}@github.com/Jayzer-Cyber/Petong-dc-releases.git" rel_repo
-          cp -f ota_version.json ui_web.py engine_autopost.py api_ekstra.py utils.py catcher.py vend_finder.py vend_sniper.py sniper_radar.py rel_repo/ 2>/dev/null || true
+          cp -f ota_version.json ui_web.py lisensi.py engine_autopost.py api_ekstra.py utils.py catcher.py vend_finder.py vend_sniper.py sniper_radar.py rel_repo/ 2>/dev/null || true
           cd rel_repo
           git config user.name "Jayzer-Cyber"
           git config user.email "jayzer@users.noreply.github.com"
           git add .
-          git commit -m "Update OTA files v7.0.50" || echo "Tidak ada perubahan OTA"
+          git commit -m "Update OTA files v7.1.17" || echo "Tidak ada perubahan OTA"
           git push
 
       - name: Publish APK ke Releases (Petong-dc-releases)
         uses: softprops/action-gh-release@v2
         with:
           repository: Jayzer-Cyber/Petong-dc-releases
-          tag_name: v7.0.50-${{ github.run_number }}
-          name: Petong DC v7.0.50 (Build #${{ github.run_number }})
+          tag_name: v7.1.17-${{ github.run_number }}
+          name: Petong DC v7.1.17 (Build #${{ github.run_number }})
           body: |
-            🚀 **Petong Auto-Post Discord (Multi-Token Edition) v7.0.50**
+            🚀 **Petong Auto-Post Discord (Multi-Token Edition) v7.1.17**
             - Sistem Auto-Update OTA langsung dari dalam aplikasi
             - Perbaikan tampilan full background tema musiman & kontrol pemutar video
           files: bin/*.apk

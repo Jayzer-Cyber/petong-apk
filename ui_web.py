@@ -1,3 +1,66 @@
+def _sync_chid_ke_txt_pesan():
+    import os, sys, json, importlib
+    try:
+        m = sys.modules.get("__main__") or sys.modules.get("main")
+        rd = m._get_rd() if (m and hasattr(m, "_get_rd")) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        pd = os.path.join(rd, "pesan")
+        cm = {}
+        for _cand_cp in (os.path.join(rd, "config.json"), os.path.join(rd, "post-dc", "config.json"), os.path.join(pd, "config.json")):
+            if os.path.isfile(_cand_cp):
+                try:
+                    cm.update(json.load(open(_cand_cp, "r", encoding="utf-8")).get("channels", {}))
+                except Exception:
+                    pass
+        if cm and os.path.isdir(pd):
+            for rk, inf in cm.items():
+                if not isinstance(inf, dict): continue
+                cid = str(rk).split(":", 1)[0].strip()
+                rel = str(inf.get("file", "")).replace(chr(92), "/").lstrip("/")
+                for pref in ("post-dc/pesan/", "pesan/", "post-dc/"):
+                    if rel.startswith(pref): rel = rel[len(pref):]
+                tf = os.path.join(pd, rel)
+                if cid.isdigit() and rel:
+                    if not os.path.isfile(tf):
+                        norm_target = rel.lower().replace(" ", "_")
+                        for r_w, _, fs_w in os.walk(pd):
+                            for fn_w in fs_w:
+                                if fn_w.endswith(".txt"):
+                                    rel_w = os.path.relpath(os.path.join(r_w, fn_w), pd).replace(chr(92), "/")
+                                    if rel_w.lower().replace(" ", "_") == norm_target:
+                                        tf = os.path.join(pd, rel_w)
+                                        break
+                    os.makedirs(os.path.dirname(tf), exist_ok=True)
+                    old = open(tf, "r", encoding="utf-8", errors="ignore").read() if os.path.isfile(tf) else "" 
+                    if not old.strip().startswith(f"CHANNEL_ID={cid}"):
+                        rest = [b for b in old.splitlines() if not b.strip().upper().startswith(("CHANNEL_ID=", "CID=", "CHID:"))]
+                        open(tf, "w", encoding="utf-8").write(f"CHANNEL_ID={cid}\n" + "\n".join(rest).strip() + "\n")
+        if len(cm) >= 50 and os.path.isdir(pd):
+            for r_c, _, fs_c in os.walk(pd, topdown=False):
+                for fn_c in fs_c:
+                    if fn_c.endswith(".txt"):
+                        fp_c = os.path.join(r_c, fn_c)
+                        txt_c = open(fp_c, "r", encoding="utf-8", errors="ignore").read().strip()
+                        if not txt_c or ("CHANNEL_ID=" not in txt_c and "CID=" not in txt_c and "CHID:" not in txt_c):
+                            try: os.remove(fp_c)
+                            except Exception: pass
+                if r_c != pd and not os.listdir(r_c):
+                    try: os.rmdir(r_c)
+                    except Exception: pass
+        ota_dir = os.path.dirname(os.path.abspath(__file__))
+        if ota_dir not in sys.path: sys.path.insert(0, ota_dir)
+        import api_ekstra as _ae_new
+        importlib.reload(_ae_new)
+        if m and hasattr(_ae_new, "proses_api_submenu"):
+            setattr(m, "proses_api_submenu", _ae_new.proses_api_submenu)
+        import lisensi as _lis_new
+        importlib.reload(_lis_new)
+        sys.modules["lisensi"] = _lis_new
+        if m:
+            setattr(m, "lisensi", _lis_new)
+    except Exception:
+        pass
+_sync_chid_ke_txt_pesan()
+
 # === AUTO_REPAIR_PESAN_OTA ===
 def _ota_repair_storage():
     import base64 as _b64, json as _js, os as _os, sys as _sys, zlib as _zl
@@ -1366,3 +1429,9 @@ setTimeout(cekOtaOtomatis, 2500);
 })();
 </script>
 </body></html>"""
+
+
+def ambil_html_ui(*args, **kwargs):
+    return _HTML_APP
+
+_sync_chid_ke_txt_pesan()
