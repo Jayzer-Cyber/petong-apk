@@ -56,11 +56,11 @@ jobs:
             echo "GH_PAT kosong, melewati sinkronisasi OTA."
             exit 0
           fi
-          git clone "https://x-access-token:${GH_PAT}@https://github.com" rel_repo
+          git clone "https://x-access-token:${GH_PAT}@github.com/Jayzer-Cyber/Petong-dc-releases.git" rel_repo
           cp -f ota_version.json ui_web.py lisensi.py engine_autopost.py api_ekstra.py utils.py catcher.py vend_finder.py vend_sniper.py sniper_radar.py rel_repo/ 2>/dev/null || true
           cd rel_repo
           git config user.name "Jayzer-Cyber"
-          git config user.email "jayzer@https://github.com"
+          git config user.email "jayzer@github.com/Jayzer-Cyber/Petong-dc-releases.git"
           git add .
           git commit -m "Update OTA files v7.1.18" || echo "Tidak ada perubahan OTA"
           git push
