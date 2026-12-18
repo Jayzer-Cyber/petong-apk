@@ -113,7 +113,7 @@ try:
             _dst_s = os.path.join(pesan_dir, _srv_dir)
             if os.path.exists(_src_s):
                 _safe_copy_tree(_src_s, _dst_s)
-        zip_pesan = os.path.join(base_app, "pesan_template.zip")
+        zip_pesan = os.path.join(base_app, "pesan_template.txt")
         if os.path.isfile(zip_pesan):
             try:
                 import zipfile as _zf
