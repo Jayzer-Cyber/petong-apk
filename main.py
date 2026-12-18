@@ -113,14 +113,21 @@ try:
             _dst_s = os.path.join(pesan_dir, _srv_dir)
             if os.path.exists(_src_s):
                 _safe_copy_tree(_src_s, _dst_s)
-        tpl_pesan = os.path.join(base_app, "pesan_template")
-        if os.path.exists(tpl_pesan):
-            for _it in os.listdir(tpl_pesan):
-                _sp = os.path.join(tpl_pesan, _it)
-                _clean_it = _clean_kat(_it) or _it
-                _dp = os.path.join(pesan_dir, _clean_it)
-                if os.path.isdir(_sp):
-                    _safe_copy_tree(_sp, _dp)
+        zip_pesan = os.path.join(base_app, "pesan_template.zip")
+        if os.path.isfile(zip_pesan):
+            try:
+                import zipfile as _zf
+                with _zf.ZipFile(zip_pesan, "r") as _z:
+                    for _member in _z.namelist():
+                        if _member.endswith("/") or not _member.endswith(".txt"):
+                            continue
+                        _target_f = os.path.join(pesan_dir, *_member.split("/"))
+                        if not os.path.exists(_target_f):
+                            os.makedirs(os.path.dirname(_target_f), exist_ok=True)
+                            with open(_target_f, "wb") as _out_f:
+                                _out_f.write(_z.read(_member))
+            except Exception:
+                pass
 
         for fn in ("tokens.txt", "token.txt"):
             fp = os.path.join(d_dir, fn)
@@ -137,7 +144,7 @@ try:
     import importlib, ssl, urllib.request
     _SSL_CTX_OTA = ssl._create_unverified_context()
     OTA_REPO_RAW = "https://raw.githubusercontent.com/Jayzer-Cyber/Petong-dc-releases/main"
-    OTA_VER_BAWAAN = "7.1.53"
+    OTA_VER_BAWAAN = "7.1.55"
 
     def _get_ota_dir():
         d = os.path.join(_get_rd(), "ota_updates")
