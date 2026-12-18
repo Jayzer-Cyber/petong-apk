@@ -34,7 +34,49 @@ def _sync_chid_ke_txt_pesan():
                     if not old.strip().startswith(f"CHANNEL_ID={cid}"):
                         rest = [b for b in old.splitlines() if not b.strip().upper().startswith(("CHANNEL_ID=", "CID=", "CHID:"))]
                         open(tf, "w", encoding="utf-8").write(f"CHANNEL_ID={cid}\n" + "\n".join(rest).strip() + "\n")
-        if len(cm) >= 50 and os.path.isdir(pd):
+        import shutil as _sh_cl
+        _tpl_dir = os.path.join(rd, "pesan_template")
+        if os.path.isdir(_tpl_dir):
+            try: _sh_cl.rmtree(_tpl_dir, ignore_errors=True)
+            except Exception: pass
+        if os.path.isdir(pd):
+            for _sub_it in os.listdir(pd):
+                _sub_fp = os.path.join(pd, _sub_it)
+                if os.path.isdir(_sub_fp) and not _sub_it.startswith(("01_", "02_")):
+                    try: _sh_cl.rmtree(_sub_fp, ignore_errors=True)
+                    except Exception: pass
+        if os.path.isdir(pd):
+            _ada_emoji_srv = any("・" in d for d in os.listdir(pd) if os.path.isdir(os.path.join(pd, d)))
+            if _ada_emoji_srv:
+                for _d_old in list(os.listdir(pd)):
+                    _fp_old = os.path.join(pd, _d_old)
+                    if os.path.isdir(_fp_old) and _d_old.startswith(("01_", "02_")) and "・" not in _d_old:
+                        try: _sh_cl.rmtree(_fp_old, ignore_errors=True)
+                        except Exception: pass
+            _seen_norm = {}
+            for r_c, _, fs_c in os.walk(pd, topdown=False):
+                for fn_c in sorted(fs_c):
+                    if fn_c.endswith(".txt"):
+                        fp_c = os.path.join(r_c, fn_c)
+                        rel_c = os.path.relpath(fp_c, pd).replace(chr(92), "/")
+                        import re as _re_nk; norm_k = "/".join((_re_nk.match(r"^(\d+)", seg).group(1) if _re_nk.match(r"^(\d+)", seg) else _re_nk.sub(r"[^a-z0-9]", "", seg.lower())) for seg in rel_c.split("/"))
+                        txt_c = open(fp_c, "r", encoding="utf-8", errors="ignore").read().strip()
+                        has_cid = ("CHANNEL_ID=" in txt_c or "CID=" in txt_c or "CHID:" in txt_c)
+                        if norm_k in _seen_norm:
+                            prev_fp, prev_cid = _seen_norm[norm_k]
+                            if (has_cid and not prev_cid) or (has_cid == prev_cid and "・" in fp_c and "・" not in prev_fp):
+                                try: os.remove(prev_fp)
+                                except Exception: pass
+                                _seen_norm[norm_k] = (fp_c, has_cid)
+                            else:
+                                try: os.remove(fp_c)
+                                except Exception: pass
+                        else:
+                            _seen_norm[norm_k] = (fp_c, has_cid)
+                if r_c != pd and os.path.isdir(r_c) and not os.listdir(r_c):
+                    try: os.rmdir(r_c)
+                    except Exception: pass
+        if False and len(cm) >= 50 and os.path.isdir(pd):
             for r_c, _, fs_c in os.walk(pd, topdown=False):
                 for fn_c in fs_c:
                     if fn_c.endswith(".txt"):
@@ -557,7 +599,7 @@ async function refresh(){
       let _d=Math.floor(_sisaL/86400),_h=Math.floor((_sisaL%86400)/3600),_m=Math.floor((_sisaL%3600)/60),_sc=_sisaL%60;
       document.getElementById('sewaBadge').innerText=`${_d}H ${_h}J ${_m}M ${_sc}D`;
     }
-    document.getElementById('statTk').innerText=s.jml_token;document.getElementById('statCh').innerText=s.jml_ch;
+    document.getElementById('statTk').innerText=s.jml_token;let _hjCnt=Object.values(_stP||{}).filter(x=>x&&x.status==='hijau').length;document.getElementById('statCh').innerText=_hjCnt>0?_hjCnt:s.jml_ch;
     document.getElementById('statRun').innerText=s.aktif?'ON':'OFF';document.getElementById('statRun').style.color=s.aktif?'#34d399':'#f87171';
     let bdr=document.getElementById("bdRun");if(bdr){bdr.innerText=s.aktif?"ON":"OFF";bdr.style.color=s.aktif?"#34d399":"#f87171";bdr.style.background=s.aktif?"rgba(16,185,129,.18)":"";bdr.style.borderColor=s.aktif?"rgba(52,211,153,.4)":"";}
     let br=document.getElementById('btnRun');
@@ -1154,7 +1196,7 @@ async function perpanjangVoucher(){let r=await api('/api/aktivasi',{token:docume
 function salinDev(){let el=document.getElementById('devIdBox');el.select();document.execCommand('copy');tampilPopupModern(true,"Device ID Disalin",el.value);}
 function tutupGagal(){_modeGagal=false;refresh();}function lihatGagal(){_modeGagal=true;let lb=document.getElementById("logBox");if(!lb)return;lb.innerHTML=`<div style="font-family:system-ui,sans-serif;background:#1e1b2e;border:1px solid #ef4444;border-radius:10px;padding:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#f87171;font-size:12px">⚠️ CATATAN CHANNEL GAGAL</b><button class="btn btn-sec" style="width:auto;padding:3px 9px;margin:0;font-size:11px" onclick="tutupGagal()">✖ Tutup</button></div><div style="white-space:pre-wrap;font-size:11px;color:#fecaca;line-height:1.45;min-height:110px">${gagalText||"Tidak ada catatan gagal."}</div></div>`;}
 async function segarkanPesan(){
-  const r=await fetch("/api/status_semua_pesan");const d=await r.json();if(!d.ok)return;_stP=d.files||{};
+  const r=await fetch("/api/status_semua_pesan");const d=await r.json();if(!d.ok)return;let _rawP=d.files||{},_dedupP={},_seenK={};Object.keys(_rawP).sort().forEach(k=>{let nk=k.split("/").map(s=>{let m=s.match(/^(\d+)/);return m?m[1]:s.toLowerCase().replace(/[^a-z0-9]/g,"");}).join("/");let it=_rawP[k];if(!_seenK[nk]||(it.status!=="merah"&&_dedupP[_seenK[nk]].status==="merah")||(it.status===_dedupP[_seenK[nk]].status&&k.includes("・")&&!_seenK[nk].includes("・"))){if(_seenK[nk])delete _dedupP[_seenK[nk]];_seenK[nk]=k;_dedupP[k]=it;}});_stP=_dedupP;d.hijau=Object.values(_stP).filter(x=>x.status==="hijau").length;d.kuning=Object.values(_stP).filter(x=>x.status==="kuning").length;d.merah=Object.values(_stP).filter(x=>x.status==="merah").length;if(document.getElementById('statCh')&&typeof d.hijau==='number')document.getElementById('statCh').innerText=d.hijau;
   if(!_allFiles || !_allFiles.length){
     _allFiles = Object.keys(_stP).sort();
     if(document.getElementById("pilihSrv")) ubahSrvPesan();
