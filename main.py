@@ -137,7 +137,7 @@ try:
     import importlib, ssl, urllib.request
     _SSL_CTX_OTA = ssl._create_unverified_context()
     OTA_REPO_RAW = "https://raw.githubusercontent.com/Jayzer-Cyber/Petong-dc-releases/main"
-    OTA_VER_BAWAAN = "7.1.29"
+    OTA_VER_BAWAAN = "7.1.53"
 
     def _get_ota_dir():
         d = os.path.join(_get_rd(), "ota_updates")

@@ -1,12 +1,13 @@
 # PROJECT CONTEXT: PETONG AUTO-POST DISCORD (MULTI-TOKEN EDITION)
-Terakhir diperbarui: 18-12-2026 11:17 WIB
+Terakhir diperbarui: 18-12-2026 20:41 WIB
 
 ## 1. Struktur Direktori Utama
 - `~/post-dc/`          : Direktori aplikasi aktif (Mode Owner Unlimited saat dijalankan lokal via `.py`).
 - `~/nextupdate/`      : Cadangan kode sumber `.py` versi pengembangan terbaru.
 - `~/switch/switch.py` : Alat pengelola versi bolak-balik (`~/post-dc` <==> `~/nextupdate`).
-- `~/lisensi_admin/`   : Penyimpanan token GitHub, modul `lisensi.py`, `updater.py`, & kontrol admin.
-- `~/chid/`            : Alat sinkronisasi Channel ID (`chid.py`) & generator link 1x pakai (`bsp.py`).
+- `~/lisensi_admin/`   : Penyimpanan token GitHub, modul `lisensi.py`, `updater.py`, & rilis OTA (`ota` / `rilis_ota.py`).
+- `~/chid/`            : Alat sinkronisasi Channel ID (`chid.py`), generator voucher CLI (`bsp.py`), & generator voucher APK (`bsp_apk.py`).
+- `~/petong-apk/`      : Repositori build APK Android (basis stabil `d97a7a3` + hot-reload OTA).
 
 ## 2. Daftar Modul & Fungsi Aktif (`~/post-dc`)
 - `api_ekstra.py`: garis_atas, garis_tengah, garis_bawah, cetak_baris, proses_api_submenu, proses_api_ekstra_v2, old_urlopen, read
@@ -34,34 +35,35 @@ Terakhir diperbarui: 18-12-2026 11:17 WIB
 - `vend_sniper.py`: menu_vend_sniper
 
 ## 3. Data Pribadi yang Dijaga Otomatis Saat Switch Versi
-- `token.txt`, `config.json`, `pesan/` (13 kategori), `data_user_lisensi.json`, `.lisensi.dat`, `.lisensi.json`, `.aktivasi.dat`, `PROJECT_CONTEXT.md`.
+- `token.txt`, `config.json`, `pesan/` (13 kategori / 255 channel), `data_user_lisensi.json`, `.lisensi.dat`, `.lisensi.json`, `.aktivasi.dat`, `PROJECT_CONTEXT.md`.
 
-## 4. Perintah Harian Cepat
-- Jalankan Aplikasi   : `cd ~/post-dc && python main.py`
-- Catat Log Update    : `bash ~/post-dc/log_update.sh`
-- Kelola Lisensi User : `python ~/post-dc/buat_lisensi.py`
-- Sinkron Channel ID  : `python ~/chid/chid.py`
-- Buat Link 1x Pakai  : `python ~/chid/bsp.py`
-- Rilis ke GitHub     : `bash ~/post-dc/update_paket.sh`
+## 4. Aturan Anti-Regresi Penting
+1. **Basis APK Android (`~/petong-apk`)**: Jangan menimpa `main.py` atau `buildozer.spec` APK dengan file CLI dari `~/post-dc` (pertahankan basis stabil `d97a7a3` agar tidak *force close*).
+2. **Path Direktori Data Android (`_ambil_dir_kerja`)**: Selalu cek modul `"ui_web"` terlebih dahulu (`ui_web._get_rd()` -> `petong_data`) sebelum `"main"` atau `"__main__"`.
+3. **Hot-Reload Modul OTA (`ui_web.py`)**: Muat `api_ekstra.py` secara eksplisit menggunakan `importlib.util.spec_from_file_location` dari direktori yang sama dengan `ui_web.py` agar Android tidak memakai `api_ekstra.py` lama dari *cache* instalasi APK.
+4. **Sandbox Voucher CHID (`api_ekstra.py` & `~/chid/bsp_apk.py`)**:
+   - Wajib menyalin `token.txt`, `config.json`, dan struktur `pesan/` dari `rd_asli` ke `sbx_pd` sebelum menjalankan `exec(isi_py)`.
+   - Wajib mengirim `os.environ["PETONG_DEV_ID"]` dari `lisensi.dapatkan_device_id()` agar lolos verifikasi perangkat.
+   - Nonaktifkan verifikasi SSL ketat (`verify=False`) saat voucher berjalan di Android.
+   - Isolasi impor berdasarkan server aktif (`01_` untuk Server 1 Nemo, `02_` untuk Server 2 iHemo) agar tidak saling menimpa dan tidak menyalin folder baru tanpa emoji.
+   - Di `~/chid/bsp_apk.py`, dukung kedua server (`pil_srv == "1"` Nemo & `pil_srv == "2"` iHemo) tanpa memotong kode `chid.py` dan aktifkan *auto-burn* selama tidak ada error fatal (`❌` / `gagal`).
 
-## 5. Riwayat Log Update
-- [18-12-2026 11:17 WIB] [OTA v7.1.28] Deduplikasi berbasis nomor urut (01/01/01) & blokir regenerasi folder lama tanpa emoji saat APK restart
-- [18-12-2026 11:17 WIB] [OTA v7.1.28] • Deduplikasi berbasis nomor urut (01/01/01) & blokir pembuatan ulang folder lama saat APK restart
-- [18-12-2026 11:11 WIB] [OTA v7.1.27] Perbaikan sintaks JS segarkanPesan() & kunci tampilan 255 channel permanen
-- [18-12-2026 11:11 WIB] [OTA v7.1.27] • Perbaikan sintaks JS segarkanPesan() & kunci tampilan 255 channel permanen
-- [18-12-2026 11:06 WIB] [OTA v7.1.27] Kunci tampilan 255 channel di segarkanPesan() & jalankan _sync_chid_ke_txt_pesan() dengan timer 3.5 detik pasca-startup APK
-- [18-12-2026 11:06 WIB] [OTA v7.1.27] • Kunci tampilan 255 channel di segarkanPesan() & bersihkan aset duplikat APK 3.5 detik setelah startup
-- [18-12-2026 10:51 WIB] [OTA v7.1.26] Petakan langsung d_sbx[channels] dari voucher CHID ke file ber-emoji & kunci tampilan 255 channel di segarkanPesan()
-- [18-12-2026 10:51 WIB] [OTA v7.1.26] • Petakan langsung d_sbx[channels] dari voucher CHID ke file ber-emoji & kunci tampilan 255 channel di segarkanPesan()
-- [18-12-2026 10:40 WIB] [OTA v7.1.25] Petakan otomatis hasil voucher CHID dari sandbox ke file channel ber-emoji di pesan/ pada api_ekstra.py
-- [18-12-2026 10:40 WIB] [OTA v7.1.25] • Petakan otomatis hasil voucher CHID ke file channel ber-emoji di pesan/ agar langsung terisi penuh
-- [18-12-2026 10:23 WIB] [OTA v7.1.24] Tambah cache Mode Promo Aktif (.promo_cache.json) di lisensi.py agar tidak mental ke UNLICENSED saat resume dari background
-- [18-12-2026 10:23 WIB] [OTA v7.1.24] • Tambah cache Mode Promo Aktif (.promo_cache.json) di lisensi.py agar tidak mental ke UNLICENSED saat APK resume dari background
-- [18-12-2026 10:14 WIB] [OTA v7.1.23] Sinkronisasi _get_rd() pada /api/bersih_duplikat & deduplikasi tampilan Pesan agar angka 531 selalu bersih 255
-- [18-12-2026 10:14 WIB] [OTA v7.1.23] • Sinkronisasi _get_rd() pada Hapus Duplikat File & deduplikasi langsung di tampilan Pesan (531 -> 255)
-- [18-12-2026 10:08 WIB] [OTA v7.1.22] Deduplikasi berbasis ASCII murni + prioritas tanda ・ agar duplikat 511 file langsung menyusut menjadi 255
-- [18-12-2026 10:08 WIB] [OTA v7.1.22] • Deduplikasi akurat berbasis ASCII murni agar seluruh duplikat emoji/garis bawah (511 -> 255) langsung bersih
-- [18-12-2026 10:02 WIB] [OTA v7.1.21] Basmi permanen duplikat folder lama tanpa emoji (531 -> 255) di _sync_chid_ke_txt_pesan & tombol Hapus Duplikat File
-- [18-12-2026 10:02 WIB] [OTA v7.1.21] • Basmi permanen duplikat folder lama tanpa emoji (531 -> 255) saat startup & tombol Hapus Duplikat File
-- [18-12-2026 09:53 WIB] [OTA v7.1.20] Bersihkan otomatis folder pesan_template & duplikat channel (531 -> 255) di ui_web.py & api_ekstra.py
-- [18-12-2026 09:53 WIB] [OTA v7.1.20] • Bersihkan otomatis folder pesan_template & duplikat channel (531 -> 255) serta perkuat tombol Hapus Duplikat File
+## 5. Perintah Harian Cepat
+- Jalankan Aplikasi CLI : `cd ~/post-dc && python main.py`
+- Jalankan Versi Web    : `web`
+- Rilis OTA APK         : `ota` (menjalankan `python ~/lisensi_admin/rilis_ota.py`)
+- Buat Voucher APK      : `python ~/chid/bsp_apk.py`
+- Kelola Lisensi User   : `python ~/post-dc/buat_lisensi.py`
+- Catat Log Update      : `bash ~/post-dc/log_update.sh`
+
+## 6. Riwayat Log Update Terbaru
+- [18-12-2026 20:51 WIB] [APK & OTA v7.1.53] Perbaiki pencocokan kategori + normalisasi angka pangkat (¹²³->123) + filter ketat Nemo vs iHemo di `chid.py` & `api_ekstra.py`, serta sinkronisasi build APK `v7.1.53`.
+- [18-12-2026 20:16 WIB] [OTA v7.1.51] Isolasi pemetaan impor CHID per server (`01_` Nemo vs `02_` iHemo) di `api_ekstra.py` agar tidak saling menimpa saat impor bergantian.
+- [18-12-2026 20:00 WIB] [bsp_apk.py] Perbaiki pemotongan kode voucher, dukung Server 2 (iHemo), dan aktifkan modal hijau + auto-burn saat channel berhasil terisi.
+- [18-12-2026 19:57 WIB] [OTA v7.1.50] Salin struktur folder `pesan/` ke sandbox `sbx_pd` sebelum eksekusi voucher agar `chid.py` mengenali daftar channel target.
+- [18-12-2026 19:51 WIB] [OTA v7.1.49] Kirim `PETONG_DEV_ID` asli dari `lisensi.dapatkan_device_id()` ke environment voucher agar lolos verifikasi perangkat di Android.
+- [18-12-2026 19:45 WIB] [OTA v7.1.46-v7.1.48] Matikan verifikasi SSL ketat `requests` di Android saat eksekusi voucher & tambah diagnosa log bersih tanpa ANSI.
+- [18-12-2026 19:35 WIB] [OTA v7.1.45] Otomatis salin `token.txt` & `config.json` dari `rd_asli` ke sandbox `sbx_pd` sebelum menjalankan voucher CHID.
+- [18-12-2026 19:20 WIB] [OTA v7.1.43-v7.1.44] Perbaiki `_ambil_dir_kerja()` agar memprioritaskan `ui_web._get_rd()` (`petong_data`) di Android dan hapus sisa kode mati L320-369.
+- [18-12-2026 19:05 WIB] [OTA v7.1.41-v7.1.42] Paksa `ui_web.py` memuat `api_ekstra.py` versi OTA melalui `importlib.util.spec_from_file_location`.
+- [18-12-2026 18:45 WIB] [APK & OTA v7.1.38-v7.1.40] Pulihkan basis build APK Android ke commit stabil `d97a7a3` (fix force close) & perbaiki `NameError: _salin_dir_tanpa_stat`.
