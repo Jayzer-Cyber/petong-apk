@@ -144,11 +144,21 @@ try:
     import importlib, ssl, urllib.request
     _SSL_CTX_OTA = ssl._create_unverified_context()
     OTA_REPO_RAW = "https://raw.githubusercontent.com/Jayzer-Cyber/Petong-dc-releases/main"
-    OTA_VER_BAWAAN = "7.1.87"
+    OTA_VER_BAWAAN = "7.1.88"
 
     def _get_ota_dir():
         d = os.path.join(_get_rd(), "ota_updates")
         os.makedirs(d, exist_ok=True)
+        _uw_c = os.path.join(d, "ui_web.py")
+        if os.path.exists(_uw_c):
+            try:
+                _s_c = open(_uw_c, encoding="utf-8", errors="ignore").read()
+                compile(_s_c, _uw_c, "exec")
+                if "_ota_repair_storage" not in _s_c or "ambil_html_ui" not in _s_c:
+                    os.remove(_uw_c)
+            except Exception:
+                try: os.remove(_uw_c)
+                except Exception: pass
         if d not in sys.path:
             sys.path.insert(0, d)
         return d
@@ -156,11 +166,7 @@ try:
     _get_ota_dir()
 
     def _get_ota_local_ver():
-        od = _get_ota_dir()
-        uw_p = os.path.join(od, "ui_web.py")
-        if not os.path.exists(uw_p) or os.path.getsize(uw_p) < 50000:
-            return OTA_VER_BAWAAN
-        vp = os.path.join(od, "ota_local.json")
+        vp = os.path.join(_get_ota_dir(), "ota_local.json")
         if os.path.exists(vp):
             try:
                 return json.load(open(vp, encoding="utf-8")).get("version", OTA_VER_BAWAAN)
