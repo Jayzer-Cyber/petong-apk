@@ -42,10 +42,14 @@ jobs:
           find .buildozer -name "AndroidManifest*.xml" 2>/dev/null | xargs -r grep -L "usesCleartextTraffic" | xargs -r sed -i 's/<application/<application android:usesCleartextTraffic="true"/g'
           buildozer -v android debug
 
+      - name: Baca Versi dari buildozer.spec
+        id: ver
+        run: echo "v=$(grep '^version =' buildozer.spec | cut -d'=' -f2 | tr -d ' ')" >> $GITHUB_OUTPUT
+
       - name: Upload File APK (Artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: PetongDC-v7.1.29-APK
+          name: PetongDC-v${{ steps.ver.outputs.v }}-APK
           path: bin/*.apk
 
       - name: Sinkronisasi File OTA ke Petong-dc-releases
@@ -62,18 +66,18 @@ jobs:
           git config user.name "Jayzer-Cyber"
           git config user.email "jayzer@github.com/Jayzer-Cyber/Petong-dc-releases.git"
           git add .
-          git commit -m "Update OTA files v7.1.29" || echo "Tidak ada perubahan OTA"
+          git commit -m "Update OTA files v${{ steps.ver.outputs.v }}" || echo "Tidak ada perubahan OTA"
           git push
 
       - name: Publish APK ke Releases (Petong-dc-releases)
         uses: softprops/action-gh-release@v2
         with:
           repository: Jayzer-Cyber/Petong-dc-releases
-          tag_name: v7.1.29-${{ github.run_number }}
-          name: Petong DC v7.1.29 (Build #${{ github.run_number }})
+          tag_name: v${{ steps.ver.outputs.v }}-${{ github.run_number }}
+          name: Petong DC v${{ steps.ver.outputs.v }} (Build #${{ github.run_number }})
           body: |
-            🚀 **Petong Auto-Post Discord (Multi-Token Edition) v7.1.29**
+            🚀 **Petong Auto-Post Discord (Multi-Token Edition) v${{ steps.ver.outputs.v }}**
             - Sistem Auto-Update OTA langsung dari dalam aplikasi
-            - Sinkronisasi penuh Mode Promo Gratis & stabilitas APK v7.1.29
+            - Sinkronisasi penuh Mode Promo Gratis & stabilitas APK v${{ steps.ver.outputs.v }}
           files: bin/*.apk
           token: ${{ secrets.GH_PAT }}
