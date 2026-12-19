@@ -144,7 +144,7 @@ try:
     import importlib, ssl, urllib.request
     _SSL_CTX_OTA = ssl._create_unverified_context()
     OTA_REPO_RAW = "https://raw.githubusercontent.com/Jayzer-Cyber/Petong-dc-releases/main"
-    OTA_VER_BAWAAN = "7.1.89"
+    OTA_VER_BAWAAN = "7.1.92"
 
     def _get_ota_dir():
         d = os.path.join(_get_rd(), "ota_updates")
@@ -164,6 +164,19 @@ try:
         return d
 
     _get_ota_dir()
+    try:
+        import importlib.util as _ilu_s
+        _od_s = _get_ota_dir()
+        for _mn_s in ("lisensi", "safety_guard", "api_ekstra", "engine_autopost", "ui_web"):
+            _fp_s = os.path.join(_od_s, _mn_s + ".py")
+            if os.path.exists(_fp_s) and os.path.getsize(_fp_s) > 1000:
+                _sp_s = _ilu_s.spec_from_file_location(_mn_s, _fp_s)
+                _md_s = _ilu_s.module_from_spec(_sp_s)
+                _sp_s.loader.exec_module(_md_s)
+                sys.modules[_mn_s] = _md_s
+                globals()[_mn_s] = _md_s
+    except Exception:
+        pass
 
     def _get_ota_local_ver():
         vp = os.path.join(_get_ota_dir(), "ota_local.json")

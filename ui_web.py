@@ -443,7 +443,7 @@ html:not(.lock-scroll) body {
   <style>@keyframes pulseLoad{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.15);opacity:.65}}</style>
 </div>
 <div id="layarLisensi" style="display:none;position:fixed;inset:0;z-index:9998;background:#090d16;overflow-y:auto;padding:24px 14px"><div class="card">
-  <h3 style="margin:0 0 8px;color:#fbbf24">🔐 Aktivasi Lisensi Petong DC</h3><p id="lisInfo" style="font-size:13px;color:#cbd5e1"></p>
+  <h3 id="lisTitle" style="margin:0 0 8px;color:#fbbf24">🔐 Aktivasi Lisensi Petong DC</h3><p id="lisInfo" style="font-size:13px;color:#cbd5e1"></p>
   <input type="text" id="devIdBox" readonly style="color:#fbbf24;font-weight:bold;text-align:center">
   <button class="btn btn-sec" onclick="salinDev()">📋 Salin Device ID</button><textarea id="tknLisInput" rows="3"></textarea>
   <button class="btn btn-go" onclick="kirimAktivasi()">✔ AKTIVASI SEKARANG</button><p id="adminInfo" style="font-size:12px;color:#94a3b8;margin-top:10px;text-align:center"></p>
@@ -591,7 +591,7 @@ async function refresh(){
       setTimeout(()=>{ if(ldScr) ldScr.style.display='none'; }, 550);
     }
     gagalText=s.gagal||"";
-    if(s.lis_status!=="OK"){document.getElementById('layarLisensi').style.setProperty('display','block','important');document.getElementById('layarUtama').style.setProperty('display','none','important');document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.setProperty('display','none','important'));document.getElementById('sewaBadge').innerText=s.lis_status||'TERKUNCI';document.getElementById('lisInfo').innerText=s.lis_msg||'Silakan aktivasi lisensi terlebih dahulu.';document.getElementById('devIdBox').value=s.dev_id||'-';document.getElementById('adminInfo').innerText="Admin: "+(s.admin||'@petong');return;}
+    window._IS_MAINT_MODE=(s.lis_status==="MAINT");if(s.maint_bgm)window._MAINT_BGM_URL=s.maint_bgm;if(s.lis_status!=="OK"){document.getElementById('layarLisensi').style.setProperty('display','block','important');document.getElementById('layarUtama').style.setProperty('display','none','important');document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.setProperty('display','none','important'));document.getElementById('sewaBadge').innerText=s.lis_status||'TERKUNCI';document.getElementById('lisInfo').innerText=s.lis_msg||'Silakan aktivasi lisensi terlebih dahulu.';document.getElementById('devIdBox').value=s.dev_id||'-';document.getElementById('adminInfo').innerText="Admin: "+(s.admin||'@petong');return;}
     document.getElementById('layarLisensi').style.setProperty('display','none','important');document.getElementById('layarUtama').style.removeProperty('display');document.getElementById('layarUtama').style.display='block';document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.removeProperty('display'));
     if(s.exp_ts && s.exp_ts>0){window._lisExpTs=Number(s.exp_ts);}else{window._lisExpTs=0;document.getElementById('sewaBadge').innerText=s.lis_msg||'Aktif';}
     if(window._lisExpTs>0){
@@ -1407,9 +1407,11 @@ document.addEventListener("mousedown", function(e){
 </div>
 <script>
 async function cekOtaOtomatis(){
+  if(window._IS_MAINT_MODE)return;
   try{
     let r=await fetch('/api/ota_cek');
     let d=await r.json();
+    if(window._IS_MAINT_MODE)return;
     if(d && d.ok && d.update){
       document.getElementById('otaVerInfo').innerText='v'+d.local_version+' ➔ v'+d.remote_version+' (Wajib Update)'; document.getElementById('layarUtama').style.pointerEvents='none';
       document.getElementById('otaChangelog').innerText=d.changelog||'Pembaruan sistem tersedia.';
@@ -1466,29 +1468,53 @@ setTimeout(cekOtaOtomatis, 2500);
 })();
 </script>
 <script id="patchMaintGuard">(function(){
-  function _jagaLayarMaint(){
+  var _a=null,_m=false,_u="";
+  window.toggleMaintBgm=function(){
+    _m=!_m;var b=document.getElementById("btnMaintBgmFix");
+    if(b)b.innerText=_m?"🔇 Backsound Maintenance: OFF":"🔊 Backsound Maintenance: ON";
+    if(_a){_a.muted=_m;if(!_m)_a.play().catch(function(){});}
+  };
+  function _playBgm(u){
+    if(!u)return;
+    if(!_a||_u!==u){_u=u;if(_a)try{_a.pause();}catch(e){}_a=new Audio(u);_a.loop=true;_a.volume=0.65;}
+    _a.muted=_m;_a.play().catch(function(){});
+  }
+  function _jagaMaint(){
     var ls=document.getElementById("layarLisensi");
     if(!ls||ls.style.display==="none")return;
     var sb=(document.getElementById("sewaBadge")?document.getElementById("sewaBadge").innerText:"").toUpperCase();
     var li=(document.getElementById("lisInfo")?document.getElementById("lisInfo").innerText:"").toLowerCase();
-    var isM=!!(window._IS_MAINT_MODE||sb.indexOf("MAINT")!==-1||li.indexOf("maintenance")!==-1||li.indexOf("pemeliharaan")!==-1);
-    document.querySelectorAll(".nav-bar,.bnav,.bottom-nav,nav,#wrapDownloadPanduan").forEach(function(el){el.style.setProperty("display","none","important");});
-    var dev=document.getElementById("devIdBox"), btnCp=document.querySelector("button[onclick*='salinDev']");
-    var tkn=document.getElementById("tknLisInput"), btnAkt=document.querySelector("button[onclick*='kirimAktivasi']");
-    var lt=document.getElementById("lisTitle"), inf=document.getElementById("lisInfo");
-    if(dev)dev.style.display=isM?"none":"block";
-    if(btnCp)btnCp.style.display=isM?"none":"block";
-    if(tkn)tkn.style.display=isM?"none":"block";
-    if(btnAkt)btnAkt.style.display=isM?"none":"block";
-    if(lt&&isM){lt.innerText="🛠️ Sistem Sedang Maintenance";lt.style.textAlign="center";lt.style.color="#38bdf8";}
-    if(inf&&isM&&(!inf.innerText.trim()||inf.innerText.indexOf("MAINTENANCE_AKTIF")!==-1)){inf.innerText="Server sedang dalam pemeliharaan rutin. Seluruh data & durasi lisensi Anda tetap aman 100%.";inf.style.textAlign="center";}
-    if(isM&&!document.getElementById("btnCekMaintFix")){
-      var b=document.createElement("button");b.id="btnCekMaintFix";b.className="btn btn-go";b.style.marginTop="10px";b.innerText="🔄 Cek Status Server";b.onclick=function(){location.reload();};
-      var card=ls.querySelector(".card")||ls;card.appendChild(b);
+    var isM=!!(window._IS_MAINT_MODE||sb.indexOf("MAINT")!==-1||li.indexOf("maintenance")!==-1);
+    document.querySelectorAll(".nav-bar,.bnav,.bottom-nav,nav,#wrapDownloadPanduan,a[href*='panduan'],button[onclick*='Panduan']").forEach(function(e){e.style.setProperty("display","none","important");});
+    if(!isM)return;
+    var card=ls.querySelector(".card")||ls;
+    ls.style.background="radial-gradient(circle at top,#111c33 0%,#070b14 75%)";
+    card.style.border="1px solid rgba(56,189,248,.35)";card.style.boxShadow="0 18px 45px rgba(0,0,0,.6)";
+    if(!document.getElementById("mHdr")){
+      var h=document.createElement("div");h.id="mHdr";h.style.cssText="text-align:center;margin-bottom:14px";
+      h.innerHTML='<div style="width:64px;height:64px;margin:0 auto 10px;border-radius:18px;background:linear-gradient(135deg,rgba(245,158,11,.22),rgba(56,189,248,.2));border:1px solid rgba(251,191,36,.45);display:flex;align-items:center;justify-content:center;font-size:32px">🛠️</div><span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(245,158,11,.15);border:1px solid rgba(251,191,36,.45);color:#fbbf24;font-size:10px;font-weight:800;letter-spacing:1.2px">SERVER MAINTENANCE</span>';
+      card.insertBefore(h,card.firstChild);
     }
+    if(!document.getElementById("mBox")){
+      var bx=document.createElement("div");bx.id="mBox";bx.style.cssText="background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.28);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:12px;color:#cbd5e1;line-height:1.55;text-align:left";
+      bx.innerHTML='✨ <b style="color:#38bdf8">Pemeliharaan Sistem Sedang Berlangsung</b><br>Kami sedang meningkatkan performa & stabilitas server. Seluruh data konfigurasi dan durasi lisensi Anda tetap aman 100%. Silakan coba kembali beberapa saat lagi.';
+      var inf=document.getElementById("lisInfo");if(inf&&inf.parentNode)inf.parentNode.insertBefore(bx,inf.nextSibling);
+    }
+    if(!document.getElementById("btnMaintBgmFix")){
+      var bb=document.createElement("button");bb.id="btnMaintBgmFix";bb.className="btn btn-sec";bb.style.cssText="margin-bottom:8px;border-color:rgba(251,191,36,.45);color:#fbbf24";bb.innerText="🔊 Backsound Maintenance: ON";bb.onclick=window.toggleMaintBgm;card.appendChild(bb);
+    }
+    if(!document.getElementById("btnCekMaintFix")){
+      var bc=document.createElement("button");bc.id="btnCekMaintFix";bc.className="btn btn-go";bc.style.cssText="background:linear-gradient(135deg,#0284c7,#2563eb)";bc.innerText="🔄 Cek Status Server";bc.onclick=function(){location.reload();};card.appendChild(bc);
+    }
+    var lt=document.getElementById("lisTitle"),inf2=document.getElementById("lisInfo");
+    if(lt){lt.innerText="Sistem Sedang Maintenance";lt.style.textAlign="center";lt.style.color="#38bdf8";}
+    if(inf2){inf2.style.textAlign="center";inf2.style.color="#94a3b8";}
+    card.querySelectorAll("button").forEach(function(bt){if(bt.id!=="btnMaintBgmFix"&&bt.id!=="btnCekMaintFix")bt.style.display="none";});["devIdBox","tknLisInput"].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display="none";});
+    document.querySelectorAll("button[onclick*='salinDev'],button[onclick*='kirimAktivasi']").forEach(function(e){e.style.display="none";});
+    if(window._MAINT_BGM_URL)_playBgm(window._MAINT_BGM_URL);
   }
-  setInterval(_jagaLayarMaint,400);
-  document.addEventListener("DOMContentLoaded",_jagaLayarMaint);
+  document.addEventListener("click",function(){if(window._IS_MAINT_MODE&&window._MAINT_BGM_URL)_playBgm(window._MAINT_BGM_URL);});
+  setInterval(_jagaMaint,350);document.addEventListener("DOMContentLoaded",_jagaMaint);
 })();</script>
 </body></html>"""
 

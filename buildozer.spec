@@ -7,7 +7,7 @@ package.name = petongdc
 package.domain = com.petong.dc
 source.dir = .
 source.include_exts = py,so,png,jpg,kv,atlas,txt,json,mp3
-version = 7.1.89
+version = 7.1.92
 requirements = hostpython3==3.11.6,python3==3.11.6,kivy==2.3.0,requests,urllib3,certifi,idna,charset-normalizer,pyjnius,colorama
 orientation = portrait
 fullscreen = 0
