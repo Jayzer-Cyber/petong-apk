@@ -37,6 +37,25 @@ def mulai_heartbeat_background(dev_id, mode_akses="VOUCHER"):
             time.sleep(600)
     threading.Thread(target=_loop, name="LicenseHeartbeat", daemon=True).start()
 
+def _paksa_sinkron_ota_awal():
+    try:
+        import sys, shutil
+        for _m_nm in ("ui_web", "main", "__main__"):
+            _m = sys.modules.get(_m_nm)
+            if _m and hasattr(_m, "_get_rd"):
+                _rd = _m._get_rd()
+                _ota = os.path.join(_rd, "ota_updates")
+                if os.path.isdir(_ota):
+                    for _fn in ("ui_web.py", "api_ekstra.py", "engine_autopost.py", "safety_guard.py"):
+                        _sp = os.path.join(_ota, _fn)
+                        if os.path.isfile(_sp) and os.path.getsize(_sp) > 500:
+                            shutil.copyfile(_sp, os.path.join(_rd, _fn))
+                break
+    except Exception:
+        pass
+
+_paksa_sinkron_ota_awal()
+
 RAHASIA_ADMIN = b"POSTDC_KUNCI_RAHASIA_2026_99812"
 KONTAK_ADMIN = "0818-0844-2098"
 FILE_LISENSI = ".lisensi.dat"
@@ -337,7 +356,7 @@ def cek_status_lisensi_ui():
     tv = globals().get("_TEMA_VID", "")
     tbgm = globals().get("_TEMA_BGM", "")
     if not ok_srv and msg_srv == "MAINTENANCE_AKTIF":
-        return {"lis_status": "MAINT", "lis_msg": "Server Maintenance.", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
+        return {"lis_status": "MAINT", "lis_msg": "Server Maintenance.", "maint_bgm": globals().get("_MAINT_BGM", ""), "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
     _res_promo = {"lis_status": "OK", "lis_msg": "Mode Promo Aktif (Gratis)", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
     if ok_srv and msg_srv == "FREE_PROMO":
         globals()["_LAST_OK_PROMO"] = (time.time(), _res_promo)
@@ -379,3 +398,38 @@ def aktivasi_token_ui(token_input):
         open(FILE_LISENSI, "w", encoding="utf-8").write(tkn)
         return True, f"Aktif: {format_sisa_sewa(exp_ts, waktu_now)}"
     return False, msg
+
+# === PETONG_OTA_PERSIST_GUARD_START ===
+def _petong_sync_ota_persist():
+    import os as _os, json as _json, sys as _sys
+    try:
+        _md = _os.path.dirname(_os.path.abspath(__file__))
+        _rd = _os.path.dirname(_md) if _os.path.basename(_md) == "ota_updates" else _md
+        _cands = [_os.path.join(_md, "ota_local.json"), _os.path.join(_rd, "ota_local.json"), _os.path.join(_rd, "ota_updates", "ota_local.json")]
+        _vt = lambda s: tuple(int(x) for x in str(s).strip().lstrip("v").split("."))
+        _best = "7.1.97"
+        for _p in _cands:
+            try:
+                if _os.path.exists(_p) and _os.path.getsize(_p) > 5:
+                    with open(_p, "r", encoding="utf-8") as _f:
+                        _v = str(_json.load(_f).get("version", "")).strip()
+                    if _v and _vt(_v) > _vt(_best): _best = _v
+            except Exception: pass
+        for _p in _cands:
+            try:
+                _os.makedirs(_os.path.dirname(_p), exist_ok=True)
+                _tmp = _p + ".tmp"
+                with open(_tmp, "w", encoding="utf-8") as _fw:
+                    _json.dump({"version": _best}, _fw)
+                    _fw.flush()
+                    _os.fsync(_fw.fileno())
+                _os.replace(_tmp, _p)
+            except Exception: pass
+        for _mn in ("main", "__main__"):
+            _m = _sys.modules.get(_mn)
+            if _m and hasattr(_m, "OTA_VER_BAWAAN") and _vt(_best) > _vt(getattr(_m, "OTA_VER_BAWAAN", "0.0.0")):
+                setattr(_m, "OTA_VER_BAWAAN", _best)
+    except Exception: pass
+
+_petong_sync_ota_persist()
+# === PETONG_OTA_PERSIST_GUARD_END ===
