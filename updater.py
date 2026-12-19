@@ -39,7 +39,23 @@ def unduh_dengan_progres(url):
         print()
         return buf.getvalue()
 
+def _sedang_maintenance_global():
+    try:
+        import urllib.request, json, ssl, lisensi
+        dev = str(lisensi.dapatkan_device_id() or "").strip().upper()
+        raw = urllib.request.urlopen("https://https://githubusercontent.com/Jayzer-Cyber/Auto-Post-Chanel-DC/main/lisensi_status.json", context=ssl._create_unverified_context(), timeout=5).read().decode("utf-8", errors="ignore")
+        d = json.loads(raw)
+        if bool(d.get("maintenance", False)):
+            wl = [str(x).strip().upper() for x in (d.get("maintenance_whitelist") or [])]
+            if dev not in wl:
+                return True
+    except Exception:
+        pass
+    return False
+
 def cek_dan_jalankan_update():
+    if _sedang_maintenance_global():
+        return False
     versi_lokal = baca_versi_lokal()
     try:
         r = requests.get(f"{URL_VERSION}?t={int(time.time())}", timeout=(4, 6))

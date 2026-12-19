@@ -144,7 +144,7 @@ try:
     import importlib, ssl, urllib.request
     _SSL_CTX_OTA = ssl._create_unverified_context()
     OTA_REPO_RAW = "https://raw.githubusercontent.com/Jayzer-Cyber/Petong-dc-releases/main"
-    OTA_VER_BAWAAN = "7.1.55"
+    OTA_VER_BAWAAN = "7.1.85"
 
     def _get_ota_dir():
         d = os.path.join(_get_rd(), "ota_updates")
@@ -156,7 +156,11 @@ try:
     _get_ota_dir()
 
     def _get_ota_local_ver():
-        vp = os.path.join(_get_ota_dir(), "ota_local.json")
+        od = _get_ota_dir()
+        uw_p = os.path.join(od, "ui_web.py")
+        if not os.path.exists(uw_p) or os.path.getsize(uw_p) < 50000:
+            return OTA_VER_BAWAAN
+        vp = os.path.join(od, "ota_local.json")
         if os.path.exists(vp):
             try:
                 return json.load(open(vp, encoding="utf-8")).get("version", OTA_VER_BAWAAN)
@@ -227,13 +231,19 @@ try:
                     importlib.reload(sys.modules[mod_name])
                 except Exception:
                     pass
-        if "ui_web" in sys.modules:
-            importlib.reload(ui_web)
-            ambil_html_ui = getattr(ui_web, [k for k in dir(ui_web) if not k.startswith('_')][0])
+        uw_ota = os.path.join(ota_dir, "ui_web.py")
+        if os.path.exists(uw_ota):
+            import importlib.util as _ilu
+            _sp = _ilu.spec_from_file_location("ui_web", uw_ota)
+            _m = _ilu.module_from_spec(_sp)
+            _sp.loader.exec_module(_m)
+            sys.modules["ui_web"] = _m
+            globals()["ui_web"] = _m
+            ambil_html_ui = getattr(_m, "ambil_html_ui")
         return {"ok": True, "version": info.get("remote_version"), "updated": updated}
 
     PORT_LOKAL = 18999
-    ambil_html_ui = getattr(ui_web, [k for k in dir(ui_web) if not k.startswith('_')][0])
+    ambil_html_ui = getattr(ui_web, "ambil_html_ui")
 
     _CACHE_LIS = {"ts": 0.0, "data": None}
 
