@@ -57,7 +57,7 @@ Terakhir diperbarui: 18-12-2026 21:13 WIB
 - Catat Log Update      : `bash ~/post-dc/log_update.sh`
 
 ## 6. Riwayat Log Update Terbaru
-- [18-12-2026 21:13 WIB] [OTA v7.1.88] Bersihkan folder duplikat tanpa emoji (`01_The_Lost_Nemo`, `02_iHemo`) otomatis saat impor voucher dan sembunyikan log mentah `Mirip:` di modal agar total channel tepat 255/255.
+- [18-12-2026 21:13 WIB] [OTA v7.1.89] Bersihkan folder duplikat tanpa emoji (`01_The_Lost_Nemo`, `02_iHemo`) otomatis saat impor voucher dan sembunyikan log mentah `Mirip:` di modal agar total channel tepat 255/255.
 - [18-12-2026 21:02 WIB] [OTA v7.1.54] Buat modal `#petongModal` scrollable di `ui_web.py` (tombol OK selalu terlihat), ringkas log voucher, & auto-bersihkan folder yatim di `api_ekstra.py` agar 255/255 channel terisi penuh tanpa sisa.
 - [18-12-2026 20:51 WIB] [APK & OTA v7.1.53] Perbaiki pencocokan kategori + normalisasi angka pangkat (¹²³->123) + filter ketat Nemo vs iHemo di `chid.py` & `api_ekstra.py`, serta sinkronisasi build APK `v7.1.53`.
 - [18-12-2026 20:16 WIB] [OTA v7.1.51] Isolasi pemetaan impor CHID per server (`01_` Nemo vs `02_` iHemo) di `api_ekstra.py` agar tidak saling menimpa saat impor bergantian.
