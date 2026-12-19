@@ -13,3 +13,5 @@ ota_updates/
 vcr_sandbox*/
 
 pesan_template/
+patch.py
+log_pembicaraan.txt
