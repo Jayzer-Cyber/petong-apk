@@ -144,7 +144,7 @@ try:
     import importlib, ssl, urllib.request
     _SSL_CTX_OTA = ssl._create_unverified_context()
     OTA_REPO_RAW = "https://raw.githubusercontent.com/Jayzer-Cyber/Petong-dc-releases/main"
-    OTA_VER_BAWAAN = "7.1.94"
+    OTA_VER_BAWAAN = "7.1.95"
 
     def _get_ota_dir():
         d = os.path.join(_get_rd(), "ota_updates")
@@ -179,13 +179,13 @@ try:
         pass
 
     def _get_ota_local_ver():
-        vp = os.path.join(_get_ota_dir(), "ota_local.json")
-        if os.path.exists(vp):
+        best = OTA_VER_BAWAAN
+        for vp in [os.path.join(_get_ota_dir(), 'ota_local.json'), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ota_local.json')]:
             try:
-                return json.load(open(vp, encoding="utf-8")).get("version", OTA_VER_BAWAAN)
-            except Exception:
-                pass
-        return OTA_VER_BAWAAN
+                v = str(json.load(open(vp, encoding='utf-8')).get('version', '')).strip()
+                if v and _ver_tuple(v) > _ver_tuple(best): best = v
+            except Exception: pass
+        return best
 
     def _ver_tuple(v):
         try:
@@ -242,8 +242,12 @@ try:
                     try: os.remove(tmp_p)
                     except Exception: pass
                 return {"ok": False, "msg": f"Gagal memperbarui {fn}: {e}"}
-        with open(os.path.join(ota_dir, "ota_local.json"), "w", encoding="utf-8") as fv:
-            json.dump({"version": info.get("remote_version", OTA_VER_BAWAAN)}, fv)
+        ver_b = str(info.get('remote_version', OTA_VER_BAWAAN)).strip()
+        for vp in [os.path.join(ota_dir, 'ota_local.json'), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ota_local.json')]:
+            try: json.dump({'version': ver_b}, open(vp, 'w', encoding='utf-8'))
+            except Exception: pass
+        try: _CACHE_LIS.update({'ts': 0.0, 'data': None})
+        except Exception: pass
         for mod_name in [x[:-3] for x in updated]:
             if mod_name in sys.modules:
                 try:
